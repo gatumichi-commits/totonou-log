@@ -1599,11 +1599,21 @@
       const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
       const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
       const viewRefreshHooks = {};
+      const viewLeaveHooks = {};
       let currentView = 'today';
 
       function switchView(viewName) {
         if (!viewElements[viewName]) return;
+        const prevView = currentView;
         currentView = viewName;
+
+        if (prevView !== viewName && typeof viewLeaveHooks[prevView] === 'function') {
+          viewLeaveHooks[prevView](viewName);
+        }
+        // 腹筋ページ以外へ移動したときは動画・裏再生音声を必ず停止する
+        if (viewName !== 'abs' && typeof viewLeaveHooks.abs === 'function') {
+          viewLeaveHooks.abs(viewName);
+        }
 
         Object.entries(viewElements).forEach(([key, el]) => {
           if (!el) return;
@@ -3862,6 +3872,12 @@
         let vol = Math.min(100, Math.max(0, Number(saved.vol) ?? 80));
         let videoUrl = null;
         let wakeLock = null;
+        // 画面ロック時もOSによる映像デコーダ停止を回避して裏で継続再生するための音声トラック
+        let bgAudio = null;
+        let useAudioDriver = false;
+        let wantsPlayback = false;
+        let syncingVideoFromAudio = false;
+        let completionHandledForRun = false;
 
         function persistAbs() {
           writeJsonStorage(ABS_SETTINGS_KEY, { volOn, vol });
@@ -3869,7 +3885,7 @@
 
         async function reqWake() {
           try {
-            if ('wakeLock' in navigator && !videoPlayer.paused && !wakeLock) {
+            if ('wakeLock' in navigator && wantsPlayback && currentView === 'abs' && !wakeLock) {
               wakeLock = await navigator.wakeLock.request('screen');
               wakeLock.addEventListener('release', () => { wakeLock = null; });
             }
@@ -3879,9 +3895,47 @@
           try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
         }
 
+        function updateMediaSession(state) {
+          try {
+            if (!('mediaSession' in navigator)) return;
+            if (state === 'playing' && typeof MediaMetadata === 'function') {
+              navigator.mediaSession.metadata = new MediaMetadata({
+                title: videoNameLabel.textContent || '腹筋コース',
+                artist: 'ととのうログ',
+              });
+            }
+            navigator.mediaSession.playbackState = state;
+            if (state === 'none') {
+              navigator.mediaSession.setActionHandler('play', null);
+              navigator.mediaSession.setActionHandler('pause', null);
+            } else {
+              navigator.mediaSession.setActionHandler('play', () => {
+                if (currentView === 'abs') startAbsPlayback();
+              });
+              navigator.mediaSession.setActionHandler('pause', () => {
+                stopAbsPlayback();
+              });
+            }
+          } catch (_e) {}
+        }
+
         function syncVideoVolume() {
-          videoPlayer.volume = Math.min(1, vol / 100);
-          videoPlayer.muted = !volOn || vol <= 0;
+          const level = Math.min(1, Math.max(0, vol / 100));
+          const isMuted = !volOn || vol <= 0;
+
+          if (bgAudio) {
+            bgAudio.volume = level;
+            bgAudio.muted = isMuted;
+          }
+          if (useAudioDriver) {
+            // 二重再生を防ぐため音声は bgAudio 側から出力し、映像側はミュートにする
+            videoPlayer.muted = true;
+            videoPlayer.volume = 0;
+          } else {
+            videoPlayer.volume = level;
+            videoPlayer.muted = isMuted;
+          }
+
           volumeToggleBtn.textContent = volOn ? '音量 ON' : '音量 OFF';
           volumeToggleBtn.setAttribute('aria-pressed', String(volOn));
           volumeToggleBtn.className = volOn
@@ -3922,10 +3976,132 @@
           toggleDoneBtn.textContent = todayDone ? '達成済 ✓' : '達成にする';
         }
 
+        function handleCourseCompleted() {
+          if (completionHandledForRun) return;
+          completionHandledForRun = true;
+          wantsPlayback = false;
+          if (bgAudio) bgAudio.pause();
+          syncingVideoFromAudio = true;
+          if (!videoPlayer.paused) videoPlayer.pause();
+          syncingVideoFromAudio = false;
+          startPauseBtn.textContent = 'スタート';
+          updateMediaSession('paused');
+          relWake();
+          updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, absDone: true }));
+          renderAbsStats();
+          showToast('💪 腹筋コース達成を記録しました！');
+        }
+
+        function stopAbsPlayback() {
+          wantsPlayback = false;
+          if (bgAudio) {
+            bgAudio.pause();
+          }
+          syncingVideoFromAudio = true;
+          if (!videoPlayer.paused) {
+            videoPlayer.pause();
+          }
+          syncingVideoFromAudio = false;
+          startPauseBtn.textContent = 'スタート';
+          updateMediaSession('paused');
+          relWake();
+        }
+
+        function startAbsPlayback(explicitTime) {
+          if (!videoUrl) {
+            showToast('先に「動画を選ぶ」から腹筋動画を登録してください');
+            return;
+          }
+          if (currentView !== 'abs') return;
+
+          const isEnded =
+            (useAudioDriver && bgAudio && bgAudio.ended) || videoPlayer.ended;
+          const startPos =
+            typeof explicitTime === 'number' && Number.isFinite(explicitTime)
+              ? explicitTime
+              : isEnded
+              ? 0
+              : (useAudioDriver && bgAudio ? bgAudio.currentTime : videoPlayer.currentTime) || 0;
+
+          completionHandledForRun = false;
+          wantsPlayback = true;
+          startPauseBtn.textContent = '一時停止';
+
+          if (bgAudio) {
+            // 再生開始時の二重音を防ぐため一時的に映像側をミュートして裏再生用オーディオを起動
+            videoPlayer.muted = true;
+            videoPlayer.volume = 0;
+            try {
+              if (Math.abs((bgAudio.currentTime || 0) - startPos) > 0.25) {
+                bgAudio.currentTime = startPos;
+              }
+            } catch (_e) {}
+            bgAudio.volume = Math.min(1, Math.max(0, vol / 100));
+            bgAudio.muted = !volOn || vol <= 0;
+            bgAudio
+              .play()
+              .then(() => {
+                if (!wantsPlayback || currentView !== 'abs') {
+                  bgAudio.pause();
+                  return;
+                }
+                useAudioDriver = true;
+                syncVideoVolume();
+                updateMediaSession('playing');
+              })
+              .catch(() => {
+                useAudioDriver = false;
+                syncVideoVolume();
+                updateMediaSession('playing');
+              });
+          } else {
+            useAudioDriver = false;
+            syncVideoVolume();
+            updateMediaSession('playing');
+          }
+
+          syncingVideoFromAudio = true;
+          try {
+            if (Math.abs((videoPlayer.currentTime || 0) - startPos) > 0.25) {
+              videoPlayer.currentTime = startPos;
+            }
+          } catch (_e) {}
+          videoPlayer
+            .play()
+            .catch(() => {})
+            .finally(() => {
+              syncingVideoFromAudio = false;
+            });
+          reqWake();
+        }
+
+        function destroyBgAudio() {
+          if (bgAudio) {
+            bgAudio.pause();
+            bgAudio.removeAttribute('src');
+            bgAudio.load();
+            bgAudio = null;
+          }
+          useAudioDriver = false;
+        }
+
         function applyVideo(blob, name) {
+          stopAbsPlayback();
+          destroyBgAudio();
           if (videoUrl) URL.revokeObjectURL(videoUrl);
           videoUrl = URL.createObjectURL(blob);
           videoPlayer.src = videoUrl;
+
+          const audio = new Audio(videoUrl);
+          audio.preload = 'auto';
+          audio.playsInline = true;
+          audio.addEventListener('ended', () => {
+            if (useAudioDriver) {
+              handleCourseCompleted();
+            }
+          });
+          bgAudio = audio;
+
           videoPlayer.classList.remove('hidden');
           videoPlaceholder.classList.add('hidden');
           videoNameLabel.textContent = name;
@@ -3950,7 +4126,8 @@
           showToast('腹筋動画を端末に保存しました');
         });
         clearVideoBtn.addEventListener('click', () => {
-          videoPlayer.pause();
+          stopAbsPlayback();
+          destroyBgAudio();
           videoPlayer.removeAttribute('src');
           videoPlayer.load();
           if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
@@ -3959,9 +4136,8 @@
           videoFileInput.value = '';
           videoNameLabel.textContent = '動画未選択';
           clearVideoBtn.classList.add('hidden');
-          startPauseBtn.textContent = 'スタート';
           deleteMediaFile('abs_course_video');
-          relWake();
+          updateMediaSession('none');
           showToast('腹筋動画を解除しました');
         });
 
@@ -3970,28 +4146,133 @@
             showToast('先に「動画を選ぶ」から腹筋動画を登録してください');
             return;
           }
-          if (videoPlayer.paused) {
-            if (videoPlayer.ended) videoPlayer.currentTime = 0;
-            videoPlayer.play().catch(() => {});
+          if (!wantsPlayback) {
+            startAbsPlayback();
           } else {
-            videoPlayer.pause();
+            stopAbsPlayback();
           }
         });
 
         videoPlayer.addEventListener('play', () => {
-          startPauseBtn.textContent = '一時停止';
-          reqWake();
+          if (syncingVideoFromAudio) {
+            startPauseBtn.textContent = '一時停止';
+            reqWake();
+            return;
+          }
+          if (currentView !== 'abs') {
+            stopAbsPlayback();
+            return;
+          }
+          if (!wantsPlayback) {
+            startAbsPlayback(videoPlayer.currentTime);
+          } else {
+            startPauseBtn.textContent = '一時停止';
+            reqWake();
+          }
         });
+
         videoPlayer.addEventListener('pause', () => {
-          startPauseBtn.textContent = 'スタート';
-          relWake();
+          if (syncingVideoFromAudio) return;
+          if (document.visibilityState !== 'visible' || document.hidden) {
+            // 画面ロックによるOS側の映像停止では裏再生を止めない
+            return;
+          }
+          // 端末によっては電源ボタン押下直後に visibilitychange より先に pause が発火するため少し待って判定
+          window.setTimeout(() => {
+            if (
+              document.visibilityState === 'visible' &&
+              !document.hidden &&
+              currentView === 'abs' &&
+              videoPlayer.paused &&
+              !videoPlayer.ended &&
+              wantsPlayback
+            ) {
+              stopAbsPlayback();
+            }
+          }, 150);
         });
+
+        videoPlayer.addEventListener('seeked', () => {
+          if (
+            document.visibilityState === 'visible' &&
+            currentView === 'abs' &&
+            useAudioDriver &&
+            bgAudio &&
+            Math.abs((bgAudio.currentTime || 0) - videoPlayer.currentTime) > 0.35
+          ) {
+            try {
+              bgAudio.currentTime = videoPlayer.currentTime;
+            } catch (_e) {}
+          }
+        });
+
         videoPlayer.addEventListener('ended', () => {
-          startPauseBtn.textContent = 'スタート';
-          relWake();
-          updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, absDone: true }));
-          renderAbsStats();
-          showToast('💪 腹筋コース達成を記録しました！');
+          if (!useAudioDriver || (bgAudio && bgAudio.ended)) {
+            handleCourseCompleted();
+          }
+        });
+
+        // 画面表示中は映像と裏再生オーディオの再生位置のズレを自動補正
+        window.setInterval(() => {
+          if (
+            document.visibilityState === 'visible' &&
+            currentView === 'abs' &&
+            wantsPlayback &&
+            useAudioDriver &&
+            bgAudio &&
+            !bgAudio.paused &&
+            !videoPlayer.paused
+          ) {
+            const diff = Math.abs((videoPlayer.currentTime || 0) - (bgAudio.currentTime || 0));
+            if (diff > 0.65) {
+              try {
+                videoPlayer.currentTime = bgAudio.currentTime;
+              } catch (_e) {}
+            }
+          }
+        }, 1000);
+
+        // ロック時（hidden）は腹筋ページ滞在中なら裏で継続、解除時（visible）に映像を同期復帰
+        document.addEventListener('visibilitychange', () => {
+          if (currentView !== 'abs') {
+            if (wantsPlayback || !videoPlayer.paused || (bgAudio && !bgAudio.paused)) {
+              stopAbsPlayback();
+            }
+            return;
+          }
+          if (!wantsPlayback) return;
+
+          if (document.visibilityState === 'hidden') {
+            if (useAudioDriver && bgAudio && bgAudio.paused && !bgAudio.ended) {
+              bgAudio.play().catch(() => {});
+            } else if (!useAudioDriver && videoPlayer.paused && !videoPlayer.ended) {
+              videoPlayer.play().catch(() => {});
+            }
+            return;
+          }
+
+          reqWake();
+          if (useAudioDriver && bgAudio) {
+            if (bgAudio.ended) {
+              handleCourseCompleted();
+              return;
+            }
+            if (bgAudio.paused) {
+              bgAudio.play().catch(() => {});
+            }
+            syncingVideoFromAudio = true;
+            try {
+              videoPlayer.currentTime = bgAudio.currentTime;
+            } catch (_e) {}
+            videoPlayer
+              .play()
+              .catch(() => {})
+              .finally(() => {
+                syncingVideoFromAudio = false;
+              });
+          } else if (videoPlayer.paused && !videoPlayer.ended) {
+            videoPlayer.play().catch(() => {});
+          }
         });
 
         toggleDoneBtn.addEventListener('click', () => {
@@ -4008,6 +4289,10 @@
           if (rec && rec.blob) applyVideo(rec.blob, rec.name || '登録済み腹筋動画');
         });
 
+        viewLeaveHooks.abs = () => {
+          stopAbsPlayback();
+          updateMediaSession('none');
+        };
         viewRefreshHooks.abs = renderAbsStats;
         syncVideoVolume();
         renderAbsStats();
