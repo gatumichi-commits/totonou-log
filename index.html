@@ -1,0 +1,4020 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ととのうログ" />
+  <title>ととのうログ</title>
+  <!-- 静的アイコン（初期表示＆ショートカット用） -->
+  <link
+    id="app-favicon"
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23064e3b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Ccircle cx='256' cy='256' r='156' fill='none' stroke='%23334155' stroke-width='28'/%3E%3Cpath d='M256 100 A156 156 0 0 1 412 256' fill='none' stroke='%2338bdf8' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M412 256 A156 156 0 0 1 256 412' fill='none' stroke='%2334d399' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M256 412 A156 156 0 0 1 100 256' fill='none' stroke='%23fbbf24' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M100 256 A156 156 0 0 1 256 100' fill='none' stroke='%23a78bfa' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M256 168 L280 232 L344 256 L280 280 L256 344 L232 280 L168 256 L232 232 Z' fill='%23fef3c7'/%3E%3C/svg%3E"
+  />
+  <link id="app-apple-icon" rel="apple-touch-icon" sizes="512x512" href="" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'BIZ UDPGothic', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* ウッド調の書斎＆暖炉背景（ポモドーロ用） */
+    .wood-cabin-bg {
+      background-color: #2c1b12;
+      background-image:
+        radial-gradient(circle at 50% 34%, rgba(251, 146, 60, 0.28) 0%, rgba(124, 45, 18, 0.14) 38%, rgba(28, 17, 11, 0.94) 82%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(120, 63, 28, 0.14) 0px,
+          rgba(120, 63, 28, 0.14) 44px,
+          rgba(35, 19, 10, 0.24) 44px,
+          rgba(35, 19, 10, 0.24) 46px
+        );
+    }
+
+    @keyframes flameFlicker {
+      0%, 100% {
+        transform: scale(1) translateY(0px);
+        opacity: 0.94;
+      }
+      35% {
+        transform: scale(1.05, 0.96) translateY(-1px);
+        opacity: 1;
+      }
+      70% {
+        transform: scale(0.96, 1.06) translateY(1px);
+        opacity: 0.88;
+      }
+    }
+
+    .flame-anim {
+      transform-origin: center bottom;
+      animation: flameFlicker 1.9s ease-in-out infinite;
+    }
+
+    .flame-anim-slow {
+      transform-origin: center bottom;
+      animation: flameFlicker 2.6s ease-in-out infinite reverse;
+    }
+  </style>
+</head>
+<body class="min-h-[100dvh] bg-slate-100 text-slate-900 antialiased selection:bg-emerald-200/70">
+
+  <!-- =========================================================
+       ビュー1: 今日ボード（ホーム）
+       ========================================================= -->
+  <div id="view-today" class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+    <!-- ヘッダー＆日付切替 -->
+    <header class="rounded-3xl bg-slate-900 p-4 text-white shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div id="board-completionSub" class="text-[11px] font-bold text-emerald-300">ととのうログ ・ 今日の記録 0/6</div>
+          <h1 id="board-activeDateLabel" class="mt-0.5 truncate text-lg font-extrabold tracking-tight">----年--月--日（-）</h1>
+        </div>
+        <button
+          id="board-jumpTodayBtn"
+          type="button"
+          class="min-h-[36px] shrink-0 rounded-xl bg-white/15 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25"
+        >
+          今日
+        </button>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button
+          id="board-prevDayBtn"
+          type="button"
+          class="min-h-[38px] rounded-2xl bg-white/10 px-3 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20"
+        >
+          ← 前の日
+        </button>
+        <button
+          id="board-nextDayBtn"
+          type="button"
+          class="min-h-[38px] rounded-2xl bg-white/10 px-3 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20"
+        >
+          次の日 →
+        </button>
+      </div>
+    </header>
+
+    <!-- 6習慣カードグリッド -->
+    <section class="grid grid-cols-2 gap-2.5">
+      <!-- 1. ランニング -->
+      <div class="flex flex-col justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold text-sky-700">🏃 ランニング</span>
+            <span id="board-runStreakBadge" class="rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-extrabold text-sky-700">0日連続</span>
+          </div>
+          <div id="board-runValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums">0.0 km</div>
+          <div id="board-runSub" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">0分</div>
+          <div id="board-runMonthMini" class="mt-1 text-[10px] font-bold text-sky-600 tabular-nums">今月 0日達成 / 0.0km</div>
+        </div>
+        <button
+          id="board-openRunModalBtn"
+          type="button"
+          class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-sky-600 px-2 text-xs font-extrabold text-white transition active:scale-95 hover:bg-sky-500"
+        >
+          スクショ/入力
+        </button>
+      </div>
+
+      <!-- 2. 支出 -->
+      <div class="flex flex-col justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold text-emerald-700">💴 支出</span>
+            <span id="board-expCountBadge" class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700">0件</span>
+          </div>
+          <div id="board-expValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums">¥0</div>
+          <div id="board-expSub" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">今月 ¥0</div>
+          <div id="board-expBudgetMini" class="mt-1 truncate text-[10px] font-bold text-emerald-600 tabular-nums">予算未設定</div>
+        </div>
+        <button
+          type="button"
+          data-open-view="expense"
+          class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-emerald-50 px-2 text-xs font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition active:scale-95 hover:bg-emerald-100"
+        >
+          支出へ移動 →
+        </button>
+      </div>
+
+      <!-- 3. 砂音瞑想 -->
+      <div class="flex flex-col justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold text-amber-700">🕯️ 砂音瞑想</span>
+            <span id="board-medStreakBadge" class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-extrabold text-amber-700">0日連続</span>
+          </div>
+          <div id="board-medValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums">0分</div>
+          <div id="board-medSub" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">今日 0回</div>
+          <div id="board-medMonthMini" class="mt-1 text-[10px] font-bold text-amber-600 tabular-nums">今月 0日達成 / 0回</div>
+        </div>
+        <button
+          type="button"
+          data-open-view="meditation"
+          class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-amber-50 px-2 text-xs font-extrabold text-amber-800 ring-1 ring-amber-200 transition active:scale-95 hover:bg-amber-100"
+        >
+          瞑想へ移動 →
+        </button>
+      </div>
+
+      <!-- 4. ストレッチ（タイマー実行結果の自動集計） -->
+      <div class="flex flex-col justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold text-violet-700">🧘 ストレッチ</span>
+            <span class="rounded-full bg-violet-50 px-2 py-0.5 text-[10px] font-extrabold text-violet-700">自動集計</span>
+          </div>
+          <div id="board-stretchValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900 tabular-nums">0セット</div>
+          <div id="board-stretchSub" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">0秒</div>
+          <div id="board-stretchMonthMini" class="mt-1 text-[10px] font-bold text-violet-600 tabular-nums">今月 0日達成 / 0セット</div>
+        </div>
+        <button
+          type="button"
+          data-open-view="stretch"
+          class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-violet-50 px-2 text-xs font-extrabold text-violet-700 ring-1 ring-violet-200 transition active:scale-95 hover:bg-violet-100"
+        >
+          ストレッチへ移動 →
+        </button>
+      </div>
+
+      <!-- 5. 腹筋コース（動画連動・連続＆月間達成日数） -->
+      <div class="flex flex-col justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold text-rose-700">💪 腹筋</span>
+            <span id="board-absStreakBadge" class="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-extrabold text-rose-700">0日連続</span>
+          </div>
+          <div id="board-absValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-slate-900">未達成</div>
+          <div id="board-absMonthMini" class="mt-1 text-[10px] font-bold text-rose-600 tabular-nums">今月 0日達成</div>
+        </div>
+        <button
+          type="button"
+          data-open-view="abs"
+          class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-rose-50 px-2 text-xs font-extrabold text-rose-700 ring-1 ring-rose-200 transition active:scale-95 hover:bg-rose-100"
+        >
+          腹筋へ移動 →
+        </button>
+      </div>
+
+      <!-- 6. 集中時間（ポモドーロ自動集計） -->
+      <div class="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-amber-50 via-orange-50/70 to-amber-50 p-3.5 shadow-sm ring-1 ring-amber-200/90">
+        <div>
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs font-extrabold text-amber-900">🔥 集中時間</span>
+            <span id="board-focusSetsBadge" class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">0セット</span>
+          </div>
+          <div id="board-focusValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-amber-950 tabular-nums">0分</div>
+          <div id="board-focusMonthMini" class="mt-1 text-[10px] font-bold text-amber-700 tabular-nums">今月 0分</div>
+        </div>
+        <button
+          type="button"
+          data-open-view="pomodoro"
+          class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-amber-800 px-2 text-xs font-extrabold text-amber-50 shadow-sm transition active:scale-95 hover:bg-amber-700"
+        >
+          集中へ移動 →
+        </button>
+      </div>
+    </section>
+
+    <!-- 今日の気分＆ひとことジャーナル -->
+    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-extrabold text-slate-700">今日の気分＆ひとこと</h2>
+        <span id="board-journalStatus" class="text-[11px] font-bold text-emerald-600"></span>
+      </div>
+
+      <div id="board-moodGroup" class="mt-2.5 grid grid-cols-5 gap-1.5">
+        <button type="button" data-mood="great" class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95">
+          <span class="text-lg leading-none">😄</span>
+          <span class="mt-1 text-[10px] font-bold">最高</span>
+        </button>
+        <button type="button" data-mood="good" class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95">
+          <span class="text-lg leading-none">🙂</span>
+          <span class="mt-1 text-[10px] font-bold">良い</span>
+        </button>
+        <button type="button" data-mood="normal" class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95">
+          <span class="text-lg leading-none">😐</span>
+          <span class="mt-1 text-[10px] font-bold">普通</span>
+        </button>
+        <button type="button" data-mood="tired" class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95">
+          <span class="text-lg leading-none">😮‍💨</span>
+          <span class="mt-1 text-[10px] font-bold">疲れ</span>
+        </button>
+        <button type="button" data-mood="low" class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95">
+          <span class="text-lg leading-none">😣</span>
+          <span class="mt-1 text-[10px] font-bold">低調</span>
+        </button>
+      </div>
+
+      <textarea
+        id="board-journalInput"
+        rows="2"
+        maxlength="400"
+        placeholder="今日よかったこと・気づきをひとこと残す..."
+        class="mt-3 w-full rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-800 outline-none transition focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+      ></textarea>
+
+      <button
+        id="board-saveJournalBtn"
+        type="button"
+        class="mt-2.5 flex min-h-[44px] w-full items-center justify-center rounded-2xl bg-slate-900 px-4 text-xs font-extrabold text-white shadow-sm transition active:scale-[0.98] hover:bg-slate-800"
+      >
+        今日の記録を保存する
+      </button>
+    </section>
+
+    <!-- ジャーナルAIコーチ -->
+    <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-4 shadow-sm ring-1 ring-emerald-200/80">
+      <div class="flex items-center justify-between gap-2">
+        <span class="text-xs font-extrabold text-emerald-900">✨ ジャーナルAIコーチ</span>
+        <div class="flex gap-1.5">
+          <button
+            id="board-aiDailyBtn"
+            type="button"
+            class="min-h-[32px] rounded-xl bg-emerald-600 px-2.5 text-[11px] font-extrabold text-white transition active:scale-95 hover:bg-emerald-500"
+          >
+            今日を分析
+          </button>
+          <button
+            id="board-aiMonthlyBtn"
+            type="button"
+            class="min-h-[32px] rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-emerald-800 ring-1 ring-emerald-300 transition active:scale-95 hover:bg-emerald-50"
+          >
+            今月を分析
+          </button>
+        </div>
+      </div>
+      <p id="board-aiAdviceText" class="mt-2.5 whitespace-pre-wrap text-xs font-medium leading-relaxed text-slate-700">
+        ボタンを押すと、今日の記録や1か月の流れからねぎらいと次の一歩を提案します。
+      </p>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       ビュー2: まとめ＆全データバックアップ
+       ========================================================= -->
+  <div id="view-summary" class="mx-auto hidden min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+    <!-- 月切替ヘッダー -->
+    <header class="flex items-center justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+      <button id="board-prevMonthBtn" type="button" class="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-sm font-extrabold text-slate-700 transition active:scale-95 hover:bg-slate-200">
+        ◀
+      </button>
+      <div class="text-center">
+        <h1 id="board-summaryMonthLabel" class="text-base font-extrabold text-slate-900">----年--月</h1>
+        <div id="board-summaryActiveDays" class="text-[11px] font-bold text-emerald-600">記録日数 0日</div>
+      </div>
+      <button id="board-nextMonthBtn" type="button" class="flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 text-sm font-extrabold text-slate-700 transition active:scale-95 hover:bg-slate-200">
+        ▶
+      </button>
+    </header>
+
+    <!-- 1か月のまとめカード -->
+    <section class="grid grid-cols-2 gap-2.5">
+      <div class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div class="text-[11px] font-bold text-sky-700">🏃 ランニング合計</div>
+        <div id="board-monthRunKm" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">0.0 km</div>
+        <div id="board-monthRunTime" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">0分 ・ 0日連続</div>
+        <div id="board-monthRunDays" class="mt-1 text-[10px] font-extrabold text-sky-600 tabular-nums">今月 0日達成</div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div class="text-[11px] font-bold text-emerald-700">💴 支出合計</div>
+        <div id="board-monthExpSum" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">¥0</div>
+        <div id="board-monthExpCount" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">0件</div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div class="text-[11px] font-bold text-amber-700">🕯️ 砂音瞑想合計</div>
+        <div id="board-monthMedMin" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">0分</div>
+        <div id="board-monthMedCount" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">0回</div>
+        <div id="board-monthMedDays" class="mt-1 text-[10px] font-extrabold text-amber-600 tabular-nums">今月 0日達成</div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <div class="text-[11px] font-bold text-violet-700">🧘 ストレッチ合計</div>
+        <div id="board-monthStretchSets" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">0セット</div>
+        <div id="board-monthStretchTime" class="mt-0.5 text-[11px] font-semibold text-slate-500 tabular-nums">0秒</div>
+        <div id="board-monthStretchDays" class="mt-1 text-[10px] font-extrabold text-violet-600 tabular-nums">今月 0日達成</div>
+      </div>
+
+      <div class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-rose-200/90">
+        <div class="text-[11px] font-bold text-rose-700">💪 腹筋コース</div>
+        <div id="board-monthAbsDays" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">0日達成</div>
+        <div id="board-monthAbsStreak" class="mt-0.5 text-[11px] font-semibold text-rose-600 tabular-nums">連続 0日</div>
+      </div>
+
+      <div class="rounded-3xl bg-amber-50/80 p-3.5 shadow-sm ring-1 ring-amber-200/90">
+        <div class="text-[11px] font-bold text-amber-900">🔥 集中時間合計</div>
+        <div id="board-monthFocusTime" class="mt-1 text-xl font-extrabold text-amber-950 tabular-nums">0分</div>
+        <div id="board-monthFocusSets" class="mt-0.5 text-[11px] font-semibold text-amber-800 tabular-nums">0セット完了</div>
+      </div>
+    </section>
+
+    <!-- 気分＆ジャーナルカレンダー -->
+    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+      <div class="mb-2.5 flex items-center justify-between">
+        <h2 class="text-xs font-extrabold text-slate-800">気分＆記録カレンダー</h2>
+        <span id="board-moodBalanceSummary" class="text-[11px] font-bold text-slate-500">記録なし</span>
+      </div>
+      <div class="grid grid-cols-7 gap-1 text-center text-[10px] font-bold text-slate-400">
+        <span class="text-rose-400">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="text-sky-400">土</span>
+      </div>
+      <div id="board-moodCalendarGrid" class="mt-1.5 grid grid-cols-7 gap-1"></div>
+    </section>
+
+    <!-- 直近7日間の振り返り -->
+    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+      <h2 class="mb-2.5 text-xs font-extrabold text-slate-800">直近7日間の振り返り</h2>
+      <div id="board-recent7List" class="flex flex-col gap-2"></div>
+    </section>
+
+    <!-- 全データバックアップ＆復元 -->
+    <section class="rounded-3xl bg-slate-900 p-4 text-white shadow-sm">
+      <h2 class="text-xs font-extrabold text-emerald-300">📦 全データバックアップ＆引き継ぎ</h2>
+      <p class="mt-1 text-[11px] leading-relaxed text-slate-300">
+        アプリ更新時の引き継ぎ用に、すべての記録を書き出し・復元できます（旧バージョンのバックアップJSONも自動で取り込めます）。
+      </p>
+
+      <div class="mt-3 grid grid-cols-2 gap-2">
+        <button id="board-exportJsonBtn" type="button" class="min-h-[42px] rounded-2xl bg-emerald-500 px-3 text-xs font-extrabold text-slate-950 transition active:scale-95 hover:bg-emerald-400">
+          全データを出力(.json)
+        </button>
+        <button id="board-copyJsonBtn" type="button" class="min-h-[42px] rounded-2xl bg-white/15 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25">
+          テキストでコピー
+        </button>
+      </div>
+
+      <div class="mt-3 border-t border-white/10 pt-3">
+        <input id="board-importFileInput" type="file" accept=".json,application/json,text/plain,*/*" class="hidden" />
+        <button id="board-importFileBtn" type="button" class="flex min-h-[42px] w-full items-center justify-center rounded-2xl bg-sky-500 px-3 text-xs font-extrabold text-slate-950 transition active:scale-95 hover:bg-sky-400">
+          バックアップファイル(.json)を取り込む
+        </button>
+
+        <textarea
+          id="board-importTextInput"
+          rows="2"
+          placeholder="またはコピーしたバックアップJSONをここに貼り付け..."
+          class="mt-2.5 w-full rounded-2xl border border-white/15 bg-white/10 px-3 py-2 text-xs text-white placeholder-slate-400 outline-none focus:border-emerald-400"
+        ></textarea>
+        <button id="board-importTextBtn" type="button" class="mt-2 flex min-h-[40px] w-full items-center justify-center rounded-2xl bg-white/15 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25">
+          貼り付けたJSONから復元する
+        </button>
+        <p id="board-importStatusText" class="mt-2 hidden text-[11px] font-bold"></p>
+      </div>
+    </section>
+  </div>
+
+  <!-- =========================================================
+       ビュー3: 毎日の支出メモ
+       ========================================================= -->
+  <div id="view-expense" class="mx-auto hidden min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+    <!-- ツール間クイック移動バー -->
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-white px-3 text-xs font-extrabold text-slate-700 shadow-sm ring-1 ring-slate-200 transition active:scale-95">
+        ← 今日
+      </button>
+      <div class="flex gap-1">
+        <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-amber-50 px-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition active:scale-95">瞑想</button>
+        <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-violet-50 px-2 text-xs font-bold text-violet-700 ring-1 ring-violet-200 transition active:scale-95">体操</button>
+        <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-rose-50 px-2 text-xs font-bold text-rose-700 ring-1 ring-rose-200 transition active:scale-95">腹筋</button>
+        <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-orange-50 px-2 text-xs font-bold text-amber-900 ring-1 ring-orange-200 transition active:scale-95">集中</button>
+      </div>
+    </div>
+
+    <header class="flex items-center justify-between gap-2">
+      <div>
+        <h1 class="text-lg font-extrabold tracking-tight text-slate-900">💴 毎日の支出メモ</h1>
+        <p class="text-xs text-slate-500">月間予算と1日あたり上限を見ながら記録</p>
+      </div>
+      <div class="flex rounded-2xl bg-slate-200/80 p-1">
+        <button id="exp-tabInputBtn" type="button" class="min-h-[34px] rounded-xl bg-white px-3 text-xs font-extrabold text-slate-900 shadow-sm transition">入力</button>
+        <button id="exp-tabListBtn" type="button" class="min-h-[34px] rounded-xl px-3 text-xs font-bold text-slate-600 transition">日別一覧</button>
+      </div>
+    </header>
+
+    <!-- 月間予算＆1日上限パネル -->
+    <section class="rounded-3xl bg-slate-900 p-4 text-white shadow-md">
+      <div class="flex items-center justify-between gap-2">
+        <span id="exp-budgetMonthLabel" class="text-xs font-extrabold text-emerald-300">今月の予算管理</span>
+        <div class="flex items-center gap-1.5">
+          <input
+            id="exp-budgetInput"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            placeholder="例: 15000"
+            class="h-8 w-28 rounded-xl bg-white/15 px-2.5 text-right text-xs font-extrabold text-white placeholder-slate-400 outline-none focus:ring-2 focus:ring-emerald-400 tabular-nums"
+          />
+          <button id="exp-saveBudgetBtn" type="button" class="h-8 rounded-xl bg-emerald-500 px-2.5 text-xs font-extrabold text-slate-950 transition active:scale-95 hover:bg-emerald-400">
+            設定
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
+        <div class="rounded-2xl bg-white/10 p-3">
+          <div class="text-[10px] font-bold text-slate-300">あと使える金額</div>
+          <div id="exp-remainingBudgetDisplay" class="mt-0.5 text-xl font-extrabold text-emerald-300 tabular-nums">未設定</div>
+          <div id="exp-monthSpentSub" class="mt-0.5 text-[10px] font-semibold text-slate-400 tabular-nums">今月支出 ¥0</div>
+        </div>
+        <div class="rounded-2xl bg-white/10 p-3">
+          <div id="exp-daysLeftLabel" class="text-[10px] font-bold text-slate-300">1日あたりの上限目安</div>
+          <div id="exp-dailyLimitDisplay" class="mt-0.5 text-xl font-extrabold text-amber-300 tabular-nums">--</div>
+          <div id="exp-budgetSetSub" class="mt-0.5 text-[10px] font-semibold text-slate-400 tabular-nums">予算未設定</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 入力タブ -->
+    <div id="exp-inputPanel" class="flex flex-col gap-3.5">
+      <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+        <div class="grid grid-cols-2 gap-2.5">
+          <div>
+            <label for="exp-dateInput" class="block text-[11px] font-bold text-slate-500">日付</label>
+            <input id="exp-dateInput" type="date" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white" />
+          </div>
+          <div>
+            <label for="exp-memoInput" class="block text-[11px] font-bold text-slate-500">メモ（任意）</label>
+            <input id="exp-memoInput" type="text" maxlength="40" placeholder="例: コンビニ" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white" />
+          </div>
+        </div>
+
+        <div class="mt-3">
+          <label for="exp-amountInput" class="block text-[11px] font-bold text-slate-500">金額（円）</label>
+          <div class="relative mt-1">
+            <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-lg font-extrabold text-slate-400">¥</span>
+            <input
+              id="exp-amountInput"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              placeholder="0"
+              class="min-h-[54px] w-full rounded-2xl border border-slate-200 bg-slate-50 py-2 pr-4 pl-9 text-right text-2xl font-extrabold text-slate-900 tabular-nums outline-none focus:border-emerald-500 focus:bg-white focus:ring-2 focus:ring-emerald-100"
+            />
+          </div>
+        </div>
+
+        <!-- 支払い方法ボタン（記録するの上） -->
+        <div class="mt-3">
+          <span class="block text-[11px] font-bold text-slate-500">支払い方法</span>
+          <div id="exp-methodGroup" class="mt-1.5 grid grid-cols-4 gap-1.5">
+            <button type="button" data-method="現金" class="min-h-[42px] rounded-2xl bg-emerald-600 text-xs font-extrabold text-white shadow-sm transition active:scale-95">現金</button>
+            <button type="button" data-method="メルペイ" class="min-h-[42px] rounded-2xl bg-red-600/35 text-xs font-extrabold text-red-900 transition active:scale-95">メルペイ</button>
+            <button type="button" data-method="三井" class="min-h-[42px] rounded-2xl bg-yellow-700/35 text-xs font-extrabold text-yellow-950 transition active:scale-95">三井</button>
+            <button type="button" data-method="ライフ" class="min-h-[42px] rounded-2xl bg-blue-900/35 text-xs font-extrabold text-blue-950 transition active:scale-95">ライフ</button>
+          </div>
+        </div>
+
+        <!-- 記録するボタン -->
+        <button
+          id="exp-addBtn"
+          type="button"
+          class="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-emerald-600 px-4 text-base font-extrabold text-white shadow-sm transition active:scale-[0.98] hover:bg-emerald-500"
+        >
+          記録する
+        </button>
+      </section>
+
+      <!-- 選択日の記録一覧 -->
+      <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+        <div class="mb-2.5 flex items-center justify-between">
+          <h2 id="exp-selectedDateListTitle" class="text-xs font-extrabold text-slate-800">今日の記録</h2>
+          <span id="exp-selectedDateSum" class="text-sm font-extrabold text-emerald-700 tabular-nums">¥0</span>
+        </div>
+        <div id="exp-dayEntriesList" class="flex flex-col gap-2"></div>
+      </section>
+    </div>
+
+    <!-- 日別一覧＆支払い方法別リザルトタブ -->
+    <div id="exp-listPanel" class="hidden flex-col gap-3.5">
+      <!-- 表示月切替 -->
+      <div class="flex items-center justify-between rounded-3xl bg-white p-3 shadow-sm ring-1 ring-slate-200/90">
+        <button id="exp-prevMonthBtn" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 active:scale-95">◀</button>
+        <div class="text-center">
+          <div id="exp-listMonthLabel" class="text-sm font-extrabold text-slate-900">----年--月</div>
+          <div id="exp-listMonthTotal" class="text-xs font-extrabold text-emerald-700 tabular-nums">合計 ¥0</div>
+        </div>
+        <button id="exp-nextMonthBtn" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-700 active:scale-95">▶</button>
+      </div>
+
+      <!-- 支払い方法別リザルト -->
+      <section class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
+        <h2 class="mb-2 text-xs font-extrabold text-slate-700">支払い方法別リザルト</h2>
+        <div id="exp-methodResultGrid" class="grid grid-cols-2 gap-2"></div>
+      </section>
+
+      <!-- 日別一覧 -->
+      <div id="exp-dailyGroupsContainer" class="flex flex-col gap-2.5"></div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ビュー4: 砂音メディテーション
+       ========================================================= -->
+  <div id="view-meditation" class="hidden min-h-[100dvh] w-full bg-gradient-to-b from-slate-950 via-slate-900 to-stone-950 text-stone-100">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between gap-3 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <!-- ツール間クイック移動バー -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-stone-800 px-3 text-xs font-extrabold text-stone-100 ring-1 ring-stone-700 transition active:scale-95">
+          ← 今日
+        </button>
+        <div class="flex gap-1">
+          <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-emerald-300 ring-1 ring-stone-700 transition active:scale-95">支出</button>
+          <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-violet-300 ring-1 ring-stone-700 transition active:scale-95">体操</button>
+          <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-rose-300 ring-1 ring-stone-700 transition active:scale-95">腹筋</button>
+          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-orange-300 ring-1 ring-stone-700 transition active:scale-95">集中</button>
+        </div>
+      </div>
+
+      <header>
+        <h1 class="text-lg font-extrabold tracking-tight text-stone-100">🕯️ 砂音メディテーション</h1>
+        <p class="text-xs text-stone-400">1秒ごとのやさしい砂音とともに</p>
+      </header>
+
+      <!-- 継続リザルト -->
+      <section class="grid grid-cols-3 gap-2">
+        <div class="rounded-3xl bg-stone-900/80 p-2.5 text-center ring-1 ring-stone-800">
+          <div class="text-[10px] font-semibold text-stone-400">連続達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="med-streakCount" class="text-xl font-extrabold text-amber-300 tabular-nums">0</span>
+            <span class="text-[10px] text-stone-400">日</span>
+          </div>
+        </div>
+        <div class="rounded-3xl bg-stone-900/80 p-2.5 text-center ring-1 ring-stone-800">
+          <div class="text-[10px] font-semibold text-stone-400">今月の達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="med-monthlyDaysCount" class="text-xl font-extrabold text-emerald-300 tabular-nums">0</span>
+            <span class="text-[10px] text-stone-400">日</span>
+          </div>
+          <div id="med-monthlyCount" class="text-[10px] font-semibold text-stone-500 tabular-nums">0回</div>
+        </div>
+        <div class="rounded-3xl bg-stone-900/80 p-2.5 text-center ring-1 ring-stone-800">
+          <div class="text-[10px] font-semibold text-stone-400">今日の合計</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="med-todayMinutesCount" class="text-xl font-extrabold text-sky-300 tabular-nums">0</span>
+            <span class="text-[10px] text-stone-400">分</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- コース選択（5分 / 10分 / 15分 / 30分 / 45分 / 1時間） -->
+      <section class="grid grid-cols-3 gap-1.5" role="group" aria-label="瞑想コース選択">
+        <button type="button" data-med-min="5" class="min-h-[40px] rounded-2xl bg-amber-300 text-xs font-extrabold text-stone-950 shadow-sm transition active:scale-95">5分</button>
+        <button type="button" data-med-min="10" class="min-h-[40px] rounded-2xl bg-stone-900/90 text-xs font-bold text-stone-300 ring-1 ring-stone-800 transition active:scale-95">10分</button>
+        <button type="button" data-med-min="15" class="min-h-[40px] rounded-2xl bg-stone-900/90 text-xs font-bold text-stone-300 ring-1 ring-stone-800 transition active:scale-95">15分</button>
+        <button type="button" data-med-min="30" class="min-h-[40px] rounded-2xl bg-stone-900/90 text-xs font-bold text-stone-300 ring-1 ring-stone-800 transition active:scale-95">30分</button>
+        <button type="button" data-med-min="45" class="min-h-[40px] rounded-2xl bg-stone-900/90 text-xs font-bold text-stone-300 ring-1 ring-stone-800 transition active:scale-95">45分</button>
+        <button type="button" data-med-min="60" class="min-h-[40px] rounded-2xl bg-stone-900/90 text-xs font-bold text-stone-300 ring-1 ring-stone-800 transition active:scale-95">1時間</button>
+      </section>
+
+      <!-- 中央タイマーリング -->
+      <section class="flex flex-col items-center justify-center py-1">
+        <div class="relative flex aspect-square w-full max-w-[min(56vw,25dvh)] items-center justify-center rounded-full">
+          <svg class="h-full w-full -rotate-90" viewBox="0 0 240 240" aria-hidden="true">
+            <circle cx="120" cy="120" r="98" fill="rgba(28, 25, 23, 0.7)"></circle>
+            <circle cx="120" cy="120" r="106" fill="none" stroke="rgba(68, 64, 60, 0.5)" stroke-width="9"></circle>
+            <circle id="med-progressArc" cx="120" cy="120" r="106" fill="none" stroke="#fcd34d" stroke-width="9" stroke-linecap="round"></circle>
+          </svg>
+          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span id="med-timerDisplay" class="text-4xl font-extrabold tracking-wider text-stone-100 tabular-nums">05:00</span>
+            <span id="med-statusText" class="mt-1 text-xs font-medium text-stone-400">準備完了</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 音楽選択・砂音ON/OFF・音量コントローラー -->
+      <section class="flex flex-col gap-2.5 rounded-3xl bg-stone-900/80 p-3.5 ring-1 ring-stone-800">
+        <div class="flex items-center justify-between gap-2">
+          <input id="med-musicFileInput" type="file" accept="audio/*" class="hidden" />
+          <button id="med-selectMusicBtn" type="button" class="min-h-[38px] shrink-0 rounded-xl bg-stone-800 px-3 text-xs font-bold text-stone-100 ring-1 ring-stone-700 transition active:scale-95">
+            音楽を選ぶ
+          </button>
+          <span id="med-selectedMusicName" class="min-w-0 flex-1 truncate text-xs font-medium text-stone-400">音楽なし（砂音のみ）</span>
+          <button id="med-clearMusicBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl px-2 text-xs font-bold text-stone-400 hover:bg-stone-800">
+            解除
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2.5 border-t border-stone-800 pt-2">
+          <button id="med-sandToggleBtn" type="button" aria-pressed="true" class="min-h-[36px] w-[80px] shrink-0 rounded-xl bg-amber-400/20 px-2 text-xs font-extrabold text-amber-200 ring-1 ring-amber-300/40 transition active:scale-95">
+            砂音 ON
+          </button>
+          <input id="med-sandVolumeSlider" type="range" min="0" max="150" step="1" value="100" aria-label="砂音の音量" class="h-2 w-full cursor-pointer accent-amber-300" />
+          <span id="med-sandVolumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-stone-300 tabular-nums">100%</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2.5">
+          <span class="w-[80px] shrink-0 text-center text-xs font-bold text-stone-300">BGM音量</span>
+          <input id="med-bgmVolumeSlider" type="range" min="0" max="100" step="1" value="22" aria-label="BGM音量" class="h-2 w-full cursor-pointer accent-emerald-300" />
+          <span id="med-bgmVolumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-stone-300 tabular-nums">22%</span>
+        </div>
+      </section>
+
+      <!-- 操作ボタン -->
+      <footer class="grid grid-cols-3 gap-2.5">
+        <button id="med-startPauseBtn" type="button" class="col-span-2 flex min-h-[54px] items-center justify-center rounded-3xl bg-amber-300 px-5 text-base font-extrabold text-stone-950 shadow-lg transition active:scale-[0.98] hover:bg-amber-200">
+          スタート
+        </button>
+        <button id="med-resetBtn" type="button" class="col-span-1 flex min-h-[54px] items-center justify-center rounded-3xl bg-stone-900 px-4 text-sm font-bold text-stone-200 ring-1 ring-stone-800 transition active:scale-[0.98] hover:bg-stone-800">
+          リセット
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ビュー5: 30秒ストレッチタイマー
+       ========================================================= -->
+  <div id="view-stretch" class="hidden min-h-[100dvh] w-full bg-gradient-to-b from-slate-950 via-indigo-950 to-slate-950 text-indigo-50">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between gap-3 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <!-- ツール間クイック移動バー -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-slate-800 px-3 text-xs font-extrabold text-slate-100 ring-1 ring-slate-700 transition active:scale-95">
+          ← 今日
+        </button>
+        <div class="flex gap-1">
+          <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-emerald-300 ring-1 ring-slate-700 transition active:scale-95">支出</button>
+          <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-amber-300 ring-1 ring-slate-700 transition active:scale-95">瞑想</button>
+          <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-rose-300 ring-1 ring-slate-700 transition active:scale-95">腹筋</button>
+          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-orange-300 ring-1 ring-slate-700 transition active:scale-95">集中</button>
+        </div>
+      </div>
+
+      <header>
+        <h1 class="text-lg font-extrabold tracking-tight text-white">🧘 30秒ストレッチタイマー</h1>
+        <p class="text-xs text-indigo-200/70">実行したセット数と時間は自動で今日のボードへ記録されます</p>
+      </header>
+
+      <!-- 今日の累計セット数・合計経過時間・今月の達成日数（リセットしても保持） -->
+      <section class="grid grid-cols-3 gap-2">
+        <div class="rounded-3xl bg-white/10 p-2.5 text-center ring-1 ring-white/15">
+          <div class="text-[10px] font-semibold text-indigo-200">今日のセット</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="str-setCount" class="text-xl font-extrabold text-violet-300 tabular-nums">0</span>
+            <span class="text-[10px] font-semibold text-indigo-200">回</span>
+          </div>
+        </div>
+        <div class="rounded-3xl bg-white/10 p-2.5 text-center ring-1 ring-white/15">
+          <div class="text-[10px] font-semibold text-indigo-200">今日の合計</div>
+          <div id="str-totalElapsed" class="mt-0.5 text-xl font-extrabold text-sky-300 tabular-nums">0秒</div>
+        </div>
+        <div class="rounded-3xl bg-white/10 p-2.5 text-center ring-1 ring-white/15">
+          <div class="text-[10px] font-semibold text-indigo-200">今月の達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="str-monthlyDays" class="text-xl font-extrabold text-emerald-300 tabular-nums">0</span>
+            <span class="text-[10px] font-semibold text-indigo-200">日</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 中央30秒リング（滑らかに減少） -->
+      <section class="flex flex-col items-center justify-center py-1">
+        <div class="relative flex aspect-square w-full max-w-[min(58vw,27dvh)] items-center justify-center rounded-full">
+          <svg class="h-full w-full -rotate-90" viewBox="0 0 240 240" aria-hidden="true">
+            <circle cx="120" cy="120" r="98" fill="rgba(30, 27, 75, 0.55)"></circle>
+            <circle cx="120" cy="120" r="106" fill="none" stroke="rgba(167, 139, 250, 0.22)" stroke-width="10"></circle>
+            <circle id="str-progressArc" cx="120" cy="120" r="106" fill="none" stroke="#a78bfa" stroke-width="10" stroke-linecap="round"></circle>
+          </svg>
+          <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
+            <span id="str-timerDisplay" class="text-5xl font-extrabold tracking-tight text-white tabular-nums">30</span>
+            <span id="str-statusText" class="mt-1 text-xs font-semibold text-indigo-200/80">準備完了</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- BGM選択＆効果音・BGM個別音量調整 -->
+      <section class="flex flex-col gap-2.5 rounded-3xl bg-white/10 p-3.5 ring-1 ring-white/15">
+        <div class="flex items-center justify-between gap-2">
+          <input id="str-bgmFileInput" type="file" accept="audio/*" class="hidden" />
+          <button id="str-selectBgmBtn" type="button" class="min-h-[36px] shrink-0 rounded-xl bg-violet-500/30 px-3 text-xs font-extrabold text-violet-100 ring-1 ring-violet-300/40 transition active:scale-95">
+            BGMを選ぶ
+          </button>
+          <span id="str-bgmNameLabel" class="min-w-0 flex-1 truncate text-xs font-medium text-indigo-100/80">内蔵リラックスBGM</span>
+          <button id="str-clearBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl px-2 text-xs font-bold text-indigo-200 hover:bg-white/10">
+            解除
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
+          <button id="str-sfxToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[82px] shrink-0 rounded-xl bg-sky-500/30 px-2 text-xs font-extrabold text-sky-100 ring-1 ring-sky-300/40 transition active:scale-95">
+            効果音 ON
+          </button>
+          <input id="str-sfxVolumeSlider" type="range" min="0" max="100" step="1" value="80" aria-label="効果音の音量" class="h-2 w-full cursor-pointer accent-sky-300" />
+          <span id="str-sfxVolumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-indigo-100 tabular-nums">80%</span>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <button id="str-bgmToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[82px] shrink-0 rounded-xl bg-violet-500/30 px-2 text-xs font-extrabold text-violet-100 ring-1 ring-violet-300/40 transition active:scale-95">
+            BGM ON
+          </button>
+          <input id="str-bgmVolumeSlider" type="range" min="0" max="100" step="1" value="40" aria-label="BGMの音量" class="h-2 w-full cursor-pointer accent-violet-300" />
+          <span id="str-bgmVolumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-indigo-100 tabular-nums">40%</span>
+        </div>
+      </section>
+
+      <!-- 操作ボタン（スタート/一時停止・リセット・終了） -->
+      <footer class="grid grid-cols-4 gap-2">
+        <button id="str-startPauseBtn" type="button" class="col-span-2 flex min-h-[54px] items-center justify-center rounded-3xl bg-violet-400 px-4 text-base font-extrabold text-slate-950 shadow-lg transition active:scale-[0.98] hover:bg-violet-300">
+          スタート
+        </button>
+        <button id="str-resetBtn" type="button" class="col-span-1 flex min-h-[54px] items-center justify-center rounded-3xl bg-white/10 px-2 text-xs font-extrabold text-indigo-100 ring-1 ring-white/15 transition active:scale-[0.98] hover:bg-white/20">
+          ﾘｾｯﾄ
+        </button>
+        <button id="str-finishBtn" type="button" class="col-span-1 flex min-h-[54px] items-center justify-center rounded-3xl bg-emerald-500 px-2 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-emerald-400">
+          終了
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ビュー6: ポモドーロ集中タイマー（ウッド調＆暖炉デザイン）
+       ========================================================= -->
+  <div id="view-pomodoro" class="wood-cabin-bg hidden min-h-[100dvh] w-full text-amber-50">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between gap-3 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <!-- ツール間クイック移動バー -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-amber-950/80 px-3 text-xs font-extrabold text-amber-100 ring-1 ring-amber-200/20 transition active:scale-95">
+          ← 今日
+        </button>
+        <div class="flex gap-1">
+          <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-amber-950/70 px-2 text-xs font-bold text-emerald-200 ring-1 ring-amber-200/20 transition active:scale-95">支出</button>
+          <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-amber-950/70 px-2 text-xs font-bold text-amber-200 ring-1 ring-amber-200/20 transition active:scale-95">瞑想</button>
+          <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-amber-950/70 px-2 text-xs font-bold text-violet-200 ring-1 ring-amber-200/20 transition active:scale-95">体操</button>
+          <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-amber-950/70 px-2 text-xs font-bold text-rose-200 ring-1 ring-amber-200/20 transition active:scale-95">腹筋</button>
+        </div>
+      </div>
+
+      <header class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-amber-100">🔥 暖炉の集中書斎</h1>
+          <p class="text-xs text-amber-200/75">25分稼働＋5分休憩 × 4セット（集中時間を自動累計）</p>
+        </div>
+        <span id="pomo-phaseBadge" class="shrink-0 rounded-full bg-orange-500/30 px-3 py-1 text-xs font-extrabold text-orange-200 ring-1 ring-orange-300/40">
+          稼働 1/4
+        </span>
+      </header>
+
+      <!-- 今日の集中累計 -->
+      <section class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-3xl bg-amber-950/65 p-3 text-center ring-1 ring-amber-200/15">
+          <div class="text-[10px] font-semibold text-amber-200/75">今日の集中時間</div>
+          <div id="pomo-todayFocusTime" class="mt-0.5 text-xl font-extrabold text-amber-200 tabular-nums">0分</div>
+        </div>
+        <div class="rounded-3xl bg-amber-950/65 p-3 text-center ring-1 ring-amber-200/15">
+          <div class="text-[10px] font-semibold text-amber-200/75">完了セット</div>
+          <div id="pomo-todayFocusSets" class="mt-0.5 text-xl font-extrabold text-orange-300 tabular-nums">0セット</div>
+        </div>
+      </section>
+
+      <!-- 暖炉イラスト＆タイマー表示 -->
+      <section class="flex flex-col items-center justify-center rounded-3xl bg-amber-950/55 p-4 ring-1 ring-amber-200/20">
+        <!-- 暖炉SVG -->
+        <svg class="h-24 w-40" viewBox="0 0 180 110" aria-hidden="true">
+          <!-- レンガの炉枠 -->
+          <rect x="16" y="14" width="148" height="90" rx="14" fill="#5c311b" stroke="#8b4d2b" stroke-width="3"></rect>
+          <rect x="34" y="30" width="112" height="72" rx="34" fill="#1b0f0a"></rect>
+          <!-- 薪 -->
+          <rect x="52" y="84" width="76" height="10" rx="5" fill="#7c3f1c" transform="rotate(-7 90 89)"></rect>
+          <rect x="52" y="84" width="76" height="10" rx="5" fill="#633015" transform="rotate(8 90 89)"></rect>
+          <!-- 揺らめく炎 -->
+          <g id="pomo-fireplaceFlame">
+            <path class="flame-anim" d="M90 36 C106 54 114 68 106 84 C101 92 79 92 74 84 C66 68 74 54 90 36 Z" fill="#f97316"></path>
+            <path class="flame-anim-slow" d="M90 48 C100 60 104 71 99 82 C95 88 85 88 81 82 C76 71 80 60 90 48 Z" fill="#fde047"></path>
+          </g>
+        </svg>
+
+        <div id="pomo-timerDisplay" class="mt-1 text-5xl font-extrabold tracking-wider text-amber-50 tabular-nums">25:00</div>
+        <div id="pomo-statusText" class="mt-1 text-xs font-bold text-amber-200/80">第1セット 稼働待機中</div>
+
+        <!-- 4セット進捗ドット -->
+        <div id="pomo-cycleDots" class="mt-2.5 flex items-center gap-2">
+          <span class="h-2.5 w-8 rounded-full bg-orange-400"></span>
+          <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
+          <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
+          <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
+        </div>
+      </section>
+
+      <!-- 稼働BGM・休憩BGM選択＆音量 -->
+      <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
+        <div class="flex items-center justify-between gap-2">
+          <input id="pomo-workBgmInput" type="file" accept="audio/*" class="hidden" />
+          <button id="pomo-selectWorkBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-orange-500/30 px-2.5 text-[11px] font-extrabold text-orange-100 ring-1 ring-orange-300/35 active:scale-95">
+            稼働BGM
+          </button>
+          <span id="pomo-workBgmName" class="min-w-0 flex-1 truncate text-[11px] font-medium text-amber-100/80">プリセット：暖炉とアコースティック</span>
+          <button id="pomo-clearWorkBgmBtn" type="button" class="hidden min-h-[30px] shrink-0 rounded-lg px-2 text-[11px] font-bold text-amber-200 hover:bg-white/10">解除</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2">
+          <input id="pomo-breakBgmInput" type="file" accept="audio/*" class="hidden" />
+          <button id="pomo-selectBreakBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-emerald-500/25 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/35 active:scale-95">
+            休憩BGM
+          </button>
+          <span id="pomo-breakBgmName" class="min-w-0 flex-1 truncate text-[11px] font-medium text-amber-100/80">プリセット：やすらぎのオルゴール</span>
+          <button id="pomo-clearBreakBgmBtn" type="button" class="hidden min-h-[30px] shrink-0 rounded-lg px-2 text-[11px] font-bold text-amber-200 hover:bg-white/10">解除</button>
+        </div>
+
+        <div class="flex items-center justify-between gap-2.5 border-t border-amber-200/15 pt-2">
+          <button id="pomo-bgmToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95">
+            BGM ON
+          </button>
+          <input id="pomo-volumeSlider" type="range" min="0" max="100" step="1" value="45" aria-label="ポモドーロBGM音量" class="h-2 w-full cursor-pointer accent-amber-300" />
+          <span id="pomo-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">45%</span>
+        </div>
+      </section>
+
+      <!-- 操作ボタン -->
+      <footer class="grid grid-cols-4 gap-2">
+        <button id="pomo-startPauseBtn" type="button" class="col-span-2 flex min-h-[52px] items-center justify-center rounded-3xl bg-gradient-to-b from-amber-300 to-orange-400 px-4 text-base font-extrabold text-stone-950 shadow-lg transition active:scale-[0.98] hover:from-amber-200 hover:to-orange-300">
+          スタート
+        </button>
+        <button id="pomo-skipBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-100 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
+          次へ
+        </button>
+        <button id="pomo-resetBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-200/90 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
+          ﾘｾｯﾄ
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       ビュー7: 腹筋コース（端末動画連動・連続＆月間達成日数）
+       ========================================================= -->
+  <div id="view-abs" class="hidden min-h-[100dvh] w-full bg-gradient-to-b from-slate-950 via-rose-950 to-slate-950 text-rose-50">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between gap-3.5 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <!-- ツール間クイック移動バー -->
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-rose-950/80 px-3 text-xs font-extrabold text-rose-100 ring-1 ring-rose-300/25 transition active:scale-95">
+          ← 今日
+        </button>
+        <div class="flex gap-1">
+          <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-emerald-200 ring-1 ring-rose-300/20 transition active:scale-95">支出</button>
+          <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-amber-200 ring-1 ring-rose-300/20 transition active:scale-95">瞑想</button>
+          <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-violet-200 ring-1 ring-rose-300/20 transition active:scale-95">体操</button>
+          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-orange-200 ring-1 ring-rose-300/20 transition active:scale-95">集中</button>
+        </div>
+      </div>
+
+      <header class="flex items-center justify-between gap-2">
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">💪 腹筋コース</h1>
+          <p class="text-xs text-rose-200/75">動画を再生して完了すると今日の達成が自動記録されます</p>
+        </div>
+        <span id="abs-todayStatusBadge" class="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-rose-200 ring-1 ring-white/20">
+          今日 未達成
+        </span>
+      </header>
+
+      <!-- 連続達成日数＆今月の達成日数 -->
+      <section class="grid grid-cols-2 gap-2.5">
+        <div class="rounded-3xl bg-white/10 p-3.5 text-center ring-1 ring-white/15">
+          <div class="text-[11px] font-semibold text-rose-200">連続達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-1">
+            <span id="abs-streakCount" class="text-2xl font-extrabold text-amber-300 tabular-nums">0</span>
+            <span class="text-xs font-bold text-rose-200">日連続</span>
+          </div>
+        </div>
+        <div class="rounded-3xl bg-white/10 p-3.5 text-center ring-1 ring-white/15">
+          <div class="text-[11px] font-semibold text-rose-200">今月の達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-1">
+            <span id="abs-monthlyDays" class="text-2xl font-extrabold text-emerald-300 tabular-nums">0</span>
+            <span class="text-xs font-bold text-rose-200">日達成</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 動画再生エリア -->
+      <section class="relative overflow-hidden rounded-3xl bg-black/80 ring-1 ring-white/15">
+        <video
+          id="abs-videoPlayer"
+          playsinline
+          webkit-playsinline
+          controls
+          class="hidden max-h-[38dvh] w-full bg-black object-contain"
+        ></video>
+        <div id="abs-videoPlaceholder" class="flex min-h-[210px] flex-col items-center justify-center gap-2 p-6 text-center">
+          <span class="text-3xl">🎬</span>
+          <p class="text-xs font-bold text-rose-100">腹筋コースの動画（MP4など）を登録してください</p>
+          <p class="text-[11px] text-rose-200/70">1度選ぶと端末に保存され、次回からスタートですぐ再生できます</p>
+        </div>
+      </section>
+
+      <!-- 動画選択＆音量レベルトグル -->
+      <section class="flex flex-col gap-2.5 rounded-3xl bg-white/10 p-3.5 ring-1 ring-white/15">
+        <div class="flex items-center justify-between gap-2">
+          <!-- AndroidでGoogleフォトではなく内部ストレージ（ファイル）を直接開けるようacceptを解除 -->
+          <input id="abs-videoFileInput" type="file" class="hidden" />
+          <button id="abs-selectVideoBtn" type="button" class="min-h-[38px] shrink-0 rounded-xl bg-rose-500/30 px-3 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/40 transition active:scale-95 hover:bg-rose-500/40">
+            動画を選ぶ
+          </button>
+          <span id="abs-videoNameLabel" class="min-w-0 flex-1 truncate text-xs font-medium text-rose-100/80">動画未選択</span>
+          <button id="abs-clearVideoBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl px-2 text-xs font-bold text-rose-200 hover:bg-white/10">
+            解除
+          </button>
+        </div>
+
+        <!-- 動画の音量レベルトグル＆スライダー -->
+        <div class="flex items-center justify-between gap-2.5 border-t border-white/10 pt-2.5">
+          <button id="abs-volumeToggleBtn" type="button" aria-pressed="true" class="min-h-[36px] w-[86px] shrink-0 rounded-xl bg-rose-500/35 px-2.5 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/50 transition active:scale-95">
+            音量 ON
+          </button>
+          <input id="abs-volumeSlider" type="range" min="0" max="100" step="1" value="80" aria-label="腹筋動画の音量" class="h-2 w-full cursor-pointer accent-rose-400" />
+          <span id="abs-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-rose-100 tabular-nums">80%</span>
+        </div>
+      </section>
+
+      <!-- 操作ボタン -->
+      <footer class="grid grid-cols-3 gap-2">
+        <button id="abs-startPauseBtn" type="button" class="col-span-2 flex min-h-[54px] items-center justify-center rounded-3xl bg-rose-400 px-4 text-base font-extrabold text-slate-950 shadow-lg transition active:scale-[0.98] hover:bg-rose-300">
+          スタート
+        </button>
+        <button id="abs-toggleDoneBtn" type="button" class="col-span-1 flex min-h-[54px] items-center justify-center rounded-3xl bg-emerald-500 px-2 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-emerald-400">
+          達成にする
+        </button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       下部固定ナビゲーションドック（全ビュー共通・7タブ）
+       ========================================================= -->
+  <nav id="board-bottomNav" class="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+    <div class="mx-auto grid max-w-md grid-cols-7 gap-0.5">
+      <button type="button" data-nav-view="today" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95">
+        <span class="text-base leading-none">📋</span>
+        <span class="mt-1 text-[9px] font-extrabold">今日</span>
+      </button>
+      <button type="button" data-nav-view="summary" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">📅</span>
+        <span class="mt-1 text-[9px] font-bold">まとめ</span>
+      </button>
+      <button type="button" data-nav-view="expense" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">💴</span>
+        <span class="mt-1 text-[9px] font-bold">支出</span>
+      </button>
+      <button type="button" data-nav-view="meditation" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">🕯️</span>
+        <span class="mt-1 text-[9px] font-bold">瞑想</span>
+      </button>
+      <button type="button" data-nav-view="stretch" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">🧘</span>
+        <span class="mt-1 text-[9px] font-bold">体操</span>
+      </button>
+      <button type="button" data-nav-view="abs" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">💪</span>
+        <span class="mt-1 text-[9px] font-bold">腹筋</span>
+      </button>
+      <button type="button" data-nav-view="pomodoro" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">🔥</span>
+        <span class="mt-1 text-[9px] font-bold">集中</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =========================================================
+       ランニング入力＆スクショAI読取モーダル
+       ========================================================= -->
+  <div id="board-runModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] sm:items-center">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl ring-1 ring-slate-200">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">🏃 ランニング記録</h3>
+        <button id="board-closeRunModalBtn" type="button" class="min-h-[34px] rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-600 hover:bg-slate-200">閉じる</button>
+      </div>
+
+      <!-- スクショAI読み取り -->
+      <div class="mt-3 rounded-2xl border border-dashed border-sky-300 bg-sky-50/70 p-3 text-center">
+        <input id="board-runImageInput" type="file" accept="image/*" class="hidden" />
+        <button id="board-selectRunImageBtn" type="button" class="min-h-[40px] w-full rounded-xl bg-sky-600 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-sky-500">
+          📷 スクショを選んでAI自動読取
+        </button>
+        <p id="board-runAiStatus" class="mt-1.5 text-[11px] font-semibold text-sky-800">
+          スクショ選択または貼り付け（Ctrl+V）で距離・時間を自動入力します
+        </p>
+        <img id="board-runImagePreview" alt="ランニング記録プレビュー" class="mx-auto mt-2 hidden max-h-36 rounded-xl object-contain ring-1 ring-sky-200" />
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="board-runKmInput" class="block text-xs font-bold text-slate-600">距離（km）</label>
+          <input id="board-runKmInput" type="number" inputmode="decimal" step="0.01" min="0" placeholder="5.0" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-sky-500 focus:bg-white" />
+        </div>
+        <div>
+          <label for="board-runMinInput" class="block text-xs font-bold text-slate-600">時間（分）</label>
+          <input id="board-runMinInput" type="number" inputmode="numeric" step="1" min="0" placeholder="30" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-sky-500 focus:bg-white" />
+        </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <button id="board-clearRunBtn" type="button" class="col-span-1 min-h-[46px] rounded-2xl bg-slate-100 text-xs font-extrabold text-slate-600 hover:bg-slate-200">0に戻す</button>
+        <button id="board-saveRunBtn" type="button" class="col-span-2 min-h-[46px] rounded-2xl bg-sky-600 text-sm font-extrabold text-white shadow-sm hover:bg-sky-500">保存する</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       支出修正モーダル
+       ========================================================= -->
+  <div id="exp-editModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] sm:items-center">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl ring-1 ring-slate-200">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">支出を修正</h3>
+        <button id="exp-closeEditModalBtn" type="button" class="min-h-[34px] rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-600">閉じる</button>
+      </div>
+
+      <div class="mt-3 grid grid-cols-2 gap-2.5">
+        <div>
+          <label for="exp-editDateInput" class="block text-xs font-bold text-slate-600">日付</label>
+          <input id="exp-editDateInput" type="date" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-900" />
+        </div>
+        <div>
+          <label for="exp-editAmountInput" class="block text-xs font-bold text-slate-600">金額（円）</label>
+          <input id="exp-editAmountInput" type="number" inputmode="numeric" min="1" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-right text-sm font-extrabold text-slate-900 tabular-nums" />
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <span class="block text-xs font-bold text-slate-600">支払い方法</span>
+        <div id="exp-editMethodGroup" class="mt-1.5 grid grid-cols-4 gap-1.5">
+          <button type="button" data-edit-method="現金" class="min-h-[40px] rounded-2xl bg-emerald-600 text-xs font-extrabold text-white">現金</button>
+          <button type="button" data-edit-method="メルペイ" class="min-h-[40px] rounded-2xl bg-red-600/35 text-xs font-extrabold text-red-900">メルペイ</button>
+          <button type="button" data-edit-method="三井" class="min-h-[40px] rounded-2xl bg-yellow-700/35 text-xs font-extrabold text-yellow-950">三井</button>
+          <button type="button" data-edit-method="ライフ" class="min-h-[40px] rounded-2xl bg-blue-900/35 text-xs font-extrabold text-blue-950">ライフ</button>
+        </div>
+      </div>
+
+      <div class="mt-3">
+        <label for="exp-editMemoInput" class="block text-xs font-bold text-slate-600">メモ</label>
+        <input id="exp-editMemoInput" type="text" maxlength="40" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-900" />
+      </div>
+
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <button id="exp-deleteEntryBtn" type="button" class="col-span-1 min-h-[46px] rounded-2xl bg-rose-50 text-xs font-extrabold text-rose-600 ring-1 ring-rose-200">削除</button>
+        <button id="exp-saveEditBtn" type="button" class="col-span-2 min-h-[46px] rounded-2xl bg-emerald-600 text-sm font-extrabold text-white shadow-sm">変更を保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 共通トースト通知 -->
+  <div
+    id="app-toast"
+    class="pointer-events-none fixed bottom-20 left-1/2 z-50 max-w-[90vw] -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2.5 text-center text-xs font-bold text-white opacity-0 shadow-xl ring-1 ring-white/15 transition-opacity duration-200"
+  ></div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================
+      // 共通定数・ストレージキー・ヘルパー
+      // =========================================================
+      const BOARD_KEY = 'dailyClosingBoardV1';
+      const EXPENSE_KEY = 'dailyExpenseMemoEntriesV1';
+      const EXPENSE_BUDGET_KEY = 'dailyExpenseMonthlyBudgetV1';
+      const MEDITATION_KEY = 'sandMeditationRecordsV1';
+      const MEDITATION_VOLUMES_KEY = 'sandMeditationVolumesV1';
+      const STRETCH_VOLUMES_KEY = 'stretchTimerVolumesV1';
+      const POMODORO_SETTINGS_KEY = 'pomodoroCabinSettingsV1';
+      const ABS_SETTINGS_KEY = 'absCourseSettingsV1';
+      const AI_ADVICE_KEY = 'dailyClosingBoardAiAdviceV1';
+
+      const BACKUP_STORAGE_KEYS = [
+        BOARD_KEY,
+        EXPENSE_KEY,
+        EXPENSE_BUDGET_KEY,
+        MEDITATION_KEY,
+        MEDITATION_VOLUMES_KEY,
+        STRETCH_VOLUMES_KEY,
+        POMODORO_SETTINGS_KEY,
+        ABS_SETTINGS_KEY,
+        AI_ADVICE_KEY,
+      ];
+
+      // 旧バージョン（version 1）キーから最新キーへの自動変換マップ
+      const LEGACY_KEY_MAP = {
+        dailyClosingBoardDaysV1: BOARD_KEY,
+        dailyExpenseTrackerEntriesV1: EXPENSE_KEY,
+        dailyExpenseTrackerBudgetV1: EXPENSE_BUDGET_KEY,
+        dailyExpenseBudgetV1: EXPENSE_BUDGET_KEY,
+      };
+
+      const WEEKDAYS = ['日', '月', '火', '水', '木', '金', '土'];
+      const MOOD_META = {
+        great: { emoji: '😄', label: '最高' },
+        good: { emoji: '🙂', label: '良い' },
+        normal: { emoji: '😐', label: '普通' },
+        tired: { emoji: '😮‍💨', label: '疲れ' },
+        low: { emoji: '😣', label: '低調' },
+      };
+
+      // 支払い方法ごとのカラー定義（現金:緑 / メルペイ:赤 / 三井:黄土色 / ライフ:紺色）
+      const PAYMENT_METHODS = ['現金', 'メルペイ', '三井', 'ライフ'];
+      const PAYMENT_STYLES = {
+        現金: {
+          active: 'min-h-[42px] rounded-2xl bg-emerald-600 text-xs font-extrabold text-white shadow-sm ring-2 ring-emerald-300 transition active:scale-95',
+          inactive: 'min-h-[42px] rounded-2xl bg-emerald-600/20 text-xs font-extrabold text-emerald-900 transition active:scale-95 hover:bg-emerald-600/30',
+          badge: 'rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-extrabold text-white',
+          panel: 'rounded-2xl bg-emerald-600 p-3 text-white shadow-sm',
+        },
+        メルペイ: {
+          active: 'min-h-[42px] rounded-2xl bg-red-600 text-xs font-extrabold text-white shadow-sm ring-2 ring-red-300 transition active:scale-95',
+          inactive: 'min-h-[42px] rounded-2xl bg-red-600/20 text-xs font-extrabold text-red-900 transition active:scale-95 hover:bg-red-600/30',
+          badge: 'rounded-full bg-red-600 px-2 py-0.5 text-[10px] font-extrabold text-white',
+          panel: 'rounded-2xl bg-red-600 p-3 text-white shadow-sm',
+        },
+        三井: {
+          active: 'min-h-[42px] rounded-2xl bg-yellow-700 text-xs font-extrabold text-white shadow-sm ring-2 ring-yellow-400 transition active:scale-95',
+          inactive: 'min-h-[42px] rounded-2xl bg-yellow-700/25 text-xs font-extrabold text-yellow-950 transition active:scale-95 hover:bg-yellow-700/35',
+          badge: 'rounded-full bg-yellow-700 px-2 py-0.5 text-[10px] font-extrabold text-white',
+          panel: 'rounded-2xl bg-yellow-700 p-3 text-white shadow-sm',
+        },
+        ライフ: {
+          active: 'min-h-[42px] rounded-2xl bg-blue-900 text-xs font-extrabold text-white shadow-sm ring-2 ring-blue-400 transition active:scale-95',
+          inactive: 'min-h-[42px] rounded-2xl bg-blue-900/20 text-xs font-extrabold text-blue-950 transition active:scale-95 hover:bg-blue-900/30',
+          badge: 'rounded-full bg-blue-900 px-2 py-0.5 text-[10px] font-extrabold text-white',
+          panel: 'rounded-2xl bg-blue-900 p-3 text-white shadow-sm',
+        },
+      };
+
+      const GEMINI_API_KEY = '';
+      const GEMINI_MODEL = 'gemini-3-flash-preview';
+
+      // =========================================================
+      // 端末内メディア（BGM・動画）永続保存用 IndexedDB ヘルパー
+      // =========================================================
+      const MEDIA_DB_NAME = 'totonouLogMediaDB';
+      const MEDIA_STORE_NAME = 'mediaFiles';
+
+      function openMediaDb() {
+        return new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          const req = window.indexedDB.open(MEDIA_DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            if (!req.result.objectStoreNames.contains(MEDIA_STORE_NAME)) {
+              req.result.createObjectStore(MEDIA_STORE_NAME);
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function saveMediaFile(key, blob, name) {
+        try {
+          const db = await openMediaDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+            tx.objectStore(MEDIA_STORE_NAME).put({ blob, name }, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch (_err) {}
+      }
+
+      async function loadMediaFile(key) {
+        try {
+          const db = await openMediaDb();
+          const rec = await new Promise((resolve, reject) => {
+            const tx = db.transaction(MEDIA_STORE_NAME, 'readonly');
+            const req = tx.objectStore(MEDIA_STORE_NAME).get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => reject(req.error);
+          });
+          db.close();
+          return rec;
+        } catch (_err) {
+          return null;
+        }
+      }
+
+      async function deleteMediaFile(key) {
+        try {
+          const db = await openMediaDb();
+          await new Promise((resolve, reject) => {
+            const tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+            tx.objectStore(MEDIA_STORE_NAME).delete(key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => reject(tx.error);
+          });
+          db.close();
+        } catch (_err) {}
+      }
+
+      // =========================================================
+      // 汎用ユーティリティ
+      // =========================================================
+      const toastEl = document.getElementById('app-toast');
+      let toastTimerId = null;
+
+      function showToast(msg) {
+        if (!toastEl) return;
+        toastEl.textContent = msg;
+        toastEl.classList.remove('opacity-0');
+        toastEl.classList.add('opacity-100');
+        if (toastTimerId !== null) window.clearTimeout(toastTimerId);
+        toastTimerId = window.setTimeout(() => {
+          toastEl.classList.remove('opacity-100');
+          toastEl.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      function readJsonStorage(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (!raw) return fallback;
+          return JSON.parse(raw);
+        } catch (_err) {
+          return fallback;
+        }
+      }
+
+      function writeJsonStorage(key, value) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(value));
+        } catch (_err) {}
+      }
+
+      function parseMaybeJson(val) {
+        if (typeof val === 'string') {
+          try {
+            return JSON.parse(val);
+          } catch (_err) {
+            return val;
+          }
+        }
+        return val;
+      }
+
+      function toDateKey(dt) {
+        const y = dt.getFullYear();
+        const m = String(dt.getMonth() + 1).padStart(2, '0');
+        const d = String(dt.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function parseDateKey(key) {
+        const parts = String(key).split('-').map(Number);
+        return new Date(parts[0] || 2026, (parts[1] || 1) - 1, parts[2] || 1);
+      }
+
+      function formatDateJp(key) {
+        const dt = parseDateKey(key);
+        return `${dt.getFullYear()}年${dt.getMonth() + 1}月${dt.getDate()}日（${WEEKDAYS[dt.getDay()]}）`;
+      }
+
+      function formatYen(val) {
+        return `¥${Math.round(Number(val) || 0).toLocaleString('ja-JP')}`;
+      }
+
+      function formatDurationMin(totalMin) {
+        const m = Math.max(0, Math.round(Number(totalMin) || 0));
+        const h = Math.floor(m / 60);
+        const rem = m % 60;
+        if (h > 0 && rem > 0) return `${h}時間${rem}分`;
+        if (h > 0) return `${h}時間`;
+        return `${rem}分`;
+      }
+
+      function formatDurationSec(totalSec) {
+        const s = Math.max(0, Math.round(Number(totalSec) || 0));
+        if (s < 60) return `${s}秒`;
+        const h = Math.floor(s / 3600);
+        const m = Math.floor((s % 3600) / 60);
+        const rem = s % 60;
+        if (h > 0) return `${h}時間${m}分`;
+        return rem > 0 ? `${m}分${rem}秒` : `${m}分`;
+      }
+
+      function copyTextSafe(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return ok;
+        } catch (_err) {
+          return false;
+        }
+      }
+
+      /**
+       * モノラル Float32Array 波形を 16bit PCM WAV Blob に変換
+       */
+      function encodeWavBlob(samples, sampleRate) {
+        const buffer = new ArrayBuffer(44 + samples.length * 2);
+        const view = new DataView(buffer);
+        const writeStr = (offset, str) => {
+          for (let i = 0; i < str.length; i += 1) {
+            view.setUint8(offset + i, str.charCodeAt(i));
+          }
+        };
+        writeStr(0, 'RIFF');
+        view.setUint32(4, 36 + samples.length * 2, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * 2, true);
+        view.setUint16(32, 2, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, 'data');
+        view.setUint32(40, samples.length * 2, true);
+        let offset = 44;
+        for (let i = 0; i < samples.length; i += 1) {
+          const s = Math.max(-1, Math.min(1, samples[i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+          offset += 2;
+        }
+        return new Blob([buffer], { type: 'audio/wav' });
+      }
+
+      /**
+       * 512x512 PNG アイコンを生成してファビコン＆iOSアイコンへ適用し、古いSWを解除する
+       */
+      function setupAppIconAndManifest() {
+        try {
+          if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.getRegistrations().then((regs) => {
+              regs.forEach((r) => r.unregister().catch(() => {}));
+            }).catch(() => {});
+          }
+        } catch (_err) {}
+
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return;
+
+          const grad = ctx.createLinearGradient(0, 0, 512, 512);
+          grad.addColorStop(0, '#0f172a');
+          grad.addColorStop(1, '#064e3b');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.roundRect(0, 0, 512, 512, 112);
+          ctx.fill();
+
+          const arcs = [
+            { start: -Math.PI / 2, end: 0, color: '#38bdf8' },
+            { start: 0, end: Math.PI / 2, color: '#34d399' },
+            { start: Math.PI / 2, end: Math.PI, color: '#fbbf24' },
+            { start: Math.PI, end: (Math.PI * 3) / 2, color: '#a78bfa' },
+          ];
+          ctx.lineWidth = 30;
+          ctx.lineCap = 'round';
+          arcs.forEach((a) => {
+            ctx.beginPath();
+            ctx.strokeStyle = a.color;
+            ctx.arc(256, 256, 154, a.start + 0.08, a.end - 0.08);
+            ctx.stroke();
+          });
+
+          ctx.fillStyle = '#fef3c7';
+          ctx.beginPath();
+          ctx.moveTo(256, 166);
+          ctx.lineTo(282, 230);
+          ctx.lineTo(346, 256);
+          ctx.lineTo(282, 282);
+          ctx.lineTo(256, 346);
+          ctx.lineTo(230, 282);
+          ctx.lineTo(166, 256);
+          ctx.lineTo(230, 230);
+          ctx.closePath();
+          ctx.fill();
+
+          const pngUrl = canvas.toDataURL('image/png');
+          const fav = document.getElementById('app-favicon');
+          if (fav) {
+            fav.setAttribute('type', 'image/png');
+            fav.setAttribute('href', pngUrl);
+          }
+          const apple = document.getElementById('app-apple-icon');
+          if (apple) {
+            apple.setAttribute('href', pngUrl);
+          }
+        } catch (_err) {}
+      }
+
+      // =========================================================
+      // データストア操作（ボード・支出・予算・瞑想）
+      // =========================================================
+      function loadBoardDays() {
+        const data = readJsonStorage(BOARD_KEY, {});
+        return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
+      }
+
+      function getBoardDay(dateKey) {
+        const days = loadBoardDays();
+        const raw = days[dateKey] || {};
+        return {
+          runKm: Number(raw.runKm) || 0,
+          runMin: Number(raw.runMin) || 0,
+          stretchSets: Number(raw.stretchSets) || 0,
+          stretchSeconds: Number(raw.stretchSeconds) || 0,
+          absDone: Boolean(raw.absDone),
+          focusSets: Number(raw.focusSets) || 0,
+          focusSeconds: Number(raw.focusSeconds) || 0,
+          mood: raw.mood && MOOD_META[raw.mood] ? raw.mood : '',
+          journal: typeof raw.journal === 'string' ? raw.journal : '',
+          closed: Boolean(raw.closed),
+        };
+      }
+
+      function updateBoardDay(dateKey, updater) {
+        const days = loadBoardDays();
+        const current = getBoardDay(dateKey);
+        const next = updater(current);
+        days[dateKey] = next;
+        writeJsonStorage(BOARD_KEY, days);
+        return next;
+      }
+
+      function normalizeExpenseEntry(e) {
+        if (!e || typeof e !== 'object') return null;
+        const rawMethod = e.method || e.paymentMethod || '現金';
+        return {
+          ...e,
+          id: e.id || `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          date: typeof e.date === 'string' ? e.date : toDateKey(new Date()),
+          amount: Math.max(0, Math.round(Number(e.amount) || 0)),
+          method: PAYMENT_METHODS.includes(rawMethod) ? rawMethod : '現金',
+          memo: typeof e.memo === 'string' ? e.memo : '',
+        };
+      }
+
+      function loadExpenses() {
+        const list = readJsonStorage(EXPENSE_KEY, []);
+        if (!Array.isArray(list)) return [];
+        return list.map(normalizeExpenseEntry).filter(Boolean);
+      }
+
+      function saveExpenses(list) {
+        writeJsonStorage(EXPENSE_KEY, list);
+      }
+
+      function loadBudgets() {
+        const obj = readJsonStorage(EXPENSE_BUDGET_KEY, {});
+        return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+      }
+
+      function saveBudgets(obj) {
+        writeJsonStorage(EXPENSE_BUDGET_KEY, obj);
+      }
+
+      function loadMeditationRecords() {
+        const list = readJsonStorage(MEDITATION_KEY, []);
+        return Array.isArray(list) ? list : [];
+      }
+
+      function saveMeditationRecords(list) {
+        writeJsonStorage(MEDITATION_KEY, list);
+      }
+
+      // =========================================================
+      // Gemini API 呼び出し（指数バックオフリトライ付き）
+      // =========================================================
+      async function callGeminiApi(parts) {
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
+        const delays = [800, 1600, 3200];
+        let lastErr = null;
+        for (let attempt = 0; attempt <= delays.length; attempt += 1) {
+          try {
+            const res = await fetch(url, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ contents: [{ parts }] }),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const data = await res.json();
+            const text = data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('').trim();
+            if (text) return text;
+            throw new Error('Empty AI response');
+          } catch (err) {
+            lastErr = err;
+            if (attempt < delays.length) {
+              await new Promise((r) => window.setTimeout(r, delays[attempt]));
+            }
+          }
+        }
+        throw lastErr || new Error('Gemini API failed');
+      }
+
+      // =========================================================
+      // 画面切替ルーター（7ビュー共通）
+      // =========================================================
+      const viewElements = {
+        today: document.getElementById('view-today'),
+        summary: document.getElementById('view-summary'),
+        expense: document.getElementById('view-expense'),
+        meditation: document.getElementById('view-meditation'),
+        stretch: document.getElementById('view-stretch'),
+        abs: document.getElementById('view-abs'),
+        pomodoro: document.getElementById('view-pomodoro'),
+      };
+      const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
+      const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
+      const viewRefreshHooks = {};
+      let currentView = 'today';
+
+      function switchView(viewName) {
+        if (!viewElements[viewName]) return;
+        currentView = viewName;
+
+        Object.entries(viewElements).forEach(([key, el]) => {
+          if (!el) return;
+          if (key === viewName) {
+            el.classList.remove('hidden');
+            if (key === 'today' || key === 'summary' || key === 'expense') {
+              el.classList.add('flex');
+            }
+          } else {
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+          }
+        });
+
+        navButtons.forEach((btn) => {
+          const active = btn.getAttribute('data-nav-view') === viewName;
+          btn.className = active
+            ? 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95'
+            : 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95 hover:text-slate-700';
+          const labelSpan = btn.querySelectorAll('span')[1];
+          if (labelSpan) {
+            labelSpan.className = active ? 'mt-1 text-[9px] font-extrabold' : 'mt-1 text-[9px] font-bold';
+          }
+        });
+
+        if (typeof viewRefreshHooks[viewName] === 'function') {
+          viewRefreshHooks[viewName]();
+        }
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+
+      navButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-nav-view');
+          if (target) switchView(target);
+        });
+      });
+
+      openViewButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.getAttribute('data-open-view');
+          if (target) switchView(target);
+        });
+      });
+
+      // =========================================================
+      // モジュール1: 今日ボード＆まとめ＆バックアップ
+      // =========================================================
+      function initBoardModule() {
+        let activeDateKey = toDateKey(new Date());
+        const nowInit = new Date();
+        let summaryYear = nowInit.getFullYear();
+        let summaryMonth = nowInit.getMonth();
+
+        // 今日ビュー DOM
+        const completionSub = document.getElementById('board-completionSub');
+        const activeDateLabel = document.getElementById('board-activeDateLabel');
+        const jumpTodayBtn = document.getElementById('board-jumpTodayBtn');
+        const prevDayBtn = document.getElementById('board-prevDayBtn');
+        const nextDayBtn = document.getElementById('board-nextDayBtn');
+
+        const runStreakBadge = document.getElementById('board-runStreakBadge');
+        const runValue = document.getElementById('board-runValue');
+        const runSub = document.getElementById('board-runSub');
+        const runMonthMini = document.getElementById('board-runMonthMini');
+        const openRunModalBtn = document.getElementById('board-openRunModalBtn');
+
+        const expCountBadge = document.getElementById('board-expCountBadge');
+        const expValue = document.getElementById('board-expValue');
+        const expSub = document.getElementById('board-expSub');
+        const expBudgetMini = document.getElementById('board-expBudgetMini');
+
+        const medStreakBadge = document.getElementById('board-medStreakBadge');
+        const medValue = document.getElementById('board-medValue');
+        const medSub = document.getElementById('board-medSub');
+        const medMonthMini = document.getElementById('board-medMonthMini');
+
+        const stretchValue = document.getElementById('board-stretchValue');
+        const stretchSub = document.getElementById('board-stretchSub');
+        const stretchMonthMini = document.getElementById('board-stretchMonthMini');
+
+        const absStreakBadge = document.getElementById('board-absStreakBadge');
+        const absValue = document.getElementById('board-absValue');
+        const absMonthMini = document.getElementById('board-absMonthMini');
+
+        const focusSetsBadge = document.getElementById('board-focusSetsBadge');
+        const focusValue = document.getElementById('board-focusValue');
+        const focusMonthMini = document.getElementById('board-focusMonthMini');
+
+        const moodButtons = Array.from(document.querySelectorAll('#board-moodGroup [data-mood]'));
+        const journalInput = document.getElementById('board-journalInput');
+        const journalStatus = document.getElementById('board-journalStatus');
+        const saveJournalBtn = document.getElementById('board-saveJournalBtn');
+        const aiDailyBtn = document.getElementById('board-aiDailyBtn');
+        const aiMonthlyBtn = document.getElementById('board-aiMonthlyBtn');
+        const aiAdviceText = document.getElementById('board-aiAdviceText');
+
+        // ランニングモーダル DOM
+        const runModal = document.getElementById('board-runModal');
+        const closeRunModalBtn = document.getElementById('board-closeRunModalBtn');
+        const runImageInput = document.getElementById('board-runImageInput');
+        const selectRunImageBtn = document.getElementById('board-selectRunImageBtn');
+        const runAiStatus = document.getElementById('board-runAiStatus');
+        const runImagePreview = document.getElementById('board-runImagePreview');
+        const runKmInput = document.getElementById('board-runKmInput');
+        const runMinInput = document.getElementById('board-runMinInput');
+        const clearRunBtn = document.getElementById('board-clearRunBtn');
+        const saveRunBtn = document.getElementById('board-saveRunBtn');
+
+        // まとめビュー DOM
+        const prevMonthBtn = document.getElementById('board-prevMonthBtn');
+        const nextMonthBtn = document.getElementById('board-nextMonthBtn');
+        const summaryMonthLabel = document.getElementById('board-summaryMonthLabel');
+        const summaryActiveDays = document.getElementById('board-summaryActiveDays');
+        const monthRunKm = document.getElementById('board-monthRunKm');
+        const monthRunTime = document.getElementById('board-monthRunTime');
+        const monthRunDays = document.getElementById('board-monthRunDays');
+        const monthExpSum = document.getElementById('board-monthExpSum');
+        const monthExpCount = document.getElementById('board-monthExpCount');
+        const monthMedMin = document.getElementById('board-monthMedMin');
+        const monthMedCount = document.getElementById('board-monthMedCount');
+        const monthMedDays = document.getElementById('board-monthMedDays');
+        const monthStretchSets = document.getElementById('board-monthStretchSets');
+        const monthStretchTime = document.getElementById('board-monthStretchTime');
+        const monthStretchDays = document.getElementById('board-monthStretchDays');
+        const monthAbsDays = document.getElementById('board-monthAbsDays');
+        const monthAbsStreak = document.getElementById('board-monthAbsStreak');
+        const monthFocusTime = document.getElementById('board-monthFocusTime');
+        const monthFocusSets = document.getElementById('board-monthFocusSets');
+        const moodBalanceSummary = document.getElementById('board-moodBalanceSummary');
+        const moodCalendarGrid = document.getElementById('board-moodCalendarGrid');
+        const recent7List = document.getElementById('board-recent7List');
+
+        // バックアップ DOM
+        const exportJsonBtn = document.getElementById('board-exportJsonBtn');
+        const copyJsonBtn = document.getElementById('board-copyJsonBtn');
+        const importFileInput = document.getElementById('board-importFileInput');
+        const importFileBtn = document.getElementById('board-importFileBtn');
+        const importTextInput = document.getElementById('board-importTextInput');
+        const importTextBtn = document.getElementById('board-importTextBtn');
+        const importStatusText = document.getElementById('board-importStatusText');
+
+        function calcRunStreak() {
+          const days = loadBoardDays();
+          const cur = new Date();
+          const hasRun = (k) => {
+            const d = days[k];
+            return Boolean(d && (Number(d.runKm) > 0 || Number(d.runMin) > 0));
+          };
+          if (!hasRun(toDateKey(cur))) cur.setDate(cur.getDate() - 1);
+          let streak = 0;
+          while (hasRun(toDateKey(cur))) {
+            streak += 1;
+            cur.setDate(cur.getDate() - 1);
+          }
+          return streak;
+        }
+
+        function calcMeditationStreak() {
+          const recs = loadMeditationRecords();
+          const dateSet = new Set(recs.map((r) => r && r.dateKey).filter(Boolean));
+          const cur = new Date();
+          if (!dateSet.has(toDateKey(cur))) cur.setDate(cur.getDate() - 1);
+          let streak = 0;
+          while (dateSet.has(toDateKey(cur))) {
+            streak += 1;
+            cur.setDate(cur.getDate() - 1);
+          }
+          return streak;
+        }
+
+        function calcAbsStreak() {
+          const days = loadBoardDays();
+          const cur = new Date();
+          if (!(days[toDateKey(cur)] && days[toDateKey(cur)].absDone)) {
+            cur.setDate(cur.getDate() - 1);
+          }
+          let streak = 0;
+          while (true) {
+            const d = days[toDateKey(cur)];
+            if (d && d.absDone) {
+              streak += 1;
+              cur.setDate(cur.getDate() - 1);
+            } else {
+              break;
+            }
+          }
+          return streak;
+        }
+
+        function getMonthlyStats(year, monthIndex) {
+          const prefix = `${year}-${String(monthIndex + 1).padStart(2, '0')}-`;
+          const days = loadBoardDays();
+          const expenses = loadExpenses();
+          const medRecords = loadMeditationRecords();
+
+          let runKm = 0;
+          let runMin = 0;
+          let runDays = 0;
+          let stretchSets = 0;
+          let stretchSeconds = 0;
+          let stretchDays = 0;
+          let absDays = 0;
+          let focusSets = 0;
+          let focusSeconds = 0;
+          let moodTotal = 0;
+          let moodPositive = 0;
+          const activeDates = new Set();
+          const medDaySet = new Set();
+
+          Object.entries(days).forEach(([key, d]) => {
+            if (!key.startsWith(prefix) || !d) return;
+            const rk = Number(d.runKm) || 0;
+            const rm = Number(d.runMin) || 0;
+            const ss = Number(d.stretchSets) || 0;
+            const st = Number(d.stretchSeconds) || 0;
+            const ad = Boolean(d.absDone);
+            const fs = Number(d.focusSets) || 0;
+            const ft = Number(d.focusSeconds) || 0;
+            runKm += rk;
+            runMin += rm;
+            if (rk > 0 || rm > 0) runDays += 1;
+            stretchSets += ss;
+            stretchSeconds += st;
+            if (ss > 0 || st > 0) stretchDays += 1;
+            if (ad) absDays += 1;
+            focusSets += fs;
+            focusSeconds += ft;
+            if (d.mood && MOOD_META[d.mood]) {
+              moodTotal += 1;
+              if (d.mood === 'great' || d.mood === 'good') moodPositive += 1;
+            }
+            if (rk > 0 || rm > 0 || ss > 0 || st > 0 || ad || fs > 0 || ft > 0 || d.mood || (d.journal && d.journal.trim())) {
+              activeDates.add(key);
+            }
+          });
+
+          let expSum = 0;
+          let expCount = 0;
+          expenses.forEach((e) => {
+            if (e && typeof e.date === 'string' && e.date.startsWith(prefix)) {
+              expSum += Number(e.amount) || 0;
+              expCount += 1;
+              activeDates.add(e.date);
+            }
+          });
+
+          let medMin = 0;
+          let medCount = 0;
+          medRecords.forEach((m) => {
+            if (m && typeof m.dateKey === 'string' && m.dateKey.startsWith(prefix)) {
+              medMin += Number(m.minutes) || 0;
+              medCount += 1;
+              medDaySet.add(m.dateKey);
+              activeDates.add(m.dateKey);
+            }
+          });
+
+          return {
+            runKm,
+            runMin,
+            runDays,
+            expSum,
+            expCount,
+            medMin,
+            medCount,
+            medDays: medDaySet.size,
+            stretchSets,
+            stretchSeconds,
+            stretchDays,
+            absDays,
+            focusSets,
+            focusSeconds,
+            moodTotal,
+            moodPositive,
+            activeDays: activeDates.size,
+          };
+        }
+
+        function renderMoodSelection(moodKey) {
+          moodButtons.forEach((btn) => {
+            const active = btn.getAttribute('data-mood') === moodKey;
+            btn.className = active
+              ? 'flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-emerald-600 p-1 text-white shadow-sm ring-2 ring-emerald-300 transition active:scale-95'
+              : 'flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95 hover:bg-slate-100';
+          });
+        }
+
+        function refreshAiAdviceDisplay() {
+          const savedAdvice = readJsonStorage(AI_ADVICE_KEY, '');
+          if (typeof savedAdvice === 'string' && savedAdvice.trim()) {
+            aiAdviceText.textContent = savedAdvice;
+          } else if (savedAdvice && typeof savedAdvice === 'object' && typeof savedAdvice.text === 'string' && savedAdvice.text.trim()) {
+            aiAdviceText.textContent = savedAdvice.text;
+          }
+        }
+
+        function renderTodayBoard() {
+          const dt = parseDateKey(activeDateKey);
+          const ymKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const day = getBoardDay(activeDateKey);
+          const stats = getMonthlyStats(dt.getFullYear(), dt.getMonth());
+
+          activeDateLabel.textContent = formatDateJp(activeDateKey);
+
+          // ランニング
+          const runStreak = calcRunStreak();
+          runStreakBadge.textContent = runStreak > 0 ? `🔥${runStreak}日連続` : '0日連続';
+          runValue.textContent = `${day.runKm.toFixed(1)} km`;
+          runSub.textContent = formatDurationMin(day.runMin);
+          runMonthMini.textContent = `今月 ${stats.runDays}日達成 / ${stats.runKm.toFixed(1)}km`;
+
+          // 支出
+          const expenses = loadExpenses();
+          const dayExpenses = expenses.filter((e) => e && e.date === activeDateKey);
+          const dayExpTotal = dayExpenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+          expCountBadge.textContent = `${dayExpenses.length}件`;
+          expValue.textContent = formatYen(dayExpTotal);
+          expSub.textContent = `今月 ${formatYen(stats.expSum)}`;
+
+          const budgets = loadBudgets();
+          const budget = Number(budgets[ymKey]) || 0;
+          if (budget > 0) {
+            const rem = budget - stats.expSum;
+            expBudgetMini.textContent = rem >= 0 ? `予算残 ${formatYen(rem)}` : `予算超過 ${formatYen(Math.abs(rem))}`;
+            expBudgetMini.className =
+              rem >= 0
+                ? 'mt-1 truncate text-[10px] font-bold text-emerald-600 tabular-nums'
+                : 'mt-1 truncate text-[10px] font-bold text-rose-600 tabular-nums';
+          } else {
+            expBudgetMini.textContent = '予算未設定';
+            expBudgetMini.className = 'mt-1 truncate text-[10px] font-bold text-slate-400 tabular-nums';
+          }
+
+          // 砂音瞑想
+          const medRecords = loadMeditationRecords();
+          const dayMed = medRecords.filter((m) => m && m.dateKey === activeDateKey);
+          const dayMedMin = dayMed.reduce((sum, m) => sum + (Number(m.minutes) || 0), 0);
+          const medStreak = calcMeditationStreak();
+          medStreakBadge.textContent = medStreak > 0 ? `🔥${medStreak}日連続` : '0日連続';
+          medValue.textContent = `${dayMedMin}分`;
+          medSub.textContent = `今日 ${dayMed.length}回`;
+          medMonthMini.textContent = `今月 ${stats.medDays}日達成 / ${stats.medCount}回`;
+
+          // ストレッチ
+          stretchValue.textContent = `${day.stretchSets}セット`;
+          stretchSub.textContent = formatDurationSec(day.stretchSeconds);
+          stretchMonthMini.textContent = `今月 ${stats.stretchDays}日達成 / ${stats.stretchSets}セット`;
+
+          // 腹筋コース
+          const absStreak = calcAbsStreak();
+          absStreakBadge.textContent = absStreak > 0 ? `🔥${absStreak}日連続` : '0日連続';
+          absValue.textContent = day.absDone ? '達成 ✓' : '未達成';
+          absValue.className = day.absDone
+            ? 'mt-1.5 text-xl font-extrabold tracking-tight text-rose-600'
+            : 'mt-1.5 text-xl font-extrabold tracking-tight text-slate-400';
+          absMonthMini.textContent = `今月 ${stats.absDays}日達成`;
+
+          // ポモドーロ集中時間
+          focusSetsBadge.textContent = `${day.focusSets}セット`;
+          focusValue.textContent = formatDurationSec(day.focusSeconds);
+          focusMonthMini.textContent = `今月 ${formatDurationSec(stats.focusSeconds)}`;
+
+          // 達成数バッジ
+          let doneCount = 0;
+          if (day.runKm > 0 || day.runMin > 0) doneCount += 1;
+          if (dayExpenses.length > 0) doneCount += 1;
+          if (dayMed.length > 0) doneCount += 1;
+          if (day.stretchSets > 0 || day.stretchSeconds > 0) doneCount += 1;
+          if (day.absDone) doneCount += 1;
+          if (day.focusSeconds > 0) doneCount += 1;
+          completionSub.textContent = `ととのうログ ・ 今日の記録 ${doneCount}/6`;
+
+          renderMoodSelection(day.mood);
+          if (document.activeElement !== journalInput) {
+            journalInput.value = day.journal;
+          }
+          journalStatus.textContent = day.closed ? '保存済 ✓' : '';
+          refreshAiAdviceDisplay();
+        }
+
+        function renderSummaryView() {
+          const stats = getMonthlyStats(summaryYear, summaryMonth);
+          const runStreak = calcRunStreak();
+          const absStreak = calcAbsStreak();
+          summaryMonthLabel.textContent = `${summaryYear}年${summaryMonth + 1}月`;
+          summaryActiveDays.textContent = `記録日数 ${stats.activeDays}日`;
+
+          monthRunKm.textContent = `${stats.runKm.toFixed(1)} km`;
+          monthRunTime.textContent = `${formatDurationMin(stats.runMin)} ・ ${runStreak}日連続`;
+          monthRunDays.textContent = `今月 ${stats.runDays}日達成`;
+          monthExpSum.textContent = formatYen(stats.expSum);
+          monthExpCount.textContent = `${stats.expCount}件`;
+          monthMedMin.textContent = formatDurationMin(stats.medMin);
+          monthMedCount.textContent = `${stats.medCount}回`;
+          monthMedDays.textContent = `今月 ${stats.medDays}日達成`;
+          monthStretchSets.textContent = `${stats.stretchSets}セット`;
+          monthStretchTime.textContent = formatDurationSec(stats.stretchSeconds);
+          monthStretchDays.textContent = `今月 ${stats.stretchDays}日達成`;
+          monthAbsDays.textContent = `${stats.absDays}日達成`;
+          monthAbsStreak.textContent = absStreak > 0 ? `🔥 ${absStreak}日連続` : '連続 0日';
+          monthFocusTime.textContent = formatDurationSec(stats.focusSeconds);
+          monthFocusSets.textContent = `${stats.focusSets}セット完了`;
+
+          if (stats.moodTotal > 0) {
+            const pct = Math.round((stats.moodPositive / stats.moodTotal) * 100);
+            moodBalanceSummary.textContent = `好調 ${stats.moodPositive}/${stats.moodTotal}日 (${pct}%)`;
+          } else {
+            moodBalanceSummary.textContent = '気分の記録なし';
+          }
+
+          // カレンダー描画
+          moodCalendarGrid.innerHTML = '';
+          const firstDay = new Date(summaryYear, summaryMonth, 1).getDay();
+          const daysInMonth = new Date(summaryYear, summaryMonth + 1, 0).getDate();
+          const allDays = loadBoardDays();
+
+          for (let i = 0; i < firstDay; i += 1) {
+            const blank = document.createElement('div');
+            blank.className = 'h-11 rounded-xl bg-transparent';
+            moodCalendarGrid.appendChild(blank);
+          }
+
+          for (let d = 1; d <= daysInMonth; d += 1) {
+            const key = `${summaryYear}-${String(summaryMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+            const rec = allDays[key];
+            const moodInfo = rec && rec.mood && MOOD_META[rec.mood] ? MOOD_META[rec.mood] : null;
+            const hasAny = Boolean(
+              rec &&
+                (Number(rec.runKm) > 0 ||
+                  Number(rec.stretchSets) > 0 ||
+                  rec.absDone ||
+                  Number(rec.focusSeconds) > 0 ||
+                  (rec.journal && rec.journal.trim()))
+            );
+
+            const cell = document.createElement('button');
+            cell.type = 'button';
+            cell.className = moodInfo || hasAny
+              ? 'flex h-11 flex-col items-center justify-center rounded-xl bg-emerald-50/80 ring-1 ring-emerald-200 transition active:scale-95 hover:bg-emerald-100'
+              : 'flex h-11 flex-col items-center justify-center rounded-xl bg-slate-50 text-slate-400 transition active:scale-95 hover:bg-slate-100';
+
+            const num = document.createElement('span');
+            num.className = 'text-[10px] font-bold text-slate-600 tabular-nums';
+            num.textContent = String(d);
+
+            const icon = document.createElement('span');
+            icon.className = 'text-xs leading-none';
+            icon.textContent = moodInfo ? moodInfo.emoji : hasAny ? '•' : '';
+
+            cell.appendChild(num);
+            cell.appendChild(icon);
+            cell.addEventListener('click', () => {
+              activeDateKey = key;
+              switchView('today');
+            });
+            moodCalendarGrid.appendChild(cell);
+          }
+
+          // 直近7日間リスト
+          recent7List.innerHTML = '';
+          const medRecords = loadMeditationRecords();
+          const base = new Date();
+          for (let i = 0; i < 7; i += 1) {
+            const cur = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+            const key = toDateKey(cur);
+            const d = getBoardDay(key);
+            const medTotal = medRecords
+              .filter((m) => m && m.dateKey === key)
+              .reduce((sum, m) => sum + (Number(m.minutes) || 0), 0);
+
+            const card = document.createElement('button');
+            card.type = 'button';
+            card.className = 'flex w-full flex-col gap-1 rounded-2xl bg-slate-50 p-3 text-left ring-1 ring-slate-200/80 transition active:scale-[0.99] hover:bg-slate-100';
+
+            const top = document.createElement('div');
+            top.className = 'flex items-center justify-between gap-2';
+            const dateSpan = document.createElement('span');
+            dateSpan.className = 'text-xs font-extrabold text-slate-800';
+            dateSpan.textContent = formatDateJp(key);
+            const moodSpan = document.createElement('span');
+            moodSpan.className = 'text-xs font-bold text-slate-600';
+            moodSpan.textContent = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji} ${MOOD_META[d.mood].label}` : '';
+            top.appendChild(dateSpan);
+            top.appendChild(moodSpan);
+
+            const metrics = document.createElement('div');
+            metrics.className = 'text-[11px] font-semibold text-slate-500 tabular-nums';
+            metrics.textContent = `🏃 ${d.runKm.toFixed(1)}km / 🕯️ ${medTotal}分 / 🧘 ${d.stretchSets}セット / 💪 ${d.absDone ? '済' : '未'} / 🔥 ${formatDurationSec(d.focusSeconds)}`;
+
+            card.appendChild(top);
+            card.appendChild(metrics);
+
+            if (d.journal && d.journal.trim()) {
+              const j = document.createElement('div');
+              j.className = 'truncate text-[11px] font-medium text-slate-700';
+              j.textContent = `「${d.journal.trim()}」`;
+              card.appendChild(j);
+            }
+
+            card.addEventListener('click', () => {
+              activeDateKey = key;
+              switchView('today');
+            });
+            recent7List.appendChild(card);
+          }
+        }
+
+        // 日付切替イベント
+        prevDayBtn.addEventListener('click', () => {
+          const dt = parseDateKey(activeDateKey);
+          dt.setDate(dt.getDate() - 1);
+          activeDateKey = toDateKey(dt);
+          renderTodayBoard();
+        });
+        nextDayBtn.addEventListener('click', () => {
+          const dt = parseDateKey(activeDateKey);
+          dt.setDate(dt.getDate() + 1);
+          activeDateKey = toDateKey(dt);
+          renderTodayBoard();
+        });
+        jumpTodayBtn.addEventListener('click', () => {
+          activeDateKey = toDateKey(new Date());
+          renderTodayBoard();
+        });
+
+        // 気分選択＆ジャーナル自動下書き保存
+        moodButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const moodKey = btn.getAttribute('data-mood') || '';
+            updateBoardDay(activeDateKey, (cur) => ({
+              ...cur,
+              mood: cur.mood === moodKey ? '' : moodKey,
+            }));
+            renderTodayBoard();
+          });
+        });
+
+        journalInput.addEventListener('input', () => {
+          updateBoardDay(activeDateKey, (cur) => ({
+            ...cur,
+            journal: journalInput.value,
+          }));
+        });
+
+        saveJournalBtn.addEventListener('click', () => {
+          updateBoardDay(activeDateKey, (cur) => ({
+            ...cur,
+            journal: journalInput.value.trim(),
+            closed: true,
+          }));
+          renderTodayBoard();
+          showToast('今日の記録を保存しました');
+        });
+
+        // ランニングモーダル＆スクショAI読み取り
+        function openRunModal() {
+          const day = getBoardDay(activeDateKey);
+          runKmInput.value = day.runKm > 0 ? String(day.runKm) : '';
+          runMinInput.value = day.runMin > 0 ? String(day.runMin) : '';
+          runImagePreview.classList.add('hidden');
+          runAiStatus.textContent = 'スクショ選択または貼り付け（Ctrl+V）で距離・時間を自動入力します';
+          runModal.classList.remove('hidden');
+          runModal.classList.add('flex');
+        }
+
+        function closeRunModal() {
+          runModal.classList.add('hidden');
+          runModal.classList.remove('flex');
+        }
+
+        async function analyzeRunScreenshot(file) {
+          if (!file || !file.type.startsWith('image/')) return;
+          runAiStatus.textContent = 'AIがスクショから距離と時間を読み取り中...';
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(file);
+            });
+            runImagePreview.src = dataUrl;
+            runImagePreview.classList.remove('hidden');
+
+            const base64 = dataUrl.split(',')[1] || '';
+            const prompt =
+              'このランニング記録のスクリーンショットから走行距離(km)と走行時間(分・小数点以下四捨五入)を読み取り、' +
+              'JSONのみを返してください。形式: {"km": 数値, "minutes": 整数}';
+            const aiText = await callGeminiApi([
+              { text: prompt },
+              { inlineData: { mimeType: file.type || 'image/png', data: base64 } },
+            ]);
+            const match = aiText.match(/\{[\s\S]*\}/);
+            if (!match) throw new Error('JSON not found');
+            const parsed = JSON.parse(match[0]);
+            const km = Number(parsed.km);
+            const mins = Number(parsed.minutes);
+            if (Number.isFinite(km) && km >= 0) runKmInput.value = String(Math.round(km * 100) / 100);
+            if (Number.isFinite(mins) && mins >= 0) runMinInput.value = String(Math.round(mins));
+            runAiStatus.textContent = '読み取り完了！内容を確認して「保存する」を押してください';
+          } catch (_err) {
+            runAiStatus.textContent = '自動読取に失敗しました。距離と時間を手入力してください';
+          }
+        }
+
+        openRunModalBtn.addEventListener('click', openRunModal);
+        closeRunModalBtn.addEventListener('click', closeRunModal);
+        runModal.addEventListener('click', (e) => {
+          if (e.target === runModal) closeRunModal();
+        });
+        selectRunImageBtn.addEventListener('click', () => runImageInput.click());
+        runImageInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (file) analyzeRunScreenshot(file);
+          runImageInput.value = '';
+        });
+        window.addEventListener('paste', (e) => {
+          if (runModal.classList.contains('hidden')) return;
+          const items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (let i = 0; i < items.length; i += 1) {
+            if (items[i].type && items[i].type.startsWith('image/')) {
+              const file = items[i].getAsFile();
+              if (file) {
+                analyzeRunScreenshot(file);
+                break;
+              }
+            }
+          }
+        });
+        clearRunBtn.addEventListener('click', () => {
+          runKmInput.value = '0';
+          runMinInput.value = '0';
+        });
+        saveRunBtn.addEventListener('click', () => {
+          const km = Math.max(0, Number(runKmInput.value) || 0);
+          const min = Math.max(0, Math.round(Number(runMinInput.value) || 0));
+          updateBoardDay(activeDateKey, (cur) => ({ ...cur, runKm: km, runMin: min }));
+          closeRunModal();
+          renderTodayBoard();
+          showToast('ランニング記録を保存しました');
+        });
+
+        // ジャーナルAIコーチ
+        refreshAiAdviceDisplay();
+
+        async function runAiCoach(mode) {
+          aiDailyBtn.disabled = true;
+          aiMonthlyBtn.disabled = true;
+          aiAdviceText.textContent = 'AIコーチが記録を読み込んでいます...';
+          try {
+            const dt = parseDateKey(activeDateKey);
+            const day = getBoardDay(activeDateKey);
+            const stats = getMonthlyStats(dt.getFullYear(), dt.getMonth());
+            const dayMedMin = loadMeditationRecords()
+              .filter((m) => m && m.dateKey === activeDateKey)
+              .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
+            const dayExp = loadExpenses()
+              .filter((e) => e && e.date === activeDateKey)
+              .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+            const prompt =
+              mode === 'daily'
+                ? `あなたは温かく寄り添う生活習慣コーチです。以下は${formatDateJp(activeDateKey)}の記録です。\n` +
+                  `ランニング:${day.runKm}km(${day.runMin}分)、支出:${formatYen(dayExp)}、瞑想:${dayMedMin}分、` +
+                  `ストレッチ:${day.stretchSets}セット(${day.stretchSeconds}秒)、腹筋:${day.absDone ? '達成' : '未'}、` +
+                  `集中時間:${formatDurationSec(day.focusSeconds)}、気分:${day.mood ? MOOD_META[day.mood].label : '未選択'}、` +
+                  `ひとこと:${day.journal || 'なし'}。\n日本語で3〜4文、ねぎらいと明日へのやさしい一言をください。`
+                : `あなたは温かく寄り添う生活習慣コーチです。以下は${dt.getFullYear()}年${dt.getMonth() + 1}月の集計です。\n` +
+                  `記録日数:${stats.activeDays}日、ランニング:${stats.runKm.toFixed(1)}km(${stats.runDays}日達成)、支出:${formatYen(stats.expSum)}、` +
+                  `瞑想:${stats.medMin}分(${stats.medDays}日達成)、ストレッチ:${stats.stretchSets}セット(${stats.stretchDays}日達成)、` +
+                  `腹筋:${stats.absDays}日達成、集中時間:${formatDurationSec(stats.focusSeconds)}。\n` +
+                  `日本語で4文以内、良かった傾向と来週に向けた無理のない提案をください。`;
+
+            const reply = await callGeminiApi([{ text: prompt }]);
+            aiAdviceText.textContent = reply;
+            writeJsonStorage(AI_ADVICE_KEY, reply);
+          } catch (_err) {
+            aiAdviceText.textContent = 'AIアドバイスを取得できませんでした。少し時間をおいて再試行してください。';
+          } finally {
+            aiDailyBtn.disabled = false;
+            aiMonthlyBtn.disabled = false;
+          }
+        }
+
+        aiDailyBtn.addEventListener('click', () => runAiCoach('daily'));
+        aiMonthlyBtn.addEventListener('click', () => runAiCoach('monthly'));
+
+        // まとめ月切替
+        prevMonthBtn.addEventListener('click', () => {
+          summaryMonth -= 1;
+          if (summaryMonth < 0) {
+            summaryMonth = 11;
+            summaryYear -= 1;
+          }
+          renderSummaryView();
+        });
+        nextMonthBtn.addEventListener('click', () => {
+          summaryMonth += 1;
+          if (summaryMonth > 11) {
+            summaryMonth = 0;
+            summaryYear += 1;
+          }
+          renderSummaryView();
+        });
+
+        // 全データバックアップ出力＆復元（旧version 1形式も自動変換）
+        function buildBackupPayload() {
+          const storage = {};
+          BACKUP_STORAGE_KEYS.forEach((k) => {
+            try {
+              const raw = window.localStorage.getItem(k);
+              if (raw !== null) storage[k] = raw;
+            } catch (_err) {}
+          });
+          return {
+            app: 'ととのうログ',
+            version: 2,
+            exportedAt: new Date().toISOString(),
+            storage,
+          };
+        }
+
+        function showImportStatus(msg, isError) {
+          if (!importStatusText) return;
+          importStatusText.textContent = msg;
+          importStatusText.classList.remove('hidden', 'text-emerald-300', 'text-rose-300');
+          importStatusText.classList.add(isError ? 'text-rose-300' : 'text-emerald-300');
+        }
+
+        /**
+         * 旧形式・新形式それぞれの値を最新ストレージ形式へ正規化して保存する
+         */
+        function normalizeAndSaveKey(targetKey, rawVal) {
+          const parsed = parseMaybeJson(rawVal);
+
+          if (targetKey === EXPENSE_KEY && Array.isArray(parsed)) {
+            const normalized = parsed.map(normalizeExpenseEntry).filter(Boolean);
+            writeJsonStorage(EXPENSE_KEY, normalized);
+            return;
+          }
+
+          if (targetKey === STRETCH_VOLUMES_KEY && parsed && typeof parsed === 'object') {
+            writeJsonStorage(STRETCH_VOLUMES_KEY, {
+              sfxOn: parsed.sfxOn !== undefined ? Boolean(parsed.sfxOn) : parsed.sfxEnabled !== false,
+              sfxVol: Number(parsed.sfxVol ?? parsed.sfx ?? 80),
+              bgmOn: parsed.bgmOn !== undefined ? Boolean(parsed.bgmOn) : parsed.bgmEnabled !== false,
+              bgmVol: Number(parsed.bgmVol ?? parsed.bgm ?? 40),
+            });
+            return;
+          }
+
+          if (targetKey === POMODORO_SETTINGS_KEY && parsed && typeof parsed === 'object') {
+            writeJsonStorage(POMODORO_SETTINGS_KEY, {
+              bgmOn: parsed.bgmOn !== undefined ? Boolean(parsed.bgmOn) : parsed.bgmEnabled !== false,
+              vol: Number(parsed.vol ?? parsed.volume ?? 45),
+            });
+            return;
+          }
+
+          if (targetKey === AI_ADVICE_KEY && parsed && typeof parsed === 'object' && typeof parsed.text === 'string') {
+            writeJsonStorage(AI_ADVICE_KEY, parsed.text);
+            return;
+          }
+
+          const strVal = typeof rawVal === 'string' ? rawVal : JSON.stringify(rawVal);
+          window.localStorage.setItem(targetKey, strVal);
+        }
+
+        function restoreFromRawText(rawText) {
+          const trimmed = String(rawText || '').trim();
+          if (!trimmed) {
+            showImportStatus('バックアップデータが空です', true);
+            return;
+          }
+          try {
+            let parsed = null;
+            try {
+              parsed = JSON.parse(trimmed);
+            } catch (_firstErr) {
+              const firstBrace = trimmed.indexOf('{');
+              const lastBrace = trimmed.lastIndexOf('}');
+              if (firstBrace >= 0 && lastBrace > firstBrace) {
+                parsed = JSON.parse(trimmed.slice(firstBrace, lastBrace + 1));
+              } else {
+                throw _firstErr;
+              }
+            }
+            if (!parsed || typeof parsed !== 'object') {
+              throw new Error('Invalid backup object');
+            }
+            const sourceMap =
+              parsed.storage && typeof parsed.storage === 'object'
+                ? parsed.storage
+                : parsed.data && typeof parsed.data === 'object'
+                ? parsed.data
+                : parsed;
+
+            const restoredTargets = new Set();
+
+            // 1. 旧バージョンキー（version 1）を新キーへ変換して取り込む
+            Object.entries(LEGACY_KEY_MAP).forEach(([legacyKey, targetKey]) => {
+              if (
+                Object.prototype.hasOwnProperty.call(sourceMap, legacyKey) &&
+                sourceMap[legacyKey] !== undefined &&
+                sourceMap[legacyKey] !== null
+              ) {
+                normalizeAndSaveKey(targetKey, sourceMap[legacyKey]);
+                restoredTargets.add(targetKey);
+              }
+            });
+
+            // 2. 現行キーを取り込む（新キーが両方ある場合は新キーを優先）
+            BACKUP_STORAGE_KEYS.forEach((k) => {
+              if (
+                Object.prototype.hasOwnProperty.call(sourceMap, k) &&
+                sourceMap[k] !== undefined &&
+                sourceMap[k] !== null
+              ) {
+                normalizeAndSaveKey(k, sourceMap[k]);
+                restoredTargets.add(k);
+              }
+            });
+
+            if (restoredTargets.size === 0) {
+              showImportStatus('復元できる記録キーが見つかりませんでした', true);
+              return;
+            }
+
+            Object.values(viewRefreshHooks).forEach((fn) => {
+              if (typeof fn === 'function') fn();
+            });
+            showImportStatus(`${restoredTargets.size}件のデータ領域を復元しました！（旧形式も自動変換済）`, false);
+            showToast('バックアップをすべて復元しました！');
+          } catch (_err) {
+            showImportStatus('JSONの読み込みに失敗しました。形式を確認してください', true);
+          }
+        }
+
+        exportJsonBtn.addEventListener('click', () => {
+          try {
+            const jsonStr = JSON.stringify(buildBackupPayload(), null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `totonou_log_backup_${toDateKey(new Date())}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+            showToast('バックアップファイルを書き出しました');
+          } catch (_err) {
+            showToast('ファイルの書き出しに失敗しました');
+          }
+        });
+
+        copyJsonBtn.addEventListener('click', () => {
+          const ok = copyTextSafe(JSON.stringify(buildBackupPayload()));
+          showToast(ok ? 'バックアップJSONをコピーしました' : 'コピーに失敗しました');
+        });
+
+        importFileBtn.addEventListener('click', () => {
+          importFileInput.value = '';
+          importFileInput.click();
+        });
+
+        importFileInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => restoreFromRawText(String(reader.result || ''));
+          reader.onerror = () => showImportStatus('ファイルの読み込みに失敗しました', true);
+          reader.readAsText(file, 'UTF-8');
+        });
+
+        importTextBtn.addEventListener('click', () => {
+          restoreFromRawText(importTextInput.value);
+        });
+
+        viewRefreshHooks.today = renderTodayBoard;
+        viewRefreshHooks.summary = renderSummaryView;
+        renderTodayBoard();
+      }
+
+      // =========================================================
+      // モジュール2: 毎日の支出メモ
+      // =========================================================
+      function initExpenseModule() {
+        const tabInputBtn = document.getElementById('exp-tabInputBtn');
+        const tabListBtn = document.getElementById('exp-tabListBtn');
+        const inputPanel = document.getElementById('exp-inputPanel');
+        const listPanel = document.getElementById('exp-listPanel');
+
+        const budgetMonthLabel = document.getElementById('exp-budgetMonthLabel');
+        const budgetInput = document.getElementById('exp-budgetInput');
+        const saveBudgetBtn = document.getElementById('exp-saveBudgetBtn');
+        const remainingBudgetDisplay = document.getElementById('exp-remainingBudgetDisplay');
+        const monthSpentSub = document.getElementById('exp-monthSpentSub');
+        const daysLeftLabel = document.getElementById('exp-daysLeftLabel');
+        const dailyLimitDisplay = document.getElementById('exp-dailyLimitDisplay');
+        const budgetSetSub = document.getElementById('exp-budgetSetSub');
+
+        const dateInput = document.getElementById('exp-dateInput');
+        const memoInput = document.getElementById('exp-memoInput');
+        const amountInput = document.getElementById('exp-amountInput');
+        const methodButtons = Array.from(document.querySelectorAll('#exp-methodGroup [data-method]'));
+        const addBtn = document.getElementById('exp-addBtn');
+        const selectedDateListTitle = document.getElementById('exp-selectedDateListTitle');
+        const selectedDateSum = document.getElementById('exp-selectedDateSum');
+        const dayEntriesList = document.getElementById('exp-dayEntriesList');
+
+        const prevMonthBtn = document.getElementById('exp-prevMonthBtn');
+        const nextMonthBtn = document.getElementById('exp-nextMonthBtn');
+        const listMonthLabel = document.getElementById('exp-listMonthLabel');
+        const listMonthTotal = document.getElementById('exp-listMonthTotal');
+        const methodResultGrid = document.getElementById('exp-methodResultGrid');
+        const dailyGroupsContainer = document.getElementById('exp-dailyGroupsContainer');
+
+        const editModal = document.getElementById('exp-editModal');
+        const closeEditModalBtn = document.getElementById('exp-closeEditModalBtn');
+        const editDateInput = document.getElementById('exp-editDateInput');
+        const editAmountInput = document.getElementById('exp-editAmountInput');
+        const editMethodButtons = Array.from(document.querySelectorAll('#exp-editMethodGroup [data-edit-method]'));
+        const editMemoInput = document.getElementById('exp-editMemoInput');
+        const deleteEntryBtn = document.getElementById('exp-deleteEntryBtn');
+        const saveEditBtn = document.getElementById('exp-saveEditBtn');
+
+        let selectedMethod = '現金';
+        let editingEntryId = null;
+        let editingMethod = '現金';
+        let activeTab = 'input';
+        const now = new Date();
+        let listYear = now.getFullYear();
+        let listMonth = now.getMonth();
+        dateInput.value = toDateKey(now);
+
+        function renderMethodButtons(buttons, currentMethod, attrName) {
+          buttons.forEach((btn) => {
+            const m = btn.getAttribute(attrName) || '現金';
+            const style = PAYMENT_STYLES[m] || PAYMENT_STYLES['現金'];
+            btn.className = m === currentMethod ? style.active : style.inactive;
+          });
+        }
+
+        function renderBudgetPanel() {
+          const refDate = activeTab === 'list' ? new Date(listYear, listMonth, 1) : parseDateKey(dateInput.value || toDateKey(new Date()));
+          const y = refDate.getFullYear();
+          const m = refDate.getMonth();
+          const ymKey = `${y}-${String(m + 1).padStart(2, '0')}`;
+          const prefix = `${ymKey}-`;
+
+          budgetMonthLabel.textContent = `${y}年${m + 1}月の予算管理`;
+          const budgets = loadBudgets();
+          const budget = Number(budgets[ymKey]) || 0;
+          if (document.activeElement !== budgetInput) {
+            budgetInput.value = budget > 0 ? String(budget) : '';
+          }
+
+          const spent = loadExpenses()
+            .filter((e) => e && typeof e.date === 'string' && e.date.startsWith(prefix))
+            .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+          monthSpentSub.textContent = `今月支出 ${formatYen(spent)}`;
+
+          if (budget <= 0) {
+            remainingBudgetDisplay.textContent = '未設定';
+            remainingBudgetDisplay.className = 'mt-0.5 text-xl font-extrabold text-slate-300 tabular-nums';
+            dailyLimitDisplay.textContent = '--';
+            daysLeftLabel.textContent = '1日あたりの上限目安';
+            budgetSetSub.textContent = '予算を入力して設定';
+            return;
+          }
+
+          const rem = budget - spent;
+          remainingBudgetDisplay.textContent = formatYen(rem);
+          remainingBudgetDisplay.className =
+            rem >= 0
+              ? 'mt-0.5 text-xl font-extrabold text-emerald-300 tabular-nums'
+              : 'mt-0.5 text-xl font-extrabold text-rose-400 tabular-nums';
+
+          const today = new Date();
+          const daysInMonth = new Date(y, m + 1, 0).getDate();
+          const isCurrentMonth = today.getFullYear() === y && today.getMonth() === m;
+          const remainingDays = isCurrentMonth ? Math.max(1, daysInMonth - today.getDate() + 1) : daysInMonth;
+          daysLeftLabel.textContent = isCurrentMonth ? `残り${remainingDays}日 / 1日上限` : `${daysInMonth}日 / 1日平均`;
+          dailyLimitDisplay.textContent = formatYen(Math.max(0, Math.floor(rem / remainingDays)));
+          budgetSetSub.textContent = `月間予算 ${formatYen(budget)}`;
+        }
+
+        function openEditModal(entry) {
+          editingEntryId = entry.id;
+          editingMethod = PAYMENT_METHODS.includes(entry.method) ? entry.method : '現金';
+          editDateInput.value = entry.date;
+          editAmountInput.value = String(entry.amount);
+          editMemoInput.value = entry.memo || '';
+          renderMethodButtons(editMethodButtons, editingMethod, 'data-edit-method');
+          editModal.classList.remove('hidden');
+          editModal.classList.add('flex');
+        }
+
+        function closeEditModal() {
+          editingEntryId = null;
+          editModal.classList.add('hidden');
+          editModal.classList.remove('flex');
+        }
+
+        function createEntryRow(entry) {
+          const method = PAYMENT_METHODS.includes(entry.method) ? entry.method : '現金';
+          const style = PAYMENT_STYLES[method] || PAYMENT_STYLES['現金'];
+          const row = document.createElement('button');
+          row.type = 'button';
+          row.className = 'flex w-full items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2.5 text-left ring-1 ring-slate-200/80 transition active:scale-[0.99] hover:bg-slate-100';
+
+          const left = document.createElement('div');
+          left.className = 'flex min-w-0 flex-1 items-center gap-2';
+          const badge = document.createElement('span');
+          badge.className = `shrink-0 ${style.badge}`;
+          badge.textContent = method;
+          const memo = document.createElement('span');
+          memo.className = 'truncate text-xs font-bold text-slate-700';
+          memo.textContent = entry.memo ? entry.memo : 'メモなし';
+          left.appendChild(badge);
+          left.appendChild(memo);
+
+          const amt = document.createElement('span');
+          amt.className = 'shrink-0 text-sm font-extrabold text-slate-900 tabular-nums';
+          amt.textContent = formatYen(entry.amount);
+
+          row.appendChild(left);
+          row.appendChild(amt);
+          row.addEventListener('click', () => openEditModal(entry));
+          return row;
+        }
+
+        function renderDayList() {
+          const targetDate = dateInput.value || toDateKey(new Date());
+          selectedDateListTitle.textContent = `${formatDateJp(targetDate)}の記録`;
+          const items = loadExpenses().filter((e) => e && e.date === targetDate);
+          const sum = items.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          selectedDateSum.textContent = formatYen(sum);
+
+          dayEntriesList.innerHTML = '';
+          if (items.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'py-3 text-center text-xs font-medium text-slate-400';
+            empty.textContent = 'この日の記録はまだありません';
+            dayEntriesList.appendChild(empty);
+            return;
+          }
+          items.forEach((item) => dayEntriesList.appendChild(createEntryRow(item)));
+        }
+
+        function renderMonthlyList() {
+          const prefix = `${listYear}-${String(listMonth + 1).padStart(2, '0')}-`;
+          const monthItems = loadExpenses().filter((e) => e && typeof e.date === 'string' && e.date.startsWith(prefix));
+          const total = monthItems.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+          listMonthLabel.textContent = `${listYear}年${listMonth + 1}月`;
+          listMonthTotal.textContent = `合計 ${formatYen(total)}`;
+
+          // 支払い方法別リザルト（現金・メルペイ・三井・ライフ）
+          const methodTotals = Object.fromEntries(PAYMENT_METHODS.map((m) => [m, { sum: 0, count: 0 }]));
+          monthItems.forEach((item) => {
+            const m = PAYMENT_METHODS.includes(item.method) ? item.method : '現金';
+            methodTotals[m].sum += Number(item.amount) || 0;
+            methodTotals[m].count += 1;
+          });
+
+          methodResultGrid.innerHTML = '';
+          PAYMENT_METHODS.forEach((m) => {
+            const panel = document.createElement('div');
+            panel.className = PAYMENT_STYLES[m].panel;
+            panel.innerHTML =
+              `<div class="flex items-center justify-between text-[11px] font-bold opacity-90"><span>${m}</span><span>${methodTotals[m].count}件</span></div>` +
+              `<div class="mt-1 text-lg font-extrabold tabular-nums">${formatYen(methodTotals[m].sum)}</div>`;
+            methodResultGrid.appendChild(panel);
+          });
+
+          // 日別グループ
+          dailyGroupsContainer.innerHTML = '';
+          if (monthItems.length === 0) {
+            const empty = document.createElement('p');
+            empty.className = 'rounded-3xl bg-white p-6 text-center text-xs font-medium text-slate-400 ring-1 ring-slate-200';
+            empty.textContent = 'この月の支出はまだありません';
+            dailyGroupsContainer.appendChild(empty);
+            return;
+          }
+
+          const groups = {};
+          monthItems.forEach((item) => {
+            if (!groups[item.date]) groups[item.date] = [];
+            groups[item.date].push(item);
+          });
+
+          Object.keys(groups)
+            .sort((a, b) => b.localeCompare(a))
+            .forEach((dKey) => {
+              const items = groups[dKey];
+              const daySum = items.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+              const card = document.createElement('section');
+              card.className = 'rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90';
+
+              const header = document.createElement('div');
+              header.className = 'mb-2 flex items-center justify-between';
+              header.innerHTML =
+                `<span class="text-xs font-extrabold text-slate-700">${formatDateJp(dKey)}</span>` +
+                `<span class="text-sm font-extrabold text-emerald-700 tabular-nums">${formatYen(daySum)}</span>`;
+              card.appendChild(header);
+
+              const list = document.createElement('div');
+              list.className = 'flex flex-col gap-1.5';
+              items.forEach((it) => list.appendChild(createEntryRow(it)));
+              card.appendChild(list);
+              dailyGroupsContainer.appendChild(card);
+            });
+        }
+
+        function refreshExpenseView() {
+          renderMethodButtons(methodButtons, selectedMethod, 'data-method');
+          renderBudgetPanel();
+          renderDayList();
+          renderMonthlyList();
+        }
+
+        tabInputBtn.addEventListener('click', () => {
+          activeTab = 'input';
+          tabInputBtn.className = 'min-h-[34px] rounded-xl bg-white px-3 text-xs font-extrabold text-slate-900 shadow-sm transition';
+          tabListBtn.className = 'min-h-[34px] rounded-xl px-3 text-xs font-bold text-slate-600 transition';
+          inputPanel.classList.remove('hidden');
+          listPanel.classList.add('hidden');
+          listPanel.classList.remove('flex');
+          renderBudgetPanel();
+        });
+
+        tabListBtn.addEventListener('click', () => {
+          activeTab = 'list';
+          tabListBtn.className = 'min-h-[34px] rounded-xl bg-white px-3 text-xs font-extrabold text-slate-900 shadow-sm transition';
+          tabInputBtn.className = 'min-h-[34px] rounded-xl px-3 text-xs font-bold text-slate-600 transition';
+          inputPanel.classList.add('hidden');
+          listPanel.classList.remove('hidden');
+          listPanel.classList.add('flex');
+          renderBudgetPanel();
+          renderMonthlyList();
+        });
+
+        methodButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            selectedMethod = btn.getAttribute('data-method') || '現金';
+            renderMethodButtons(methodButtons, selectedMethod, 'data-method');
+          });
+        });
+
+        editMethodButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            editingMethod = btn.getAttribute('data-edit-method') || '現金';
+            renderMethodButtons(editMethodButtons, editingMethod, 'data-edit-method');
+          });
+        });
+
+        saveBudgetBtn.addEventListener('click', () => {
+          const refDate = activeTab === 'list' ? new Date(listYear, listMonth, 1) : parseDateKey(dateInput.value || toDateKey(new Date()));
+          const ymKey = `${refDate.getFullYear()}-${String(refDate.getMonth() + 1).padStart(2, '0')}`;
+          const val = Math.max(0, Math.round(Number(budgetInput.value) || 0));
+          const budgets = loadBudgets();
+          if (val > 0) budgets[ymKey] = val;
+          else delete budgets[ymKey];
+          saveBudgets(budgets);
+          renderBudgetPanel();
+          showToast(val > 0 ? `月間予算を ${formatYen(val)} に設定しました` : '月間予算を解除しました');
+        });
+
+        dateInput.addEventListener('change', refreshExpenseView);
+
+        addBtn.addEventListener('click', () => {
+          const amount = Math.round(Number(amountInput.value) || 0);
+          if (amount <= 0) {
+            showToast('金額を入力してください');
+            return;
+          }
+          const entries = loadExpenses();
+          entries.unshift({
+            id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+            date: dateInput.value || toDateKey(new Date()),
+            amount,
+            method: selectedMethod,
+            memo: memoInput.value.trim(),
+          });
+          saveExpenses(entries);
+          amountInput.value = '';
+          memoInput.value = '';
+          refreshExpenseView();
+          showToast(`${selectedMethod} ${formatYen(amount)} を記録しました`);
+        });
+
+        prevMonthBtn.addEventListener('click', () => {
+          listMonth -= 1;
+          if (listMonth < 0) {
+            listMonth = 11;
+            listYear -= 1;
+          }
+          renderBudgetPanel();
+          renderMonthlyList();
+        });
+        nextMonthBtn.addEventListener('click', () => {
+          listMonth += 1;
+          if (listMonth > 11) {
+            listMonth = 0;
+            listYear += 1;
+          }
+          renderBudgetPanel();
+          renderMonthlyList();
+        });
+
+        closeEditModalBtn.addEventListener('click', closeEditModal);
+        editModal.addEventListener('click', (e) => {
+          if (e.target === editModal) closeEditModal();
+        });
+
+        saveEditBtn.addEventListener('click', () => {
+          if (!editingEntryId) return;
+          const amount = Math.round(Number(editAmountInput.value) || 0);
+          if (amount <= 0) {
+            showToast('1円以上を入力してください');
+            return;
+          }
+          const entries = loadExpenses().map((item) =>
+            item && item.id === editingEntryId
+              ? { ...item, date: editDateInput.value || item.date, amount, method: editingMethod, memo: editMemoInput.value.trim() }
+              : item
+          );
+          saveExpenses(entries);
+          closeEditModal();
+          refreshExpenseView();
+          showToast('支出を更新しました');
+        });
+
+        deleteEntryBtn.addEventListener('click', () => {
+          if (!editingEntryId) return;
+          const entries = loadExpenses().filter((item) => item && item.id !== editingEntryId);
+          saveExpenses(entries);
+          closeEditModal();
+          refreshExpenseView();
+          showToast('支出を削除しました');
+        });
+
+        viewRefreshHooks.expense = refreshExpenseView;
+        refreshExpenseView();
+      }
+
+      // =========================================================
+      // モジュール3: 砂音メディテーション（5/10/15/30/45/60分）
+      // =========================================================
+      function initMeditationModule() {
+        const RING_C = 2 * Math.PI * 106;
+        const streakEl = document.getElementById('med-streakCount');
+        const monthlyDaysEl = document.getElementById('med-monthlyDaysCount');
+        const monthlyCountEl = document.getElementById('med-monthlyCount');
+        const todayMinEl = document.getElementById('med-todayMinutesCount');
+        const courseBtns = Array.from(document.querySelectorAll('[data-med-min]'));
+        const progressArc = document.getElementById('med-progressArc');
+        const timerDisplay = document.getElementById('med-timerDisplay');
+        const statusText = document.getElementById('med-statusText');
+
+        const musicFileInput = document.getElementById('med-musicFileInput');
+        const selectMusicBtn = document.getElementById('med-selectMusicBtn');
+        const selectedMusicName = document.getElementById('med-selectedMusicName');
+        const clearMusicBtn = document.getElementById('med-clearMusicBtn');
+        const sandToggleBtn = document.getElementById('med-sandToggleBtn');
+        const sandVolumeSlider = document.getElementById('med-sandVolumeSlider');
+        const sandVolumeLabel = document.getElementById('med-sandVolumeLabel');
+        const bgmVolumeSlider = document.getElementById('med-bgmVolumeSlider');
+        const bgmVolumeLabel = document.getElementById('med-bgmVolumeLabel');
+        const startPauseBtn = document.getElementById('med-startPauseBtn');
+        const resetBtn = document.getElementById('med-resetBtn');
+
+        progressArc.style.strokeDasharray = `${RING_C} ${RING_C}`;
+        progressArc.style.strokeDashoffset = '0';
+
+        const savedVol = readJsonStorage(MEDITATION_VOLUMES_KEY, { sand: 100, bgm: 22 });
+        let selectedMinutes = 5;
+        let totalMs = selectedMinutes * 60 * 1000;
+        let elapsedMs = 0;
+        let startEpochMs = 0;
+        let isRunning = false;
+        let sandEnabled = true;
+        let sandVol = Math.min(150, Math.max(0, Number(savedVol.sand) ?? 100));
+        let bgmVol = Math.min(100, Math.max(0, Number(savedVol.bgm) ?? 22));
+        let tickId = null;
+        let wakeLock = null;
+
+        let sandAudio = null;
+        let chimeAudio = null;
+        let audioCtx = null;
+        let customAudio = null;
+        let customUrl = null;
+        let customSource = null;
+        let customGain = null;
+
+        function reloadMedVolumes() {
+          const v = readJsonStorage(MEDITATION_VOLUMES_KEY, { sand: 100, bgm: 22 });
+          sandVol = Math.min(150, Math.max(0, Number(v.sand) ?? 100));
+          bgmVol = Math.min(100, Math.max(0, Number(v.bgm) ?? 22));
+        }
+
+        function ensureMedAssets() {
+          const sr = 22050;
+          if (!sandAudio) {
+            const loopSec = 60;
+            const samples = new Float32Array(sr * loopSec);
+            const grainSamples = Math.ceil(0.27 * sr);
+            let lp1 = 0;
+            let lp2 = 0;
+            let hp = 0;
+            let prev = 0;
+            for (let sec = 0; sec < loopSec; sec += 1) {
+              const base = sec * sr;
+              for (let i = 0; i < grainSamples; i += 1) {
+                const t = i / sr;
+                const w = Math.random() * 2 - 1;
+                hp = 0.86 * (hp + w - prev);
+                prev = w;
+                lp1 += 0.24 * (hp - lp1);
+                lp2 += 0.20 * (lp1 - lp2);
+                let env = 0;
+                if (t < 0.068) {
+                  const p = t / 0.068;
+                  env = 0.016 * (p * p * (3 - 2 * p));
+                } else if (t < 0.16) {
+                  const p = (t - 0.068) / 0.092;
+                  env = 0.016 * Math.pow(0.0075 / 0.016, p);
+                } else if (t < 0.27) {
+                  const p = (t - 0.16) / 0.11;
+                  env = 0.0075 * Math.pow(1 - p, 2.2);
+                }
+                samples[base + i] = lp2 * env * 1.45;
+              }
+            }
+            sandAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            sandAudio.loop = true;
+          }
+          if (!chimeAudio) {
+            const total = Math.floor(sr * 4.0);
+            const samples = new Float32Array(total);
+            const notes = [
+              { f: 349.23, d: 0.0, a: 0.09 },
+              { f: 440.0, d: 0.18, a: 0.075 },
+              { f: 523.25, d: 0.36, a: 0.065 },
+              { f: 659.25, d: 0.54, a: 0.05 },
+            ];
+            for (let i = 0; i < total; i += 1) {
+              const t = i / sr;
+              let s = 0;
+              notes.forEach((n) => {
+                const nt = t - n.d;
+                if (nt > 0) s += Math.sin(2 * Math.PI * n.f * nt) * Math.min(1, nt / 0.14) * Math.exp(-nt * 1.15) * n.a;
+              });
+              samples[i] = s;
+            }
+            chimeAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          }
+        }
+
+        function ensureCtx() {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          return audioCtx;
+        }
+
+        function syncSand() {
+          if (!sandAudio) return;
+          sandAudio.volume = Math.min(1, (sandVol / 150));
+          sandAudio.muted = !sandEnabled || sandVol <= 0;
+          if (isRunning && sandEnabled && sandVol > 0) sandAudio.play().catch(() => {});
+          else sandAudio.pause();
+        }
+
+        function syncBgm() {
+          const r = Math.max(0, Math.min(1, bgmVol / 100));
+          const gainVal = r * r;
+          if (customGain && audioCtx) customGain.gain.setTargetAtTime(gainVal, audioCtx.currentTime, 0.02);
+          if (customAudio) {
+            customAudio.volume = gainVal;
+            customAudio.muted = bgmVol <= 0;
+          }
+        }
+
+        function applyCustomMusic(blob, name) {
+          if (customSource) { try { customSource.disconnect(); } catch (_e) {} customSource = null; }
+          if (customGain) { try { customGain.disconnect(); } catch (_e) {} customGain = null; }
+          if (customAudio) { customAudio.pause(); customAudio.src = ''; customAudio = null; }
+          if (customUrl) { URL.revokeObjectURL(customUrl); customUrl = null; }
+
+          customUrl = URL.createObjectURL(blob);
+          const audio = new Audio(customUrl);
+          audio.loop = true;
+          customAudio = audio;
+
+          const ctx = ensureCtx();
+          if (ctx) {
+            try {
+              customSource = ctx.createMediaElementSource(audio);
+              customGain = ctx.createGain();
+              customSource.connect(customGain);
+              customGain.connect(ctx.destination);
+            } catch (_e) {}
+          }
+          syncBgm();
+          selectedMusicName.textContent = name;
+          clearMusicBtn.classList.remove('hidden');
+          if (isRunning) audio.play().catch(() => {});
+        }
+
+        async function reqWake() {
+          try {
+            if ('wakeLock' in navigator && isRunning && !wakeLock) {
+              wakeLock = await navigator.wakeLock.request('screen');
+              wakeLock.addEventListener('release', () => { wakeLock = null; });
+            }
+          } catch (_e) {}
+        }
+        async function relWake() {
+          try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
+        }
+
+        function renderMedStats() {
+          reloadMedVolumes();
+          const recs = loadMeditationRecords();
+          const now = new Date();
+          const todayKey = toDateKey(now);
+          const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
+          const allDates = new Set();
+          const monthDates = new Set();
+          let monthCount = 0;
+          let todayMin = 0;
+
+          recs.forEach((r) => {
+            if (!r || typeof r.dateKey !== 'string') return;
+            allDates.add(r.dateKey);
+            if (r.dateKey.startsWith(prefix)) {
+              monthCount += 1;
+              monthDates.add(r.dateKey);
+            }
+            if (r.dateKey === todayKey) todayMin += Number(r.minutes) || 0;
+          });
+
+          const cur = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+          if (!allDates.has(toDateKey(cur))) cur.setDate(cur.getDate() - 1);
+          let streak = 0;
+          while (allDates.has(toDateKey(cur))) {
+            streak += 1;
+            cur.setDate(cur.getDate() - 1);
+          }
+
+          streakEl.textContent = String(streak);
+          monthlyDaysEl.textContent = String(monthDates.size);
+          monthlyCountEl.textContent = `${monthCount}回`;
+          todayMinEl.textContent = String(todayMin);
+          updateUi();
+        }
+
+        function updateUi() {
+          const rem = Math.max(0, totalMs - elapsedMs);
+          const sec = Math.ceil(rem / 1000);
+          timerDisplay.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+          progressArc.style.strokeDashoffset = String(RING_C * Math.min(1, elapsedMs / Math.max(1, totalMs)));
+          startPauseBtn.textContent = isRunning ? '一時停止' : 'スタート';
+          sandToggleBtn.textContent = sandEnabled ? '砂音 ON' : '砂音 OFF';
+          sandToggleBtn.className = sandEnabled
+            ? 'min-h-[36px] w-[80px] shrink-0 rounded-xl bg-amber-400/20 px-2 text-xs font-extrabold text-amber-200 ring-1 ring-amber-300/40 transition active:scale-95'
+            : 'min-h-[36px] w-[80px] shrink-0 rounded-xl bg-stone-800 px-2 text-xs font-bold text-stone-400 ring-1 ring-stone-700 transition active:scale-95';
+          sandVolumeSlider.value = String(sandVol);
+          sandVolumeLabel.textContent = `${sandVol}%`;
+          bgmVolumeSlider.value = String(bgmVol);
+          bgmVolumeLabel.textContent = `${bgmVol}%`;
+        }
+
+        function completeMed() {
+          if (!isRunning) return;
+          isRunning = false;
+          if (tickId !== null) { window.clearInterval(tickId); tickId = null; }
+          elapsedMs = totalMs;
+          syncSand();
+          relWake();
+          if (customAudio) { customAudio.pause(); try { customAudio.currentTime = 0; } catch (_e) {} }
+          if (chimeAudio) { chimeAudio.volume = 0.85; try { chimeAudio.currentTime = 0; } catch (_e) {} chimeAudio.play().catch(() => {}); }
+
+          const recs = loadMeditationRecords();
+          recs.push({ dateKey: toDateKey(new Date()), minutes: selectedMinutes, completedAt: Date.now() });
+          saveMeditationRecords(recs);
+          renderMedStats();
+          statusText.textContent = 'おつかれさまでした';
+          showToast(`${selectedMinutes}分の瞑想を記録しました`);
+        }
+
+        function resetMed() {
+          isRunning = false;
+          if (tickId !== null) { window.clearInterval(tickId); tickId = null; }
+          elapsedMs = 0;
+          syncSand();
+          relWake();
+          if (customAudio) { customAudio.pause(); try { customAudio.currentTime = 0; } catch (_e) {} }
+          statusText.textContent = '準備完了';
+          updateUi();
+        }
+
+        courseBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const m = Number(btn.getAttribute('data-med-min')) || 5;
+            if (isRunning) resetMed();
+            selectedMinutes = m;
+            totalMs = m * 60 * 1000;
+            elapsedMs = 0;
+            courseBtns.forEach((b) => {
+              const active = Number(b.getAttribute('data-med-min')) === m;
+              b.className = active
+                ? 'min-h-[40px] rounded-2xl bg-amber-300 text-xs font-extrabold text-stone-950 shadow-sm transition active:scale-95'
+                : 'min-h-[40px] rounded-2xl bg-stone-900/90 text-xs font-bold text-stone-300 ring-1 ring-stone-800 transition active:scale-95';
+            });
+            statusText.textContent = '準備完了';
+            updateUi();
+          });
+        });
+
+        startPauseBtn.addEventListener('click', () => {
+          ensureMedAssets();
+          ensureCtx();
+          syncBgm();
+          if (isRunning) {
+            elapsedMs = Math.max(0, Date.now() - startEpochMs);
+            isRunning = false;
+            if (tickId !== null) { window.clearInterval(tickId); tickId = null; }
+            syncSand();
+            relWake();
+            if (customAudio) customAudio.pause();
+            statusText.textContent = '一時停止中';
+            updateUi();
+            return;
+          }
+          if (elapsedMs >= totalMs) elapsedMs = 0;
+          isRunning = true;
+          startEpochMs = Date.now() - elapsedMs;
+          if (sandAudio) { try { sandAudio.currentTime = (elapsedMs / 1000) % 60; } catch (_e) {} }
+          syncSand();
+          reqWake();
+          if (customAudio) customAudio.play().catch(() => {});
+          statusText.textContent = '瞑想中';
+          updateUi();
+          if (tickId !== null) window.clearInterval(tickId);
+          tickId = window.setInterval(() => {
+            if (!isRunning) return;
+            elapsedMs = Math.max(0, Date.now() - startEpochMs);
+            if (elapsedMs >= totalMs) completeMed();
+            else updateUi();
+          }, 250);
+        });
+
+        resetBtn.addEventListener('click', resetMed);
+        selectMusicBtn.addEventListener('click', () => { ensureCtx(); musicFileInput.click(); });
+        musicFileInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          applyCustomMusic(f, f.name);
+          saveMediaFile('meditation_bgm', f, f.name);
+          showToast('瞑想BGMを保存しました');
+        });
+        clearMusicBtn.addEventListener('click', () => {
+          if (customAudio) { customAudio.pause(); customAudio.src = ''; customAudio = null; }
+          if (customUrl) { URL.revokeObjectURL(customUrl); customUrl = null; }
+          musicFileInput.value = '';
+          selectedMusicName.textContent = '音楽なし（砂音のみ）';
+          clearMusicBtn.classList.add('hidden');
+          deleteMediaFile('meditation_bgm');
+          showToast('瞑想BGMを解除しました');
+        });
+        sandToggleBtn.addEventListener('click', () => { sandEnabled = !sandEnabled; syncSand(); updateUi(); });
+        sandVolumeSlider.addEventListener('input', () => {
+          sandVol = Number(sandVolumeSlider.value);
+          writeJsonStorage(MEDITATION_VOLUMES_KEY, { sand: sandVol, bgm: bgmVol });
+          syncSand();
+          updateUi();
+        });
+        bgmVolumeSlider.addEventListener('input', () => {
+          bgmVol = Number(bgmVolumeSlider.value);
+          writeJsonStorage(MEDITATION_VOLUMES_KEY, { sand: sandVol, bgm: bgmVol });
+          syncBgm();
+          updateUi();
+        });
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && isRunning) {
+            reqWake();
+            elapsedMs = Math.max(0, Date.now() - startEpochMs);
+            if (elapsedMs >= totalMs) completeMed();
+            else updateUi();
+          }
+        });
+
+        loadMediaFile('meditation_bgm').then((rec) => {
+          if (rec && rec.blob) applyCustomMusic(rec.blob, rec.name || '選択した音楽');
+        });
+
+        viewRefreshHooks.meditation = renderMedStats;
+        renderMedStats();
+      }
+
+      // =========================================================
+      // モジュール4: 30秒ストレッチタイマー（滑らか減少・BGM永続保存・ロック耐性）
+      // =========================================================
+      function initStretchModule() {
+        const DURATION_MS = 30000;
+        const RING_C = 2 * Math.PI * 106;
+
+        const setCountEl = document.getElementById('str-setCount');
+        const totalElapsedEl = document.getElementById('str-totalElapsed');
+        const monthlyDaysEl = document.getElementById('str-monthlyDays');
+        const progressArc = document.getElementById('str-progressArc');
+        const timerDisplay = document.getElementById('str-timerDisplay');
+        const statusText = document.getElementById('str-statusText');
+
+        const bgmFileInput = document.getElementById('str-bgmFileInput');
+        const selectBgmBtn = document.getElementById('str-selectBgmBtn');
+        const bgmNameLabel = document.getElementById('str-bgmNameLabel');
+        const clearBgmBtn = document.getElementById('str-clearBgmBtn');
+        const sfxToggleBtn = document.getElementById('str-sfxToggleBtn');
+        const sfxVolumeSlider = document.getElementById('str-sfxVolumeSlider');
+        const sfxVolumeLabel = document.getElementById('str-sfxVolumeLabel');
+        const bgmToggleBtn = document.getElementById('str-bgmToggleBtn');
+        const bgmVolumeSlider = document.getElementById('str-bgmVolumeSlider');
+        const bgmVolumeLabel = document.getElementById('str-bgmVolumeLabel');
+        const startPauseBtn = document.getElementById('str-startPauseBtn');
+        const resetBtn = document.getElementById('str-resetBtn');
+        const finishBtn = document.getElementById('str-finishBtn');
+
+        progressArc.style.strokeDasharray = `${RING_C} ${RING_C}`;
+        progressArc.style.strokeDashoffset = '0';
+
+        let sfxOn = true;
+        let sfxVol = 80;
+        let bgmOn = true;
+        let bgmVol = 40;
+
+        function reloadStretchVol() {
+          const sv = readJsonStorage(STRETCH_VOLUMES_KEY, { sfxOn: true, sfxVol: 80, bgmOn: true, bgmVol: 40 });
+          sfxOn = sv.sfxOn !== undefined ? Boolean(sv.sfxOn) : sv.sfxEnabled !== false;
+          sfxVol = Math.min(100, Math.max(0, Number(sv.sfxVol ?? sv.sfx ?? 80)));
+          bgmOn = sv.bgmOn !== undefined ? Boolean(sv.bgmOn) : sv.bgmEnabled !== false;
+          bgmVol = Math.min(100, Math.max(0, Number(sv.bgmVol ?? sv.bgm ?? 40)));
+        }
+        reloadStretchVol();
+
+        let isRunning = false;
+        let elapsedMs = 0;
+        let startEpochMs = 0;
+        let lastCountdownSec = 4;
+        let rafId = null;
+        let bgTickId = null;
+        let wakeLock = null;
+
+        let builtinBgmAudio = null;
+        let customBgmAudio = null;
+        let customBgmUrl = null;
+        let beepAudio = null;
+        let doneAudio = null;
+
+        function persistVol() {
+          writeJsonStorage(STRETCH_VOLUMES_KEY, { sfxOn, sfxVol, bgmOn, bgmVol });
+        }
+
+        function ensureStretchAssets() {
+          const sr = 22050;
+          if (!builtinBgmAudio) {
+            const dur = 8;
+            const samples = new Float32Array(sr * dur);
+            const freqs = [261.63, 329.63, 392.0, 493.88];
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const swell = 0.55 + 0.45 * Math.sin((2 * Math.PI * t) / dur);
+              let s = 0;
+              freqs.forEach((f, idx) => {
+                s += Math.sin(2 * Math.PI * f * t + idx) * 0.045;
+              });
+              samples[i] = s * swell;
+            }
+            builtinBgmAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            builtinBgmAudio.loop = true;
+          }
+          if (!beepAudio) {
+            const samples = new Float32Array(Math.floor(sr * 0.14));
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              samples[i] = Math.sin(2 * Math.PI * 660 * t) * Math.exp(-t * 20) * 0.35;
+            }
+            beepAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          }
+          if (!doneAudio) {
+            const samples = new Float32Array(Math.floor(sr * 0.55));
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const f = t < 0.16 ? 784 : 1046.5;
+              samples[i] = Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 5) * 0.38;
+            }
+            doneAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          }
+        }
+
+        function playSfx(audio) {
+          if (!sfxOn || sfxVol <= 0 || !audio) return;
+          audio.volume = Math.min(1, sfxVol / 100);
+          try { audio.currentTime = 0; } catch (_e) {}
+          audio.play().catch(() => {});
+        }
+
+        function syncBgmPlayback() {
+          const activeAudio = customBgmAudio || builtinBgmAudio;
+          const inactiveAudio = customBgmAudio ? builtinBgmAudio : null;
+          if (inactiveAudio) inactiveAudio.pause();
+          if (!activeAudio) return;
+          activeAudio.volume = Math.min(1, (bgmVol / 100) * (bgmVol / 100));
+          activeAudio.muted = !bgmOn || bgmVol <= 0;
+          if (isRunning && bgmOn && bgmVol > 0) activeAudio.play().catch(() => {});
+          else activeAudio.pause();
+        }
+
+        function applyCustomBgm(blob, name) {
+          if (customBgmAudio) { customBgmAudio.pause(); customBgmAudio.src = ''; customBgmAudio = null; }
+          if (customBgmUrl) { URL.revokeObjectURL(customBgmUrl); customBgmUrl = null; }
+          customBgmUrl = URL.createObjectURL(blob);
+          customBgmAudio = new Audio(customBgmUrl);
+          customBgmAudio.loop = true;
+          bgmNameLabel.textContent = name;
+          clearBgmBtn.classList.remove('hidden');
+          syncBgmPlayback();
+        }
+
+        async function reqWake() {
+          try {
+            if ('wakeLock' in navigator && isRunning && !wakeLock) {
+              wakeLock = await navigator.wakeLock.request('screen');
+              wakeLock.addEventListener('release', () => { wakeLock = null; });
+            }
+          } catch (_e) {}
+        }
+        async function relWake() {
+          try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
+        }
+
+        function renderStretchStats() {
+          reloadStretchVol();
+          const todayKey = toDateKey(new Date());
+          const day = getBoardDay(todayKey);
+          setCountEl.textContent = String(day.stretchSets);
+          totalElapsedEl.textContent = formatDurationSec(day.stretchSeconds);
+
+          const now = new Date();
+          const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
+          let daysDone = 0;
+          Object.entries(loadBoardDays()).forEach(([k, d]) => {
+            if (k.startsWith(prefix) && d && (Number(d.stretchSets) > 0 || Number(d.stretchSeconds) > 0)) {
+              daysDone += 1;
+            }
+          });
+          monthlyDaysEl.textContent = String(daysDone);
+          renderControls();
+        }
+
+        function renderControls() {
+          startPauseBtn.textContent = isRunning ? '一時停止' : 'スタート';
+          sfxToggleBtn.textContent = sfxOn ? '効果音 ON' : '効果音 OFF';
+          sfxToggleBtn.className = sfxOn
+            ? 'min-h-[34px] w-[82px] shrink-0 rounded-xl bg-sky-500/30 px-2 text-xs font-extrabold text-sky-100 ring-1 ring-sky-300/40 transition active:scale-95'
+            : 'min-h-[34px] w-[82px] shrink-0 rounded-xl bg-slate-800 px-2 text-xs font-bold text-slate-400 ring-1 ring-slate-700 transition active:scale-95';
+          bgmToggleBtn.textContent = bgmOn ? 'BGM ON' : 'BGM OFF';
+          bgmToggleBtn.className = bgmOn
+            ? 'min-h-[34px] w-[82px] shrink-0 rounded-xl bg-violet-500/30 px-2 text-xs font-extrabold text-violet-100 ring-1 ring-violet-300/40 transition active:scale-95'
+            : 'min-h-[34px] w-[82px] shrink-0 rounded-xl bg-slate-800 px-2 text-xs font-bold text-slate-400 ring-1 ring-slate-700 transition active:scale-95';
+          sfxVolumeSlider.value = String(sfxVol);
+          sfxVolumeLabel.textContent = `${sfxVol}%`;
+          bgmVolumeSlider.value = String(bgmVol);
+          bgmVolumeLabel.textContent = `${bgmVol}%`;
+        }
+
+        function renderMeter() {
+          const remMs = Math.max(0, DURATION_MS - elapsedMs);
+          timerDisplay.textContent = String(Math.ceil(remMs / 1000));
+          const progress = Math.min(1, elapsedMs / DURATION_MS);
+          progressArc.style.strokeDashoffset = String(RING_C * progress);
+        }
+
+        function stepStretch() {
+          if (!isRunning) return;
+          const nowMs = Date.now();
+          let diff = Math.max(0, nowMs - startEpochMs);
+
+          if (diff >= DURATION_MS) {
+            const completedSets = Math.floor(diff / DURATION_MS);
+            const todayKey = toDateKey(new Date());
+            updateBoardDay(todayKey, (cur) => ({
+              ...cur,
+              stretchSets: cur.stretchSets + completedSets,
+              stretchSeconds: cur.stretchSeconds + completedSets * 30,
+            }));
+            playSfx(doneAudio);
+            renderStretchStats();
+            startEpochMs += completedSets * DURATION_MS;
+            diff = Math.max(0, nowMs - startEpochMs);
+            lastCountdownSec = 4;
+          }
+
+          elapsedMs = diff;
+          const remSec = Math.ceil(Math.max(0, DURATION_MS - elapsedMs) / 1000);
+          if (remSec <= 3 && remSec >= 1 && remSec < lastCountdownSec) {
+            lastCountdownSec = remSec;
+            playSfx(beepAudio);
+          }
+          renderMeter();
+        }
+
+        function animLoop() {
+          if (!isRunning) return;
+          stepStretch();
+          rafId = window.requestAnimationFrame(animLoop);
+        }
+
+        function stopLoops() {
+          if (rafId !== null) { window.cancelAnimationFrame(rafId); rafId = null; }
+          if (bgTickId !== null) { window.clearInterval(bgTickId); bgTickId = null; }
+        }
+
+        startPauseBtn.addEventListener('click', () => {
+          ensureStretchAssets();
+          if (isRunning) {
+            stepStretch();
+            isRunning = false;
+            stopLoops();
+            syncBgmPlayback();
+            relWake();
+            statusText.textContent = '一時停止中';
+            renderControls();
+            return;
+          }
+          isRunning = true;
+          startEpochMs = Date.now() - elapsedMs;
+          statusText.textContent = 'ストレッチ中';
+          renderControls();
+          syncBgmPlayback();
+          reqWake();
+          stopLoops();
+          rafId = window.requestAnimationFrame(animLoop);
+          bgTickId = window.setInterval(stepStretch, 300);
+        });
+
+        // リセット（今日の累計セット・時間は保持）
+        resetBtn.addEventListener('click', () => {
+          isRunning = false;
+          stopLoops();
+          elapsedMs = 0;
+          lastCountdownSec = 4;
+          syncBgmPlayback();
+          relWake();
+          statusText.textContent = '準備完了';
+          renderMeter();
+          renderControls();
+        });
+
+        // 終了（途中秒数も累計へ反映して停止）
+        finishBtn.addEventListener('click', () => {
+          if (isRunning) stepStretch();
+          const extraSec = Math.floor(elapsedMs / 1000);
+          if (extraSec > 0) {
+            updateBoardDay(toDateKey(new Date()), (cur) => ({
+              ...cur,
+              stretchSeconds: cur.stretchSeconds + extraSec,
+            }));
+          }
+          isRunning = false;
+          stopLoops();
+          elapsedMs = 0;
+          lastCountdownSec = 4;
+          syncBgmPlayback();
+          relWake();
+          renderStretchStats();
+          renderMeter();
+          statusText.textContent = 'おつかれさまでした';
+          showToast('ストレッチ結果を記録しました');
+        });
+
+        selectBgmBtn.addEventListener('click', () => bgmFileInput.click());
+        bgmFileInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          applyCustomBgm(f, f.name);
+          saveMediaFile('stretch_bgm', f, f.name);
+          showToast('ストレッチBGMを保存しました');
+        });
+        clearBgmBtn.addEventListener('click', () => {
+          if (customBgmAudio) { customBgmAudio.pause(); customBgmAudio.src = ''; customBgmAudio = null; }
+          if (customBgmUrl) { URL.revokeObjectURL(customBgmUrl); customBgmUrl = null; }
+          bgmFileInput.value = '';
+          bgmNameLabel.textContent = '内蔵リラックスBGM';
+          clearBgmBtn.classList.add('hidden');
+          deleteMediaFile('stretch_bgm');
+          syncBgmPlayback();
+          showToast('内蔵リラックスBGMに戻しました');
+        });
+
+        sfxToggleBtn.addEventListener('click', () => { sfxOn = !sfxOn; persistVol(); renderControls(); });
+        sfxVolumeSlider.addEventListener('input', () => { sfxVol = Number(sfxVolumeSlider.value); persistVol(); renderControls(); });
+        bgmToggleBtn.addEventListener('click', () => { bgmOn = !bgmOn; persistVol(); syncBgmPlayback(); renderControls(); });
+        bgmVolumeSlider.addEventListener('input', () => { bgmVol = Number(bgmVolumeSlider.value); persistVol(); syncBgmPlayback(); renderControls(); });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && isRunning) {
+            reqWake();
+            stepStretch();
+          }
+        });
+
+        // 端末保存されたストレッチBGMを復元
+        loadMediaFile('stretch_bgm').then((rec) => {
+          if (rec && rec.blob) applyCustomBgm(rec.blob, rec.name || '選択したBGM');
+        });
+
+        viewRefreshHooks.stretch = renderStretchStats;
+        renderStretchStats();
+        renderMeter();
+      }
+
+      // =========================================================
+      // モジュール5: ポモドーロ集中タイマー（25分稼働＋5分休憩×4）
+      // =========================================================
+      function initPomodoroModule() {
+        const WORK_SEC = 25 * 60;
+        const BREAK_SEC = 5 * 60;
+        const TOTAL_SETS = 4;
+
+        const phaseBadge = document.getElementById('pomo-phaseBadge');
+        const todayFocusTimeEl = document.getElementById('pomo-todayFocusTime');
+        const todayFocusSetsEl = document.getElementById('pomo-todayFocusSets');
+        const timerDisplay = document.getElementById('pomo-timerDisplay');
+        const statusText = document.getElementById('pomo-statusText');
+        const cycleDots = Array.from(document.querySelectorAll('#pomo-cycleDots span'));
+
+        const workBgmInput = document.getElementById('pomo-workBgmInput');
+        const selectWorkBgmBtn = document.getElementById('pomo-selectWorkBgmBtn');
+        const workBgmName = document.getElementById('pomo-workBgmName');
+        const clearWorkBgmBtn = document.getElementById('pomo-clearWorkBgmBtn');
+        const breakBgmInput = document.getElementById('pomo-breakBgmInput');
+        const selectBreakBgmBtn = document.getElementById('pomo-selectBreakBgmBtn');
+        const breakBgmName = document.getElementById('pomo-breakBgmName');
+        const clearBreakBgmBtn = document.getElementById('pomo-clearBreakBgmBtn');
+
+        const bgmToggleBtn = document.getElementById('pomo-bgmToggleBtn');
+        const volumeSlider = document.getElementById('pomo-volumeSlider');
+        const volumeLabel = document.getElementById('pomo-volumeLabel');
+        const startPauseBtn = document.getElementById('pomo-startPauseBtn');
+        const skipBtn = document.getElementById('pomo-skipBtn');
+        const resetBtn = document.getElementById('pomo-resetBtn');
+
+        let bgmOn = true;
+        let vol = 45;
+
+        function reloadPomoSettings() {
+          const s = readJsonStorage(POMODORO_SETTINGS_KEY, { bgmOn: true, vol: 45 });
+          bgmOn = s.bgmOn !== undefined ? Boolean(s.bgmOn) : s.bgmEnabled !== false;
+          vol = Math.min(100, Math.max(0, Number(s.vol ?? s.volume ?? 45)));
+        }
+        reloadPomoSettings();
+
+        let phase = 'work'; // 'work' | 'break'
+        let setIndex = 1;
+        let remainingSec = WORK_SEC;
+        let isRunning = false;
+        let lastTickMs = 0;
+        let tickId = null;
+        let wakeLock = null;
+
+        let presetWorkAudio = null;
+        let presetBreakAudio = null;
+        let customWorkAudio = null;
+        let customWorkUrl = null;
+        let customBreakAudio = null;
+        let customBreakUrl = null;
+        let chimeAudio = null;
+
+        function persistPomo() {
+          writeJsonStorage(POMODORO_SETTINGS_KEY, { bgmOn, vol });
+        }
+
+        function ensurePomoAssets() {
+          const sr = 22050;
+          if (!presetWorkAudio) {
+            const dur = 10;
+            const samples = new Float32Array(sr * dur);
+            let lp = 0;
+            const chord = [196.0, 246.94, 293.66, 392.0];
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const noise = Math.random() * 2 - 1;
+              lp += 0.06 * (noise - lp);
+              const crackle = Math.random() < 0.0007 ? (Math.random() * 2 - 1) * 0.28 : 0;
+              let pad = 0;
+              chord.forEach((f, idx) => { pad += Math.sin(2 * Math.PI * f * t + idx) * 0.025; });
+              samples[i] = lp * 0.35 + crackle + pad * (0.65 + 0.35 * Math.sin((2 * Math.PI * t) / dur));
+            }
+            presetWorkAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            presetWorkAudio.loop = true;
+          }
+          if (!presetBreakAudio) {
+            const dur = 8;
+            const samples = new Float32Array(sr * dur);
+            const notes = [523.25, 659.25, 783.99, 659.25, 587.33, 659.25, 523.25, 392.0];
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const idx = Math.floor(t) % notes.length;
+              const lt = t - Math.floor(t);
+              samples[i] = Math.sin(2 * Math.PI * notes[idx] * t) * Math.exp(-lt * 3.2) * 0.14;
+            }
+            presetBreakAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            presetBreakAudio.loop = true;
+          }
+          if (!chimeAudio) {
+            const samples = new Float32Array(Math.floor(sr * 0.9));
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              samples[i] = (Math.sin(2 * Math.PI * 523.25 * t) + Math.sin(2 * Math.PI * 783.99 * t) * 0.7) * Math.exp(-t * 3.5) * 0.25;
+            }
+            chimeAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          }
+        }
+
+        function syncPomoAudio() {
+          const all = [presetWorkAudio, presetBreakAudio, customWorkAudio, customBreakAudio].filter(Boolean);
+          const target = phase === 'work' ? (customWorkAudio || presetWorkAudio) : (customBreakAudio || presetBreakAudio);
+          all.forEach((a) => { if (a !== target) a.pause(); });
+          if (!target) return;
+          target.volume = Math.min(1, (vol / 100) * (vol / 100));
+          target.muted = !bgmOn || vol <= 0;
+          if (isRunning && bgmOn && vol > 0) target.play().catch(() => {});
+          else target.pause();
+        }
+
+        function applyBgm(kind, blob, name) {
+          if (kind === 'work') {
+            if (customWorkAudio) { customWorkAudio.pause(); customWorkAudio.src = ''; }
+            if (customWorkUrl) URL.revokeObjectURL(customWorkUrl);
+            customWorkUrl = URL.createObjectURL(blob);
+            customWorkAudio = new Audio(customWorkUrl);
+            customWorkAudio.loop = true;
+            workBgmName.textContent = name;
+            clearWorkBgmBtn.classList.remove('hidden');
+          } else {
+            if (customBreakAudio) { customBreakAudio.pause(); customBreakAudio.src = ''; }
+            if (customBreakUrl) URL.revokeObjectURL(customBreakUrl);
+            customBreakUrl = URL.createObjectURL(blob);
+            customBreakAudio = new Audio(customBreakUrl);
+            customBreakAudio.loop = true;
+            breakBgmName.textContent = name;
+            clearBreakBgmBtn.classList.remove('hidden');
+          }
+          syncPomoAudio();
+        }
+
+        async function reqWake() {
+          try {
+            if ('wakeLock' in navigator && isRunning && !wakeLock) {
+              wakeLock = await navigator.wakeLock.request('screen');
+              wakeLock.addEventListener('release', () => { wakeLock = null; });
+            }
+          } catch (_e) {}
+        }
+        async function relWake() {
+          try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
+        }
+
+        function renderPomoStats() {
+          reloadPomoSettings();
+          const day = getBoardDay(toDateKey(new Date()));
+          todayFocusTimeEl.textContent = formatDurationSec(day.focusSeconds);
+          todayFocusSetsEl.textContent = `${day.focusSets}セット`;
+          renderPomoUi();
+        }
+
+        function renderPomoUi() {
+          const m = Math.floor(Math.max(0, remainingSec) / 60);
+          const s = Math.floor(Math.max(0, remainingSec) % 60);
+          timerDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          phaseBadge.textContent = `${phase === 'work' ? '稼働' : '休憩'} ${setIndex}/${TOTAL_SETS}`;
+          statusText.textContent = isRunning
+            ? (phase === 'work' ? `第${setIndex}セット 集中稼働中` : `第${setIndex}セット やすらぎ休憩中`)
+            : (phase === 'work' ? `第${setIndex}セット 稼働待機中` : `第${setIndex}セット 休憩待機中`);
+          startPauseBtn.textContent = isRunning ? '一時停止' : 'スタート';
+
+          cycleDots.forEach((dot, idx) => {
+            if (idx + 1 < setIndex) dot.className = 'h-2.5 w-8 rounded-full bg-emerald-400';
+            else if (idx + 1 === setIndex) dot.className = phase === 'work' ? 'h-2.5 w-8 rounded-full bg-orange-400' : 'h-2.5 w-8 rounded-full bg-sky-300';
+            else dot.className = 'h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20';
+          });
+
+          bgmToggleBtn.textContent = bgmOn ? 'BGM ON' : 'BGM OFF';
+          bgmToggleBtn.className = bgmOn
+            ? 'min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95'
+            : 'min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-950 px-2 text-xs font-bold text-amber-300/50 ring-1 ring-amber-200/15 active:scale-95';
+          volumeSlider.value = String(vol);
+          volumeLabel.textContent = `${vol}%`;
+        }
+
+        function advancePhase(completedWork) {
+          if (chimeAudio) { chimeAudio.volume = 0.7; try { chimeAudio.currentTime = 0; } catch (_e) {} chimeAudio.play().catch(() => {}); }
+          if (phase === 'work') {
+            if (completedWork) {
+              updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, focusSets: cur.focusSets + 1 }));
+              renderPomoStats();
+            }
+            phase = 'break';
+            remainingSec = BREAK_SEC;
+          } else {
+            phase = 'work';
+            setIndex = setIndex >= TOTAL_SETS ? 1 : setIndex + 1;
+            remainingSec = WORK_SEC;
+          }
+          syncPomoAudio();
+          renderPomoUi();
+        }
+
+        function stepPomo() {
+          if (!isRunning) return;
+          const nowMs = Date.now();
+          let deltaSec = Math.floor((nowMs - lastTickMs) / 1000);
+          if (deltaSec <= 0) return;
+          lastTickMs += deltaSec * 1000;
+
+          while (deltaSec > 0) {
+            const useSec = Math.min(deltaSec, remainingSec);
+            if (phase === 'work' && useSec > 0) {
+              updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, focusSeconds: cur.focusSeconds + useSec }));
+            }
+            remainingSec -= useSec;
+            deltaSec -= useSec;
+            if (remainingSec <= 0) advancePhase(phase === 'work');
+          }
+          renderPomoStats();
+        }
+
+        startPauseBtn.addEventListener('click', () => {
+          ensurePomoAssets();
+          if (isRunning) {
+            stepPomo();
+            isRunning = false;
+            if (tickId !== null) { window.clearInterval(tickId); tickId = null; }
+            syncPomoAudio();
+            relWake();
+            renderPomoUi();
+            return;
+          }
+          isRunning = true;
+          lastTickMs = Date.now();
+          syncPomoAudio();
+          reqWake();
+          renderPomoUi();
+          if (tickId !== null) window.clearInterval(tickId);
+          tickId = window.setInterval(stepPomo, 500);
+        });
+
+        skipBtn.addEventListener('click', () => {
+          if (isRunning) stepPomo();
+          advancePhase(false);
+        });
+
+        resetBtn.addEventListener('click', () => {
+          isRunning = false;
+          if (tickId !== null) { window.clearInterval(tickId); tickId = null; }
+          phase = 'work';
+          setIndex = 1;
+          remainingSec = WORK_SEC;
+          syncPomoAudio();
+          relWake();
+          renderPomoUi();
+        });
+
+        selectWorkBgmBtn.addEventListener('click', () => workBgmInput.click());
+        workBgmInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          applyBgm('work', f, f.name);
+          saveMediaFile('pomo_work_bgm', f, f.name);
+          showToast('稼働BGMを保存しました');
+        });
+        clearWorkBgmBtn.addEventListener('click', () => {
+          if (customWorkAudio) { customWorkAudio.pause(); customWorkAudio.src = ''; customWorkAudio = null; }
+          if (customWorkUrl) { URL.revokeObjectURL(customWorkUrl); customWorkUrl = null; }
+          workBgmInput.value = '';
+          workBgmName.textContent = 'プリセット：暖炉とアコースティック';
+          clearWorkBgmBtn.classList.add('hidden');
+          deleteMediaFile('pomo_work_bgm');
+          syncPomoAudio();
+        });
+
+        selectBreakBgmBtn.addEventListener('click', () => breakBgmInput.click());
+        breakBgmInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          applyBgm('break', f, f.name);
+          saveMediaFile('pomo_break_bgm', f, f.name);
+          showToast('休憩BGMを保存しました');
+        });
+        clearBreakBgmBtn.addEventListener('click', () => {
+          if (customBreakAudio) { customBreakAudio.pause(); customBreakAudio.src = ''; customBreakAudio = null; }
+          if (customBreakUrl) { URL.revokeObjectURL(customBreakUrl); customBreakUrl = null; }
+          breakBgmInput.value = '';
+          breakBgmName.textContent = 'プリセット：やすらぎのオルゴール';
+          clearBreakBgmBtn.classList.add('hidden');
+          deleteMediaFile('pomo_break_bgm');
+          syncPomoAudio();
+        });
+
+        bgmToggleBtn.addEventListener('click', () => { bgmOn = !bgmOn; persistPomo(); syncPomoAudio(); renderPomoUi(); });
+        volumeSlider.addEventListener('input', () => { vol = Number(volumeSlider.value); persistPomo(); syncPomoAudio(); renderPomoUi(); });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && isRunning) {
+            reqWake();
+            stepPomo();
+          }
+        });
+
+        loadMediaFile('pomo_work_bgm').then((r) => { if (r && r.blob) applyBgm('work', r.blob, r.name || '稼働BGM'); });
+        loadMediaFile('pomo_break_bgm').then((r) => { if (r && r.blob) applyBgm('break', r.blob, r.name || '休憩BGM'); });
+
+        viewRefreshHooks.pomodoro = renderPomoStats;
+        renderPomoStats();
+      }
+
+      // =========================================================
+      // モジュール6: 腹筋コース（端末動画保存＆連続・月間達成日数）
+      // =========================================================
+      function initAbsModule() {
+        const todayStatusBadge = document.getElementById('abs-todayStatusBadge');
+        const streakCountEl = document.getElementById('abs-streakCount');
+        const monthlyDaysEl = document.getElementById('abs-monthlyDays');
+        const videoPlayer = document.getElementById('abs-videoPlayer');
+        const videoPlaceholder = document.getElementById('abs-videoPlaceholder');
+        const videoFileInput = document.getElementById('abs-videoFileInput');
+        const selectVideoBtn = document.getElementById('abs-selectVideoBtn');
+        const videoNameLabel = document.getElementById('abs-videoNameLabel');
+        const clearVideoBtn = document.getElementById('abs-clearVideoBtn');
+        const volumeToggleBtn = document.getElementById('abs-volumeToggleBtn');
+        const volumeSlider = document.getElementById('abs-volumeSlider');
+        const volumeLabel = document.getElementById('abs-volumeLabel');
+        const startPauseBtn = document.getElementById('abs-startPauseBtn');
+        const toggleDoneBtn = document.getElementById('abs-toggleDoneBtn');
+
+        const saved = readJsonStorage(ABS_SETTINGS_KEY, { volOn: true, vol: 80 });
+        let volOn = saved.volOn !== false;
+        let vol = Math.min(100, Math.max(0, Number(saved.vol) ?? 80));
+        let videoUrl = null;
+        let wakeLock = null;
+
+        function persistAbs() {
+          writeJsonStorage(ABS_SETTINGS_KEY, { volOn, vol });
+        }
+
+        async function reqWake() {
+          try {
+            if ('wakeLock' in navigator && !videoPlayer.paused && !wakeLock) {
+              wakeLock = await navigator.wakeLock.request('screen');
+              wakeLock.addEventListener('release', () => { wakeLock = null; });
+            }
+          } catch (_e) {}
+        }
+        async function relWake() {
+          try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
+        }
+
+        function syncVideoVolume() {
+          videoPlayer.volume = Math.min(1, vol / 100);
+          videoPlayer.muted = !volOn || vol <= 0;
+          volumeToggleBtn.textContent = volOn ? '音量 ON' : '音量 OFF';
+          volumeToggleBtn.setAttribute('aria-pressed', String(volOn));
+          volumeToggleBtn.className = volOn
+            ? 'min-h-[36px] w-[86px] shrink-0 rounded-xl bg-rose-500/35 px-2.5 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/50 transition active:scale-95'
+            : 'min-h-[36px] w-[86px] shrink-0 rounded-xl bg-slate-800 px-2.5 text-xs font-bold text-slate-400 ring-1 ring-slate-700 transition active:scale-95';
+          volumeSlider.value = String(vol);
+          volumeLabel.textContent = `${vol}%`;
+        }
+
+        function renderAbsStats() {
+          const todayKey = toDateKey(new Date());
+          const days = loadBoardDays();
+          const todayDone = Boolean(days[todayKey] && days[todayKey].absDone);
+
+          // 連続達成日数
+          const cur = new Date();
+          if (!(days[toDateKey(cur)] && days[toDateKey(cur)].absDone)) cur.setDate(cur.getDate() - 1);
+          let streak = 0;
+          while (days[toDateKey(cur)] && days[toDateKey(cur)].absDone) {
+            streak += 1;
+            cur.setDate(cur.getDate() - 1);
+          }
+
+          // 今月の達成日数
+          const now = new Date();
+          const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
+          let monthDays = 0;
+          Object.entries(days).forEach(([k, d]) => {
+            if (k.startsWith(prefix) && d && d.absDone) monthDays += 1;
+          });
+
+          streakCountEl.textContent = String(streak);
+          monthlyDaysEl.textContent = String(monthDays);
+          todayStatusBadge.textContent = todayDone ? '今日 達成 ✓' : '今日 未達成';
+          todayStatusBadge.className = todayDone
+            ? 'shrink-0 rounded-full bg-emerald-500/30 px-3 py-1 text-xs font-extrabold text-emerald-200 ring-1 ring-emerald-300/50'
+            : 'shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-rose-200 ring-1 ring-white/20';
+          toggleDoneBtn.textContent = todayDone ? '達成済 ✓' : '達成にする';
+        }
+
+        function applyVideo(blob, name) {
+          if (videoUrl) URL.revokeObjectURL(videoUrl);
+          videoUrl = URL.createObjectURL(blob);
+          videoPlayer.src = videoUrl;
+          videoPlayer.classList.remove('hidden');
+          videoPlaceholder.classList.add('hidden');
+          videoNameLabel.textContent = name;
+          clearVideoBtn.classList.remove('hidden');
+          syncVideoVolume();
+        }
+
+        selectVideoBtn.addEventListener('click', () => videoFileInput.click());
+        videoFileInput.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (!f) return;
+          const isVideo =
+            (f.type && f.type.startsWith('video/')) ||
+            /\.(mp4|mov|webm|m4v|mkv|avi)$/i.test(f.name || '');
+          if (!isVideo) {
+            showToast('動画ファイル（MP4など）を選んでください');
+            videoFileInput.value = '';
+            return;
+          }
+          applyVideo(f, f.name);
+          saveMediaFile('abs_course_video', f, f.name);
+          showToast('腹筋動画を端末に保存しました');
+        });
+        clearVideoBtn.addEventListener('click', () => {
+          videoPlayer.pause();
+          videoPlayer.removeAttribute('src');
+          videoPlayer.load();
+          if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+          videoPlayer.classList.add('hidden');
+          videoPlaceholder.classList.remove('hidden');
+          videoFileInput.value = '';
+          videoNameLabel.textContent = '動画未選択';
+          clearVideoBtn.classList.add('hidden');
+          startPauseBtn.textContent = 'スタート';
+          deleteMediaFile('abs_course_video');
+          relWake();
+          showToast('腹筋動画を解除しました');
+        });
+
+        startPauseBtn.addEventListener('click', () => {
+          if (!videoUrl) {
+            showToast('先に「動画を選ぶ」から腹筋動画を登録してください');
+            return;
+          }
+          if (videoPlayer.paused) {
+            if (videoPlayer.ended) videoPlayer.currentTime = 0;
+            videoPlayer.play().catch(() => {});
+          } else {
+            videoPlayer.pause();
+          }
+        });
+
+        videoPlayer.addEventListener('play', () => {
+          startPauseBtn.textContent = '一時停止';
+          reqWake();
+        });
+        videoPlayer.addEventListener('pause', () => {
+          startPauseBtn.textContent = 'スタート';
+          relWake();
+        });
+        videoPlayer.addEventListener('ended', () => {
+          startPauseBtn.textContent = 'スタート';
+          relWake();
+          updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, absDone: true }));
+          renderAbsStats();
+          showToast('💪 腹筋コース達成を記録しました！');
+        });
+
+        toggleDoneBtn.addEventListener('click', () => {
+          const todayKey = toDateKey(new Date());
+          const next = updateBoardDay(todayKey, (cur) => ({ ...cur, absDone: !cur.absDone }));
+          renderAbsStats();
+          showToast(next.absDone ? '💪 今日の腹筋を達成にしました' : '今日の腹筋を未達成に戻しました');
+        });
+
+        volumeToggleBtn.addEventListener('click', () => { volOn = !volOn; persistAbs(); syncVideoVolume(); });
+        volumeSlider.addEventListener('input', () => { vol = Number(volumeSlider.value); persistAbs(); syncVideoVolume(); });
+
+        loadMediaFile('abs_course_video').then((rec) => {
+          if (rec && rec.blob) applyVideo(rec.blob, rec.name || '登録済み腹筋動画');
+        });
+
+        viewRefreshHooks.abs = renderAbsStats;
+        syncVideoVolume();
+        renderAbsStats();
+      }
+
+      // =========================================================
+      // アプリ初期化
+      // =========================================================
+      window.onload = () => {
+        setupAppIconAndManifest();
+        initBoardModule();
+        initExpenseModule();
+        initMeditationModule();
+        initStretchModule();
+        initPomodoroModule();
+        initAbsModule();
+        switchView('today');
+      };
+    })();
+  </script>
+</body>
+</html>
