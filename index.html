@@ -1041,10 +1041,10 @@
       <div class="mt-3 rounded-2xl border border-dashed border-sky-300 bg-sky-50/70 p-3 text-center">
         <input id="board-runImageInput" type="file" accept="image/*" class="hidden" />
         <button id="board-selectRunImageBtn" type="button" class="min-h-[40px] w-full rounded-xl bg-sky-600 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-sky-500">
-          📷 スクショを選んでAI自動読取
+          📷 スクショを選んで自動読取
         </button>
         <p id="board-runAiStatus" class="mt-1.5 text-[11px] font-semibold text-sky-800">
-          スクショ選択または貼り付け（Ctrl+V）で距離・時間を自動入力します
+          APIキー不要でStrava等のスクショから距離・時間を自動入力します
         </p>
         <img id="board-runImagePreview" alt="ランニング記録プレビュー" class="mx-auto mt-2 hidden max-h-36 rounded-xl object-contain ring-1 ring-sky-200" />
       </div>
@@ -1193,9 +1193,9 @@
 
       const GEMINI_API_KEY = '';
       const GEMINI_MODEL = 'gemini-3-flash-preview';
-
-      // =========================================================
-      // 端末内メディア（BGM・動画）永続保存用 IndexedDB ヘルパー
+      const TESSERACT_CDN_URL = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+      let tesseractLoadPromise = null;
+      let tesseractWorkerPromise = null;
       // =========================================================
       const MEDIA_DB_NAME = 'totonouLogMediaDB';
       const MEDIA_STORE_NAME = 'mediaFiles';
@@ -1559,6 +1559,9 @@
       // Gemini API 呼び出し（指数バックオフリトライ付き）
       // =========================================================
       async function callGeminiApi(parts) {
+        if (!GEMINI_API_KEY) {
+          throw new Error('Gemini API key is not configured');
+        }
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(GEMINI_API_KEY)}`;
         const delays = [800, 1600, 3200];
         let lastErr = null;
@@ -1582,6 +1585,122 @@
           }
         }
         throw lastErr || new Error('Gemini API failed');
+      }
+
+      /**
+       * APIキー不要の端末内OCR（Tesseract.js）を必要なタイミングだけ読み込む
+       */
+      function ensureTesseractWorker() {
+        if (tesseractWorkerPromise) return tesseractWorkerPromise;
+        tesseractWorkerPromise = (async () => {
+          if (!window.Tesseract) {
+            if (!tesseractLoadPromise) {
+              tesseractLoadPromise = new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = TESSERACT_CDN_URL;
+                script.async = true;
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error('OCRライブラリの読込に失敗しました'));
+                document.head.appendChild(script);
+              });
+            }
+            await tesseractLoadPromise;
+          }
+          const worker = await window.Tesseract.createWorker('eng');
+          await worker.setParameters({
+            tessedit_char_whitelist: '0123456789.:,/kKmM ',
+          });
+          return worker;
+        })().catch((err) => {
+          tesseractWorkerPromise = null;
+          throw err;
+        });
+        return tesseractWorkerPromise;
+      }
+
+      /**
+       * スクショの指定縦範囲を切り出し、白背景・黒文字を強調した Canvas を生成する
+       */
+      function buildPreprocessedRunCanvas(img, topRatio, bottomRatio) {
+        const srcW = img.naturalWidth || img.width;
+        const srcH = img.naturalHeight || img.height;
+        const sy = Math.floor(srcH * topRatio);
+        const sh = Math.max(1, Math.floor(srcH * (bottomRatio - topRatio)));
+        const scale = Math.min(2.2, Math.max(1, 1200 / Math.max(1, srcW)));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(srcW * scale);
+        canvas.height = Math.round(sh * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return canvas;
+
+        ctx.drawImage(img, 0, sy, srcW, sh, 0, 0, canvas.width, canvas.height);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const d = imgData.data;
+        for (let i = 0; i < d.length; i += 4) {
+          const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          // 薄いグレーラベルや地図背景を白へ飛ばし、太字の数値だけをクッキリ黒に残す
+          const enhanced = lum < 138 ? Math.max(0, (lum - 40) * 0.7) : Math.min(255, 225 + (lum - 138) * 0.3);
+          d[i] = enhanced;
+          d[i + 1] = enhanced;
+          d[i + 2] = enhanced;
+        }
+        ctx.putImageData(imgData, 0, 0);
+        return canvas;
+      }
+
+      /**
+       * OCRテキストから距離(km)と時間(分)を抽出する（平均ペースの /km や時刻は除外）
+       */
+      function parseRunMetricsFromOcr(rawText) {
+        const normalized = String(rawText || '')
+          .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+          .replace(/：/g, ':')
+          .replace(/．/g, '.')
+          .replace(/，/g, ',')
+          .replace(/㎞/g, 'km');
+
+        // 平均ペース表記（例: 5:37 /km）を先に除去し、距離・時間の誤認を防ぐ
+        const withoutPace = normalized.replace(/\d{1,2}\s*:\s*\d{2}\s*\/\s*km\b/gi, ' ');
+
+        let km = null;
+        const kmRegex = /(\d{1,3}(?:[.,]\d{1,2}|\s+\d{2})?)\s*km\b/gi;
+        let kmMatch = kmRegex.exec(withoutPace);
+        while (kmMatch) {
+          const prefixChar = withoutPace.slice(Math.max(0, kmMatch.index - 2), kmMatch.index);
+          if (!prefixChar.includes('/')) {
+            const rawNum = kmMatch[1].replace(/,/g, '.').replace(/\s+/g, '.');
+            const parsedKm = Number(rawNum);
+            if (Number.isFinite(parsedKm) && parsedKm > 0 && parsedKm <= 200) {
+              km = Math.round(parsedKm * 100) / 100;
+              break;
+            }
+          }
+          kmMatch = kmRegex.exec(withoutPace);
+        }
+
+        let minutes = null;
+        let rawTimeLabel = '';
+
+        // 1時間以上の表記（例: 1:05:22）を最優先で抽出
+        const hmsMatch = withoutPace.match(/\b(\d{1,2})\s*:\s*([0-5]\d)\s*:\s*([0-5]\d)\b/);
+        if (hmsMatch) {
+          const h = Number(hmsMatch[1]);
+          const m = Number(hmsMatch[2]);
+          const s = Number(hmsMatch[3]);
+          minutes = h * 60 + m + Math.round(s / 60);
+          rawTimeLabel = `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        } else {
+          // 分:秒表記（例: 17:05）を抽出
+          const msMatch = withoutPace.match(/\b(\d{1,3})\s*:\s*([0-5]\d)\b/);
+          if (msMatch) {
+            const m = Number(msMatch[1]);
+            const s = Number(msMatch[2]);
+            minutes = m + Math.round(s / 60);
+            rawTimeLabel = `${m}:${String(s).padStart(2, '0')}`;
+          }
+        }
+
+        return { km, minutes, rawTimeLabel };
       }
 
       // =========================================================
@@ -2187,7 +2306,7 @@
 
         async function analyzeRunScreenshot(file) {
           if (!file || !file.type.startsWith('image/')) return;
-          runAiStatus.textContent = 'AIがスクショから距離と時間を読み取り中...';
+          runAiStatus.textContent = 'スクショから距離と時間を読み取り中...（初回は数秒かかります）';
           try {
             const dataUrl = await new Promise((resolve, reject) => {
               const reader = new FileReader();
@@ -2198,24 +2317,76 @@
             runImagePreview.src = dataUrl;
             runImagePreview.classList.remove('hidden');
 
-            const base64 = dataUrl.split(',')[1] || '';
-            const prompt =
-              'このランニング記録のスクリーンショットから走行距離(km)と走行時間(分・小数点以下四捨五入)を読み取り、' +
-              'JSONのみを返してください。形式: {"km": 数値, "minutes": 整数}';
-            const aiText = await callGeminiApi([
-              { text: prompt },
-              { inlineData: { mimeType: file.type || 'image/png', data: base64 } },
-            ]);
-            const match = aiText.match(/\{[\s\S]*\}/);
-            if (!match) throw new Error('JSON not found');
-            const parsed = JSON.parse(match[0]);
-            const km = Number(parsed.km);
-            const mins = Number(parsed.minutes);
-            if (Number.isFinite(km) && km >= 0) runKmInput.value = String(Math.round(km * 100) / 100);
-            if (Number.isFinite(mins) && mins >= 0) runMinInput.value = String(Math.round(mins));
-            runAiStatus.textContent = '読み取り完了！内容を確認して「保存する」を押してください';
+            let km = null;
+            let mins = null;
+            let rawTimeLabel = '';
+
+            if (GEMINI_API_KEY) {
+              try {
+                const base64 = dataUrl.split(',')[1] || '';
+                const prompt =
+                  'このランニング記録のスクリーンショットから走行距離(km)と走行時間(分・小数点以下四捨五入)を読み取り、' +
+                  'JSONのみを返してください。形式: {"km": 数値, "minutes": 整数}';
+                const aiText = await callGeminiApi([
+                  { text: prompt },
+                  { inlineData: { mimeType: file.type || 'image/png', data: base64 } },
+                ]);
+                const match = aiText.match(/\{[\s\S]*\}/);
+                if (match) {
+                  const parsed = JSON.parse(match[0]);
+                  if (Number.isFinite(Number(parsed.km)) && Number(parsed.km) > 0) km = Number(parsed.km);
+                  if (Number.isFinite(Number(parsed.minutes)) && Number(parsed.minutes) >= 0) mins = Number(parsed.minutes);
+                }
+              } catch (_apiErr) {}
+            }
+
+            if (km === null || mins === null) {
+              const img = await new Promise((resolve, reject) => {
+                const el = new Image();
+                el.onload = () => resolve(el);
+                el.onerror = () => reject(new Error('画像の展開に失敗しました'));
+                el.src = dataUrl;
+              });
+              const worker = await ensureTesseractWorker();
+
+              // まずStrava等の数値が並ぶ下部エリア（上部の地図・時計を除外）を優先スキャン
+              const lowerCanvas = buildPreprocessedRunCanvas(img, 0.62, 0.98);
+              const lowerRes = await worker.recognize(lowerCanvas);
+              const lowerParsed = parseRunMetricsFromOcr(lowerRes?.data?.text || '');
+              if (km === null) km = lowerParsed.km;
+              if (mins === null) {
+                mins = lowerParsed.minutes;
+                rawTimeLabel = lowerParsed.rawTimeLabel;
+              }
+
+              // どちらか未取得なら別レイアウト向けに画面全体（最上端の時計のみ除外）を追加スキャン
+              if (km === null || mins === null) {
+                const fullCanvas = buildPreprocessedRunCanvas(img, 0.08, 0.98);
+                const fullRes = await worker.recognize(fullCanvas);
+                const fullParsed = parseRunMetricsFromOcr(fullRes?.data?.text || '');
+                if (km === null) km = fullParsed.km;
+                if (mins === null) {
+                  mins = fullParsed.minutes;
+                  rawTimeLabel = fullParsed.rawTimeLabel;
+                }
+              }
+            }
+
+            if (km !== null) runKmInput.value = String(Math.round(km * 100) / 100);
+            if (mins !== null) runMinInput.value = String(Math.round(mins));
+
+            if (km !== null || mins !== null) {
+              const parts = [];
+              if (km !== null) parts.push(`距離 ${Math.round(km * 100) / 100} km`);
+              if (mins !== null) {
+                parts.push(rawTimeLabel ? `時間 ${Math.round(mins)}分（${rawTimeLabel}）` : `時間 ${Math.round(mins)}分`);
+              }
+              runAiStatus.textContent = `読取完了：${parts.join(' / ')}。確認して「保存する」を押してください`;
+            } else {
+              runAiStatus.textContent = '数値を見つけられませんでした。距離と時間を手入力してください';
+            }
           } catch (_err) {
-            runAiStatus.textContent = '自動読取に失敗しました。距離と時間を手入力してください';
+            runAiStatus.textContent = '自動読取に失敗しました。通信状態を確認するか手入力してください';
           }
         }
 
