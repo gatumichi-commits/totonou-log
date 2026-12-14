@@ -8,13 +8,9 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="ととのうログ" />
   <title>ととのうログ</title>
-  <!-- 静的アイコン（初期表示＆ショートカット用） -->
-  <link
-    id="app-favicon"
-    rel="icon"
-    type="image/svg+xml"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%230f172a'/%3E%3Cstop offset='100%25' stop-color='%23064e3b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='512' height='512' rx='112' fill='url(%23bg)'/%3E%3Ccircle cx='256' cy='256' r='156' fill='none' stroke='%23334155' stroke-width='28'/%3E%3Cpath d='M256 100 A156 156 0 0 1 412 256' fill='none' stroke='%2338bdf8' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M412 256 A156 156 0 0 1 256 412' fill='none' stroke='%2334d399' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M256 412 A156 156 0 0 1 100 256' fill='none' stroke='%23fbbf24' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M100 256 A156 156 0 0 1 256 100' fill='none' stroke='%23a78bfa' stroke-width='28' stroke-linecap='round'/%3E%3Cpath d='M256 168 L280 232 L344 256 L280 280 L256 344 L232 280 L168 256 L232 232 Z' fill='%23fef3c7'/%3E%3C/svg%3E"
-  />
+  <!-- PWA マニフェスト＆アイコン（GitHub Pages の同フォルダを参照） -->
+  <link rel="manifest" href="./manifest.json" />
+  <link id="app-favicon" rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link id="app-apple-icon" rel="apple-touch-icon" sizes="512x512" href="" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1401,14 +1397,30 @@
       }
 
       /**
-       * 512x512 PNG アイコンを生成してファビコン＆iOSアイコンへ適用し、古いSWを解除する
+       * 512x512 PNG アイコンをiOS/ファビコンへ適用し、PWA用 Service Worker を登録・自動更新する
        */
       function setupAppIconAndManifest() {
         try {
-          if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.getRegistrations().then((regs) => {
-              regs.forEach((r) => r.unregister().catch(() => {}));
-            }).catch(() => {});
+          if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
+            let reloading = false;
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+              if (reloading) return;
+              reloading = true;
+              window.location.reload();
+            });
+
+            navigator.serviceWorker
+              .register('./sw.js', { updateViaCache: 'none' })
+              .then((reg) => {
+                // 起動時・アプリ復帰時に最新バージョンを自動確認
+                reg.update().catch(() => {});
+                document.addEventListener('visibilitychange', () => {
+                  if (document.visibilityState === 'visible') {
+                    reg.update().catch(() => {});
+                  }
+                });
+              })
+              .catch(() => {});
           }
         } catch (_err) {}
 
