@@ -3450,6 +3450,7 @@
       // モジュール4: 30秒ストレッチタイマー（滑らか減少・BGM永続保存・ロック耐性）
       // =========================================================
       function initStretchModule() {
+        const PREP_MS = 5000;
         const DURATION_MS = 30000;
         const RING_C = 2 * Math.PI * 106;
 
@@ -3492,6 +3493,7 @@
         }
         reloadStretchVol();
 
+        let phase = 'prep'; // 'prep'（5秒準備） | 'stretch'（30秒）
         let isRunning = false;
         let elapsedMs = 0;
         let startEpochMs = 0;
@@ -3626,35 +3628,54 @@
           bgmVolumeLabel.textContent = `${bgmVol}%`;
         }
 
+        function getPhaseDurationMs() {
+          return phase === 'prep' ? PREP_MS : DURATION_MS;
+        }
+
         function renderMeter() {
-          const remMs = Math.max(0, DURATION_MS - elapsedMs);
+          const phaseMs = getPhaseDurationMs();
+          const remMs = Math.max(0, phaseMs - elapsedMs);
           timerDisplay.textContent = String(Math.ceil(remMs / 1000));
-          const progress = Math.min(1, elapsedMs / DURATION_MS);
+          const progress = Math.min(1, elapsedMs / phaseMs);
           progressArc.style.strokeDashoffset = String(RING_C * progress);
+          progressArc.setAttribute('stroke', phase === 'prep' ? '#fbbf24' : '#a78bfa');
         }
 
         function stepStretch() {
           if (!isRunning) return;
           const nowMs = Date.now();
           let diff = Math.max(0, nowMs - startEpochMs);
+          let completedSets = 0;
 
-          if (diff >= DURATION_MS) {
-            const completedSets = Math.floor(diff / DURATION_MS);
+          while (diff >= getPhaseDurationMs()) {
+            const phaseMs = getPhaseDurationMs();
+            diff -= phaseMs;
+            startEpochMs += phaseMs;
+            if (phase === 'prep') {
+              phase = 'stretch';
+              statusText.textContent = 'ストレッチ中';
+              playSfx(doneAudio);
+            } else {
+              completedSets += 1;
+              phase = 'prep';
+              statusText.textContent = '次の体勢へ準備（5秒）';
+              playSfx(doneAudio);
+            }
+            lastCountdownSec = 4;
+          }
+
+          if (completedSets > 0) {
             const todayKey = toDateKey(new Date());
             updateBoardDay(todayKey, (cur) => ({
               ...cur,
               stretchSets: cur.stretchSets + completedSets,
               stretchSeconds: cur.stretchSeconds + completedSets * 30,
             }));
-            playSfx(doneAudio);
             renderStretchStats();
-            startEpochMs += completedSets * DURATION_MS;
-            diff = Math.max(0, nowMs - startEpochMs);
-            lastCountdownSec = 4;
           }
 
           elapsedMs = diff;
-          const remSec = Math.ceil(Math.max(0, DURATION_MS - elapsedMs) / 1000);
+          const remSec = Math.ceil(Math.max(0, getPhaseDurationMs() - elapsedMs) / 1000);
           if (remSec <= 3 && remSec >= 1 && remSec < lastCountdownSec) {
             lastCountdownSec = remSec;
             playSfx(beepAudio);
@@ -3687,7 +3708,7 @@
           }
           isRunning = true;
           startEpochMs = Date.now() - elapsedMs;
-          statusText.textContent = 'ストレッチ中';
+          statusText.textContent = phase === 'prep' ? '次の体勢へ準備（5秒）' : 'ストレッチ中';
           renderControls();
           syncBgmPlayback();
           reqWake();
@@ -3700,19 +3721,20 @@
         resetBtn.addEventListener('click', () => {
           isRunning = false;
           stopLoops();
+          phase = 'prep';
           elapsedMs = 0;
           lastCountdownSec = 4;
           syncBgmPlayback();
           relWake();
-          statusText.textContent = '準備完了';
+          statusText.textContent = '準備完了（5秒→30秒）';
           renderMeter();
           renderControls();
         });
 
-        // 終了（途中秒数も累計へ反映して停止）
+        // 終了（ストレッチ中の途中秒数も累計へ反映して停止）
         finishBtn.addEventListener('click', () => {
           if (isRunning) stepStretch();
-          const extraSec = Math.floor(elapsedMs / 1000);
+          const extraSec = phase === 'stretch' ? Math.floor(elapsedMs / 1000) : 0;
           if (extraSec > 0) {
             updateBoardDay(toDateKey(new Date()), (cur) => ({
               ...cur,
@@ -3721,6 +3743,7 @@
           }
           isRunning = false;
           stopLoops();
+          phase = 'prep';
           elapsedMs = 0;
           lastCountdownSec = 4;
           syncBgmPlayback();
