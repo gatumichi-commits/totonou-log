@@ -240,6 +240,23 @@
     </section>
 
     <!-- 今日の気分＆ひとことジャーナル -->
+    <!-- 今日買うもの（上位3件） -->
+    <section id="board-todayShoppingCard" class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-xs font-extrabold text-emerald-800">🛒 今日買うもの</h2>
+          <span id="board-shoppingMoreBadge" class="hidden rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-extrabold text-emerald-700 tabular-nums"></span>
+        </div>
+        <button
+          id="board-openShoppingViewBtn"
+          type="button"
+          class="text-[11px] font-extrabold text-emerald-700 hover:underline"
+        >
+          全部見る →
+        </button>
+      </div>
+      <ul id="board-topShoppingList" class="mt-2.5 flex flex-col gap-2"></ul>
+    </section>
     <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
       <div class="flex items-center justify-between">
         <h2 class="text-xs font-extrabold text-slate-700">今日の気分＆ひとこと</h2>
@@ -1001,7 +1018,61 @@
       </footer>
     </div>
   </div>
+<!-- =========================================================
+       ビュー8: 買い物＆やりたいことリスト（3カード縦並び）
+       ========================================================= -->
+  <div id="view-shopping" class="mx-auto hidden min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+    <div class="flex items-center justify-between gap-2">
+      <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-white px-3 text-xs font-extrabold text-slate-700 shadow-sm ring-1 ring-slate-200 transition active:scale-95">
+        ← 今日
+      </button>
+      <span class="text-[11px] font-bold text-slate-500">自動保存</span>
+    </div>
 
+    <header class="rounded-3xl bg-slate-900 p-4 text-white shadow-md">
+      <h1 class="text-lg font-extrabold tracking-tight">📝 買い物＆やりたいこと</h1>
+      <p class="mt-0.5 text-xs text-slate-300">チェックで完了・消去／「欲しいもの」は「→ 今日」で移動</p>
+    </header>
+
+    <!-- 1. 今日買うもの -->
+    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-emerald-200/90">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-emerald-800">🛒 今日買うもの</h2>
+        <span id="shop-count-today" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-extrabold text-emerald-700 tabular-nums">0件</span>
+      </div>
+      <div class="mt-2.5 flex gap-2">
+        <input id="shop-input-today" type="text" placeholder="今日買うものを入力..." class="min-h-[42px] flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white" />
+        <button id="shop-add-today" type="button" class="min-h-[42px] shrink-0 rounded-2xl bg-emerald-600 px-4 text-xs font-extrabold text-white active:scale-95">追加</button>
+      </div>
+      <ul id="shop-list-today" class="mt-3 flex flex-col gap-2"></ul>
+    </section>
+
+    <!-- 2. 欲しいものリスト -->
+    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-amber-200/90">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-amber-800">✨ 欲しいものリスト</h2>
+        <span id="shop-count-want" class="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-extrabold text-amber-800 tabular-nums">0件</span>
+      </div>
+      <div class="mt-2.5 flex gap-2">
+        <input id="shop-input-want" type="text" placeholder="欲しいものを入力..." class="min-h-[42px] flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-800 outline-none focus:border-amber-500 focus:bg-white" />
+        <button id="shop-add-want" type="button" class="min-h-[42px] shrink-0 rounded-2xl bg-amber-500 px-4 text-xs font-extrabold text-slate-950 active:scale-95">追加</button>
+      </div>
+      <ul id="shop-list-want" class="mt-3 flex flex-col gap-2"></ul>
+    </section>
+
+    <!-- 3. やりたいことリスト -->
+    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-violet-200/90">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-extrabold text-violet-800">🌱 やりたいことリスト</h2>
+        <span id="shop-count-todo" class="rounded-full bg-violet-50 px-2.5 py-0.5 text-xs font-extrabold text-violet-700 tabular-nums">0件</span>
+      </div>
+      <div class="mt-2.5 flex gap-2">
+        <input id="shop-input-todo" type="text" placeholder="やりたいことを入力..." class="min-h-[42px] flex-1 rounded-2xl border border-slate-200 bg-slate-50 px-3 text-sm font-bold text-slate-800 outline-none focus:border-violet-500 focus:bg-white" />
+        <button id="shop-add-todo" type="button" class="min-h-[42px] shrink-0 rounded-2xl bg-violet-600 px-4 text-xs font-extrabold text-white active:scale-95">追加</button>
+      </div>
+      <ul id="shop-list-todo" class="mt-3 flex flex-col gap-2"></ul>
+    </section>
+  </div>
   <!-- =========================================================
        下部固定ナビゲーションドック（全ビュー共通・7タブ）
        ========================================================= -->
@@ -1143,6 +1214,31 @@
       const POMODORO_SETTINGS_KEY = 'pomodoroCabinSettingsV1';
       const ABS_SETTINGS_KEY = 'absCourseSettingsV1';
       const AI_ADVICE_KEY = 'dailyClosingBoardAiAdviceV1';
+      const SHOPPING_LISTS_KEY = 'totonouShoppingListsV1';
+      let shoppingLastDeleted = null;
+
+      function loadShoppingLists() {
+        try {
+          const raw = window.localStorage.getItem(SHOPPING_LISTS_KEY);
+          if (!raw) return { today: [], want: [], todo: [] };
+          const parsed = JSON.parse(raw);
+          return {
+            today: Array.isArray(parsed.today) ? parsed.today.map(String) : [],
+            want: Array.isArray(parsed.want) ? parsed.want.map(String) : [],
+            todo: Array.isArray(parsed.todo) ? parsed.todo.map(String) : [],
+          };
+        } catch (_err) {
+          return { today: [], want: [], todo: [] };
+        }
+      }
+
+      function saveShoppingLists(lists) {
+        writeJsonStorage(SHOPPING_LISTS_KEY, {
+          today: Array.isArray(lists.today) ? lists.today : [],
+          want: Array.isArray(lists.want) ? lists.want : [],
+          todo: Array.isArray(lists.todo) ? lists.todo : [],
+        });
+      }
 
       const BACKUP_STORAGE_KEYS = [
         BOARD_KEY,
@@ -1375,7 +1471,7 @@
       }
 
       /**
-       * モノラル Float32Array 波形を 16bit PCM WAV Blob に変換
+- モノラル Float32Array 波形を 16bit PCM WAV Blob に変換
        */
       function encodeWavBlob(samples, sampleRate) {
         const buffer = new ArrayBuffer(44 + samples.length * 2);
@@ -1408,7 +1504,7 @@
       }
 
       /**
-       * 512x512 PNG アイコンをiOS/ファビコンへ適用し、PWA用 Service Worker を登録・自動更新する
+- 512x512 PNG アイコンをiOS/ファビコンへ適用し、PWA用 Service Worker を登録・自動更新する
        */
       function setupAppIconAndManifest() {
         try {
@@ -1599,7 +1695,7 @@
       }
 
       /**
-       * APIキー不要の端末内OCR（Tesseract.js）を必要なタイミングだけ読み込む
+- APIキー不要の端末内OCR（Tesseract.js）を必要なタイミングだけ読み込む
        */
       function ensureTesseractWorker() {
         if (tesseractWorkerPromise) return tesseractWorkerPromise;
@@ -1630,7 +1726,7 @@
       }
 
       /**
-       * スクショの指定縦範囲を切り出し、白背景・黒文字を強調した Canvas を生成する
+- スクショの指定縦範囲を切り出し、白背景・黒文字を強調した Canvas を生成する
        */
       function buildPreprocessedRunCanvas(img, topRatio, bottomRatio) {
         const srcW = img.naturalWidth || img.width;
@@ -1660,7 +1756,7 @@
       }
 
       /**
-       * OCRテキストから距離(km)と時間(分)を抽出する（平均ペースの /km や時刻は除外）
+- OCRテキストから距離(km)と時間(分)を抽出する（平均ペースの /km や時刻は除外）
        */
       function parseRunMetricsFromOcr(rawText) {
         const normalized = String(rawText || '')
@@ -1725,6 +1821,7 @@
         stretch: document.getElementById('view-stretch'),
         abs: document.getElementById('view-abs'),
         pomodoro: document.getElementById('view-pomodoro'),
+        shopping: document.getElementById('view-shopping'),
       };
       const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
       const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
@@ -2526,7 +2623,7 @@
         }
 
         /**
-         * 旧形式・新形式それぞれの値を最新ストレージ形式へ正規化して保存する
+- 旧形式・新形式それぞれの値を最新ストレージ形式へ正規化して保存する
          */
         function normalizeAndSaveKey(targetKey, rawVal) {
           const parsed = parseMaybeJson(rawVal);
@@ -4551,6 +4648,193 @@
       }
 
       // =========================================================
+      // モジュール7: 買い物＆やりたいことリスト（上位3件・元に戻す・→今日）
+      // =========================================================
+      function initShoppingModule() {
+        const topUl = document.getElementById('board-topShoppingList');
+        const moreBadge = document.getElementById('board-shoppingMoreBadge');
+        const openShoppingViewBtn = document.getElementById('board-openShoppingViewBtn');
+
+        function showUndoToast(category, text, index) {
+          shoppingLastDeleted = { category, text, index };
+          let toast = document.getElementById('shop-undoToast');
+          if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'shop-undoToast';
+            toast.className = 'fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-2xl bg-slate-900 px-4 py-2.5 text-xs font-extrabold text-white shadow-lg';
+            document.body.appendChild(toast);
+          }
+          toast.innerHTML = `<span>「${text}」を削除しました</span><button id="shop-undoBtn" type="button" class="rounded-lg bg-emerald-500 px-2.5 py-1 text-slate-950">元に戻す</button>`;
+          toast.classList.remove('hidden');
+
+          window.clearTimeout(showUndoToast._timer);
+          showUndoToast._timer = window.setTimeout(() => {
+            toast.classList.add('hidden');
+            shoppingLastDeleted = null;
+          }, 3000);
+
+          const undoBtn = document.getElementById('shop-undoBtn');
+          if (undoBtn) {
+            undoBtn.onclick = () => {
+              if (!shoppingLastDeleted) return;
+              const lists = loadShoppingLists();
+              const target = lists[shoppingLastDeleted.category] || [];
+              const insertAt = Math.min(Math.max(0, shoppingLastDeleted.index), target.length);
+              target.splice(insertAt, 0, shoppingLastDeleted.text);
+              saveShoppingLists(lists);
+              shoppingLastDeleted = null;
+              toast.classList.add('hidden');
+              renderAllShoppingLists();
+            };
+          }
+        }
+
+        function renderCategory(category) {
+          const lists = loadShoppingLists();
+          const items = lists[category] || [];
+          const ul = document.getElementById(`shop-list-${category}`);
+          const countEl = document.getElementById(`shop-count-${category}`);
+          if (countEl) countEl.textContent = `${items.length}件`;
+          if (!ul) return;
+
+          ul.innerHTML = '';
+          items.forEach((text, idx) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/80';
+
+            const left = document.createElement('label');
+            left.className = 'flex min-w-0 flex-1 cursor-pointer items-center gap-2.5';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'h-4 w-4 shrink-0 accent-emerald-600';
+            cb.addEventListener('change', () => {
+              const latest = loadShoppingLists();
+              const removed = latest[category].splice(idx, 1)[0];
+              saveShoppingLists(latest);
+              renderAllShoppingLists();
+              if (removed !== undefined) showUndoToast(category, removed, idx);
+            });
+
+            const span = document.createElement('span');
+            span.className = 'truncate text-sm font-bold text-slate-800';
+            span.textContent = text;
+
+            left.appendChild(cb);
+            left.appendChild(span);
+            li.appendChild(left);
+
+            if (category === 'want') {
+              const moveBtn = document.createElement('button');
+              moveBtn.type = 'button';
+              moveBtn.className = 'shrink-0 rounded-xl bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 active:scale-95';
+              moveBtn.textContent = '→ 今日';
+              moveBtn.addEventListener('click', () => {
+                const latest = loadShoppingLists();
+                const moved = latest.want.splice(idx, 1)[0];
+                if (moved !== undefined) {
+                  latest.today.push(moved);
+                  saveShoppingLists(latest);
+                  renderAllShoppingLists();
+                }
+              });
+              li.appendChild(moveBtn);
+            }
+
+            ul.appendChild(li);
+          });
+        }
+
+        function renderTopThree() {
+          if (!topUl) return;
+          const lists = loadShoppingLists();
+          const todayItems = lists.today || [];
+
+          if (moreBadge) {
+            if (todayItems.length > 3) {
+              moreBadge.textContent = `残り ${todayItems.length - 3}件`;
+              moreBadge.classList.remove('hidden');
+            } else {
+              moreBadge.classList.add('hidden');
+            }
+          }
+
+          topUl.innerHTML = '';
+          const top3 = todayItems.slice(0, 3);
+          if (top3.length === 0) {
+            const empty = document.createElement('li');
+            empty.className = 'text-xs font-semibold text-slate-400';
+            empty.textContent = '今日買うものはありません';
+            topUl.appendChild(empty);
+            return;
+          }
+
+          top3.forEach((text, idx) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-center gap-2.5 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/80';
+
+            const cb = document.createElement('input');
+            cb.type = 'checkbox';
+            cb.className = 'h-4 w-4 shrink-0 accent-emerald-600';
+            cb.addEventListener('change', () => {
+              const latest = loadShoppingLists();
+              const removed = latest.today.splice(idx, 1)[0];
+              saveShoppingLists(latest);
+              renderAllShoppingLists();
+              if (removed !== undefined) showUndoToast('today', removed, idx);
+            });
+
+            const span = document.createElement('span');
+            span.className = 'truncate text-xs font-extrabold text-slate-800';
+            span.textContent = text;
+
+            li.appendChild(cb);
+            li.appendChild(span);
+            topUl.appendChild(li);
+          });
+        }
+
+        function renderAllShoppingLists() {
+          renderCategory('today');
+          renderCategory('want');
+          renderCategory('todo');
+          renderTopThree();
+        }
+
+        ['today', 'want', 'todo'].forEach((category) => {
+          const input = document.getElementById(`shop-input-${category}`);
+          const addBtn = document.getElementById(`shop-add-${category}`);
+          const submit = () => {
+            if (!input) return;
+            const val = input.value.trim();
+            if (!val) return;
+            const lists = loadShoppingLists();
+            lists[category].push(val);
+            saveShoppingLists(lists);
+            input.value = '';
+            renderAllShoppingLists();
+          };
+          if (addBtn) addBtn.addEventListener('click', submit);
+          if (input) {
+            input.addEventListener('keydown', (e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                submit();
+              }
+            });
+          }
+        });
+
+        if (openShoppingViewBtn) {
+          openShoppingViewBtn.addEventListener('click', () => {
+            switchView('shopping');
+          });
+        }
+
+        viewRefreshHooks.shopping = renderAllShoppingLists;
+        renderAllShoppingLists();
+      }
+      // =========================================================
       // アプリ初期化
       // =========================================================
       window.onload = () => {
@@ -4561,6 +4845,7 @@
         initStretchModule();
         initPomodoroModule();
         initAbsModule();
+        initShoppingModule();
         switchView('today');
       };
     })();
