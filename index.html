@@ -85,36 +85,12 @@
     </div>
 
     <!-- ヘッダー＆日付切替 -->
-    <header class="rounded-3xl bg-slate-900 p-4 text-white shadow-md">
-      <div class="flex items-center justify-between gap-2">
-        <div class="min-w-0">
-          <div id="board-completionSub" class="text-[11px] font-bold text-emerald-300">ととのうログ ・ 今日の記録 0/6</div>
-          <h1 id="board-activeDateLabel" class="mt-0.5 truncate text-lg font-extrabold tracking-tight">----年--月--日（-）</h1>
-        </div>
-        <button
-          id="board-jumpTodayBtn"
-          type="button"
-          class="min-h-[36px] shrink-0 rounded-xl bg-white/15 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25"
-        >
-          今日
-        </button>
-      </div>
-
-      <div class="mt-3 grid grid-cols-2 gap-2">
-        <button
-          id="board-prevDayBtn"
-          type="button"
-          class="min-h-[38px] rounded-2xl bg-white/10 px-3 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20"
-        >
-          ← 前の日
-        </button>
-        <button
-          id="board-nextDayBtn"
-          type="button"
-          class="min-h-[38px] rounded-2xl bg-white/10 px-3 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20"
-        >
-          次の日 →
-        </button>
+    <header class="flex items-center justify-between gap-1.5 rounded-2xl bg-slate-900 px-3 py-2 text-white shadow-sm">
+      <h1 id="board-activeDateLabel" class="min-w-0 flex-1 truncate text-sm font-extrabold tracking-tight">----年--月--日（-）</h1>
+      <div class="flex shrink-0 items-center gap-1">
+        <button id="board-prevDayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/10 px-2.5 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20">◀</button>
+        <button id="board-jumpTodayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/15 px-2.5 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25">今日</button>
+        <button id="board-nextDayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/10 px-2.5 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20">▶</button>
       </div>
     </header>
 
@@ -1076,8 +1052,8 @@
   <!-- =========================================================
        下部固定ナビゲーションドック（全ビュー共通・7タブ）
        ========================================================= -->
-  <nav id="board-bottomNav" class="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
-    <div class="mx-auto grid max-w-md grid-cols-7 gap-0.5">
+ <nav id="board-bottomNav" class="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
+    <div class="mx-auto grid max-w-md grid-cols-8 gap-0.5">
       <button type="button" data-nav-view="today" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95">
         <span class="text-base leading-none">📋</span>
         <span class="mt-1 text-[9px] font-extrabold">今日</span>
@@ -1105,6 +1081,10 @@
       <button type="button" data-nav-view="pomodoro" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">🔥</span>
         <span class="mt-1 text-[9px] font-bold">集中</span>
+      </button>
+      <button type="button" data-nav-view="shopping" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">🛒</span>
+        <span class="mt-1 text-[9px] font-bold">買物</span>
       </button>
     </div>
   </nav>
@@ -1846,7 +1826,7 @@
           if (!el) return;
           if (key === viewName) {
             el.classList.remove('hidden');
-            if (key === 'today' || key === 'summary' || key === 'expense') {
+            if (key === 'today' || key === 'summary' || key === 'expense' || key === 'shopping') {
               el.classList.add('flex');
             }
           } else {
@@ -2211,7 +2191,7 @@
           if (day.stretchSets > 0 || day.stretchSeconds > 0) doneCount += 1;
           if (day.absDone) doneCount += 1;
           if (day.focusSeconds > 0) doneCount += 1;
-          completionSub.textContent = `ととのうログ ・ 今日の記録 ${doneCount}/6`;
+     
 
           renderMoodSelection(day.mood);
           if (document.activeElement !== journalInput) {
@@ -4813,10 +4793,12 @@
             saveShoppingLists(lists);
             input.value = '';
             renderAllShoppingLists();
+            input.focus();
           };
           if (addBtn) addBtn.addEventListener('click', submit);
           if (input) {
             input.addEventListener('keydown', (e) => {
+              if (e.isComposing || e.keyCode === 229) return;
               if (e.key === 'Enter') {
                 e.preventDefault();
                 submit();
