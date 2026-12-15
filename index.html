@@ -66,6 +66,11 @@
       transform-origin: center bottom;
       animation: flameFlicker 2.6s ease-in-out infinite reverse;
     }
+
+    /* Android Chrome等の標準プル・トゥ・リフレッシュ（全リロード）を無効化 */
+    html, body {
+      overscroll-behavior-y: none;
+    }
   </style>
 </head>
 <body class="min-h-[100dvh] bg-slate-100 text-slate-900 antialiased selection:bg-emerald-200/70">
@@ -73,7 +78,12 @@
   <!-- =========================================================
        ビュー1: 今日ボード（ホーム）
        ========================================================= -->
-  <div id="view-today" class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+ <div id="view-today" class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+    <!-- 今日ページ専用プル更新インジケーター -->
+    <div id="board-pullIndicator" class="flex h-0 items-center justify-center overflow-hidden text-xs font-extrabold text-emerald-700 transition-all duration-150">
+      ↓ 引っ張って今日の表示を更新
+    </div>
+
     <!-- ヘッダー＆日付切替 -->
     <header class="rounded-3xl bg-slate-900 p-4 text-white shadow-md">
       <div class="flex items-center justify-between gap-2">
@@ -717,6 +727,7 @@
             <span id="str-monthlyDays" class="text-xl font-extrabold text-emerald-300 tabular-nums">0</span>
             <span class="text-[10px] font-semibold text-indigo-200">日</span>
           </div>
+          <div id="str-monthlyTime" class="text-[10px] font-semibold text-indigo-200/80 tabular-nums">0秒</div>
         </div>
       </section>
 
@@ -2075,13 +2086,12 @@
           medStreakBadge.textContent = medStreak > 0 ? `🔥${medStreak}日連続` : '0日連続';
           medValue.textContent = `${dayMedMin}分`;
           medSub.textContent = `今日 ${dayMed.length}回`;
-          medMonthMini.textContent = `今月 ${stats.medDays}日達成 / ${stats.medCount}回`;
+          medMonthMini.textContent = `今月 ${stats.medDays}日達成 / ${formatDurationMin(stats.medMin)} (${stats.medCount}回)`;
 
           // ストレッチ
           stretchValue.textContent = `${day.stretchSets}セット`;
           stretchSub.textContent = formatDurationSec(day.stretchSeconds);
-          stretchMonthMini.textContent = `今月 ${stats.stretchDays}日達成 / ${stats.stretchSets}セット`;
-
+          stretchMonthMini.textContent = `今月 ${stats.stretchDays}日達成 / ${formatDurationSec(stats.stretchSeconds)} (${stats.stretchSets}セット)`;
           // 腹筋コース
           const absStreak = calcAbsStreak();
           absStreakBadge.textContent = absStreak > 0 ? `🔥${absStreak}日連続` : '0日連続';
@@ -2665,6 +2675,49 @@
           restoreFromRawText(importTextInput.value);
         });
 
+       // 「今日」ページ専用の下引っ張り更新（裏で動いているタイマーや動画は止めない）
+        const todayViewEl = document.getElementById('view-today');
+        const pullIndicator = document.getElementById('board-pullIndicator');
+        let pullStartY = 0;
+        let pullDist = 0;
+        let isPulling = false;
+
+        if (todayViewEl && pullIndicator) {
+          todayViewEl.addEventListener('touchstart', (e) => {
+            if (currentView !== 'today' || window.scrollY > 0 || e.touches.length !== 1) return;
+            pullStartY = e.touches[0].clientY;
+            pullDist = 0;
+            isPulling = true;
+          }, { passive: true });
+
+          todayViewEl.addEventListener('touchmove', (e) => {
+            if (!isPulling) return;
+            const dy = e.touches[0].clientY - pullStartY;
+            if (dy <= 0 || window.scrollY > 0) {
+              pullDist = 0;
+              pullIndicator.style.height = '0px';
+              return;
+            }
+            pullDist = Math.min(84, dy * 0.55);
+            pullIndicator.style.height = `${Math.round(pullDist)}px`;
+            pullIndicator.textContent = pullDist >= 55 ? '↻ 離して今日の表示を更新' : '↓ 引っ張って今日の表示を更新';
+          }, { passive: true });
+
+          const finishPull = () => {
+            if (!isPulling) return;
+            isPulling = false;
+            if (pullDist >= 55) {
+              renderTodayBoard();
+              showToast('今日の表示を更新しました');
+            }
+            pullDist = 0;
+            pullIndicator.style.height = '0px';
+          };
+
+          todayViewEl.addEventListener('touchend', finishPull, { passive: true });
+          todayViewEl.addEventListener('touchcancel', finishPull, { passive: true });
+        }
+
         viewRefreshHooks.today = renderTodayBoard;
         viewRefreshHooks.summary = renderSummaryView;
         renderTodayBoard();
@@ -3212,7 +3265,7 @@
           try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
         }
 
-        function renderMedStats() {
+      function renderMedStats() {
           reloadMedVolumes();
           const recs = loadMeditationRecords();
           const now = new Date();
@@ -3221,6 +3274,7 @@
           const allDates = new Set();
           const monthDates = new Set();
           let monthCount = 0;
+          let monthMin = 0;
           let todayMin = 0;
 
           recs.forEach((r) => {
@@ -3228,6 +3282,7 @@
             allDates.add(r.dateKey);
             if (r.dateKey.startsWith(prefix)) {
               monthCount += 1;
+              monthMin += Number(r.minutes) || 0;
               monthDates.add(r.dateKey);
             }
             if (r.dateKey === todayKey) todayMin += Number(r.minutes) || 0;
@@ -3243,7 +3298,7 @@
 
           streakEl.textContent = String(streak);
           monthlyDaysEl.textContent = String(monthDates.size);
-          monthlyCountEl.textContent = `${monthCount}回`;
+          monthlyCountEl.textContent = `${formatDurationMin(monthMin)} / ${monthCount}回`;
           todayMinEl.textContent = String(todayMin);
           updateUi();
         }
@@ -3263,7 +3318,6 @@
           bgmVolumeSlider.value = String(bgmVol);
           bgmVolumeLabel.textContent = `${bgmVol}%`;
         }
-
         function completeMed() {
           if (!isRunning) return;
           isRunning = false;
@@ -3401,7 +3455,8 @@
 
         const setCountEl = document.getElementById('str-setCount');
         const totalElapsedEl = document.getElementById('str-totalElapsed');
-        const monthlyDaysEl = document.getElementById('str-monthlyDays');
+       const monthlyDaysEl = document.getElementById('str-monthlyDays');
+        const monthlyTimeEl = document.getElementById('str-monthlyTime');
         const progressArc = document.getElementById('str-progressArc');
         const timerDisplay = document.getElementById('str-timerDisplay');
         const statusText = document.getElementById('str-statusText');
@@ -3540,15 +3595,18 @@
           setCountEl.textContent = String(day.stretchSets);
           totalElapsedEl.textContent = formatDurationSec(day.stretchSeconds);
 
-          const now = new Date();
+         const now = new Date();
           const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
           let daysDone = 0;
+          let monthSec = 0;
           Object.entries(loadBoardDays()).forEach(([k, d]) => {
             if (k.startsWith(prefix) && d && (Number(d.stretchSets) > 0 || Number(d.stretchSeconds) > 0)) {
               daysDone += 1;
+              monthSec += Number(d.stretchSeconds) || 0;
             }
           });
           monthlyDaysEl.textContent = String(daysDone);
+          if (monthlyTimeEl) monthlyTimeEl.textContent = formatDurationSec(monthSec);
           renderControls();
         }
 
