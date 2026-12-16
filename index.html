@@ -483,6 +483,26 @@
 
     <!-- 入力タブ -->
     <div id="exp-inputPanel" class="flex flex-col gap-3.5">
+      <!-- 支払い方法別 今月使用合計（コンパクト4列） -->
+      <section class="grid grid-cols-4 gap-1.5" aria-label="支払い方法別 今月使用合計">
+        <div class="rounded-2xl bg-emerald-600 px-2 py-2 text-white shadow-sm">
+          <div class="text-[10px] font-bold opacity-90">現金</div>
+          <div id="exp-miniSum-現金" class="mt-0.5 truncate text-xs font-extrabold tabular-nums">¥0</div>
+        </div>
+        <div class="rounded-2xl bg-red-600 px-2 py-2 text-white shadow-sm">
+          <div class="text-[10px] font-bold opacity-90">メルペイ</div>
+          <div id="exp-miniSum-メルペイ" class="mt-0.5 truncate text-xs font-extrabold tabular-nums">¥0</div>
+        </div>
+        <div class="rounded-2xl bg-yellow-700 px-2 py-2 text-white shadow-sm">
+          <div class="text-[10px] font-bold opacity-90">三井</div>
+          <div id="exp-miniSum-三井" class="mt-0.5 truncate text-xs font-extrabold tabular-nums">¥0</div>
+        </div>
+        <div class="rounded-2xl bg-blue-900 px-2 py-2 text-white shadow-sm">
+          <div class="text-[10px] font-bold opacity-90">ライフ</div>
+          <div id="exp-miniSum-ライフ" class="mt-0.5 truncate text-xs font-extrabold tabular-nums">¥0</div>
+        </div>
+      </section>
+
       <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
         <div class="grid grid-cols-2 gap-2.5">
           <div>
@@ -850,6 +870,22 @@
           <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
           <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
           <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
+        </div>
+      </section>
+
+      <!-- タスク経過ストップウォッチ -->
+      <section class="flex items-center justify-between gap-2 rounded-3xl bg-amber-950/65 px-3.5 py-2.5 ring-1 ring-amber-200/15">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold text-amber-200/75">⏱ タスク経過</div>
+          <div id="pomo-swDisplay" class="text-2xl font-extrabold tracking-wider text-amber-100 tabular-nums">00:00</div>
+        </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button id="pomo-swStartPauseBtn" type="button" class="min-h-[38px] rounded-2xl bg-amber-400/25 px-3.5 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 transition active:scale-95">
+            開始
+          </button>
+          <button id="pomo-swResetBtn" type="button" class="min-h-[38px] rounded-2xl bg-amber-950/90 px-3 text-xs font-bold text-amber-200/80 ring-1 ring-amber-200/20 transition active:scale-95 hover:bg-amber-900">
+            ﾘｾｯﾄ
+          </button>
         </div>
       </section>
 
@@ -2882,9 +2918,19 @@
             budgetInput.value = budget > 0 ? String(budget) : '';
           }
 
-          const spent = loadExpenses()
-            .filter((e) => e && typeof e.date === 'string' && e.date.startsWith(prefix))
-            .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+       const monthEntries = loadExpenses()
+            .filter((e) => e && typeof e.date === 'string' && e.date.startsWith(prefix));
+          const spent = monthEntries.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+          const miniTotals = { 現金: 0, メルペイ: 0, 三井: 0, ライフ: 0 };
+          monthEntries.forEach((e) => {
+            const method = PAYMENT_METHODS.includes(e.method) ? e.method : '現金';
+            miniTotals[method] += Number(e.amount) || 0;
+          });
+          PAYMENT_METHODS.forEach((method) => {
+            const el = document.getElementById(`exp-miniSum-${method}`);
+            if (el) el.textContent = formatYen(miniTotals[method]);
+          });
 
           monthSpentSub.textContent = `今月支出 ${formatYen(spent)}`;
 
@@ -4488,6 +4534,86 @@
           }
           await activateSelectedBreakBgm(selectedBreakPresetUrl);
         })();
+
+        // タスク経過ストップウォッチ（メインタイマーと独立して計測）
+        const SW_STORAGE_KEY = 'pomo_task_stopwatch_v1';
+        const swDisplay = document.getElementById('pomo-swDisplay');
+        const swStartPauseBtn = document.getElementById('pomo-swStartPauseBtn');
+        const swResetBtn = document.getElementById('pomo-swResetBtn');
+
+        const savedSw = readJsonStorage(SW_STORAGE_KEY, { running: false, accMs: 0, startEpoch: 0 });
+        let swRunning = Boolean(savedSw.running);
+        let swAccMs = Math.max(0, Number(savedSw.accMs) || 0);
+        let swStartEpoch = Math.max(0, Number(savedSw.startEpoch) || 0);
+        let swTickId = null;
+
+        function persistStopwatch() {
+          writeJsonStorage(SW_STORAGE_KEY, { running: swRunning, accMs: swAccMs, startEpoch: swStartEpoch });
+        }
+
+        function getStopwatchMs() {
+          return swRunning ? swAccMs + Math.max(0, Date.now() - swStartEpoch) : swAccMs;
+        }
+
+        function renderStopwatch() {
+          if (!swDisplay || !swStartPauseBtn) return;
+          const totalSec = Math.floor(getStopwatchMs() / 1000);
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+          swDisplay.textContent = h > 0
+            ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          swStartPauseBtn.textContent = swRunning ? '停止' : '開始';
+          swStartPauseBtn.className = swRunning
+            ? 'min-h-[38px] rounded-2xl bg-orange-500 px-3.5 text-xs font-extrabold text-stone-950 shadow-sm transition active:scale-95'
+            : 'min-h-[38px] rounded-2xl bg-amber-400/25 px-3.5 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 transition active:scale-95';
+        }
+
+        function ensureStopwatchTicker() {
+          if (swTickId !== null) window.clearInterval(swTickId);
+          if (swRunning) {
+            swTickId = window.setInterval(renderStopwatch, 250);
+          } else {
+            swTickId = null;
+          }
+        }
+
+        if (swStartPauseBtn) {
+          swStartPauseBtn.addEventListener('click', () => {
+            if (swRunning) {
+              swAccMs = getStopwatchMs();
+              swRunning = false;
+              swStartEpoch = 0;
+            } else {
+              swStartEpoch = Date.now();
+              swRunning = true;
+            }
+            persistStopwatch();
+            ensureStopwatchTicker();
+            renderStopwatch();
+          });
+        }
+
+        if (swResetBtn) {
+          swResetBtn.addEventListener('click', () => {
+            swRunning = false;
+            swAccMs = 0;
+            swStartEpoch = 0;
+            persistStopwatch();
+            ensureStopwatchTicker();
+            renderStopwatch();
+          });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && swRunning) {
+            renderStopwatch();
+          }
+        });
+
+        ensureStopwatchTicker();
+        renderStopwatch();
 
         viewRefreshHooks.pomodoro = renderPomoStats;
         renderPomoStats();
