@@ -280,7 +280,7 @@
     </section>
 
     <!-- ジャーナルAIコーチ -->
-    <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-4 shadow-sm ring-1 ring-emerald-200/80">
+    <section class="hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-4 shadow-sm ring-1 ring-emerald-200/80">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-extrabold text-emerald-900">✨ ジャーナルAIコーチ</span>
         <div class="flex gap-1.5">
@@ -855,22 +855,30 @@
 
       <!-- 稼働BGM・休憩BGM選択＆音量 -->
       <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
-        <div class="flex items-center justify-between gap-2">
-          <input id="pomo-workBgmInput" type="file" accept="audio/*" class="hidden" />
+       <div class="flex items-center justify-between gap-1.5">
+          <input id="pomo-workBgmInput" type="file" accept="audio/*" multiple class="hidden" />
           <button id="pomo-selectWorkBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-orange-500/30 px-2.5 text-[11px] font-extrabold text-orange-100 ring-1 ring-orange-300/35 active:scale-95">
-            稼働BGM
+            ＋稼働曲
           </button>
-          <span id="pomo-workBgmName" class="min-w-0 flex-1 truncate text-[11px] font-medium text-amber-100/80">プリセット：暖炉とアコースティック</span>
-          <button id="pomo-clearWorkBgmBtn" type="button" class="hidden min-h-[30px] shrink-0 rounded-lg px-2 text-[11px] font-bold text-amber-200 hover:bg-white/10">解除</button>
+          <select id="pomo-workPresetSelect" aria-label="稼働BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-amber-300">
+            <option value="default">内蔵①：暖炉とアコースティック</option>
+            <option value="preset_rain">内蔵②：静かな雨音＆アンビエント</option>
+            <option value="preset_lofi">内蔵③：落ち着いた集中コード</option>
+          </select>
+          <span id="pomo-workBgmName" class="hidden"></span>
+          <button id="pomo-clearWorkBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
         </div>
 
-        <div class="flex items-center justify-between gap-2">
-          <input id="pomo-breakBgmInput" type="file" accept="audio/*" class="hidden" />
+        <div class="flex items-center justify-between gap-1.5">
+          <input id="pomo-breakBgmInput" type="file" accept="audio/*" multiple class="hidden" />
           <button id="pomo-selectBreakBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-emerald-500/25 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/35 active:scale-95">
-            休憩BGM
+            ＋休憩曲
           </button>
-          <span id="pomo-breakBgmName" class="min-w-0 flex-1 truncate text-[11px] font-medium text-amber-100/80">プリセット：やすらぎのオルゴール</span>
-          <button id="pomo-clearBreakBgmBtn" type="button" class="hidden min-h-[30px] shrink-0 rounded-lg px-2 text-[11px] font-bold text-amber-200 hover:bg-white/10">解除</button>
+          <select id="pomo-breakPresetSelect" aria-label="休憩BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-emerald-300">
+            <option value="default">内蔵：やすらぎのオルゴール</option>
+          </select>
+          <span id="pomo-breakBgmName" class="hidden"></span>
+          <button id="pomo-clearBreakBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
         </div>
 
         <div class="flex items-center justify-between gap-2.5 border-t border-amber-200/15 pt-2">
@@ -3921,14 +3929,101 @@
         let tickId = null;
         let wakeLock = null;
 
+      const WORK_PLAYLIST_META_KEY = 'pomo_work_playlist_meta_v1';
+        const BREAK_PLAYLIST_META_KEY = 'pomo_break_playlist_meta_v1';
         let presetWorkAudio = null;
+        let selectedWorkPresetUrl = window.localStorage.getItem('pomo_work_preset_url') || 'default';
+        let workPlaylistMeta = readJsonStorage(WORK_PLAYLIST_META_KEY, []);
+        if (!Array.isArray(workPlaylistMeta)) workPlaylistMeta = [];
+        const workPresetSelect = document.getElementById('pomo-workPresetSelect');
+
         let presetBreakAudio = null;
+        let selectedBreakPresetUrl = window.localStorage.getItem('pomo_break_preset_url') || 'default';
+        let breakPlaylistMeta = readJsonStorage(BREAK_PLAYLIST_META_KEY, []);
+        if (!Array.isArray(breakPlaylistMeta)) breakPlaylistMeta = [];
+        const breakPresetSelect = document.getElementById('pomo-breakPresetSelect');
+
         let customWorkAudio = null;
         let customWorkUrl = null;
         let customBreakAudio = null;
         let customBreakUrl = null;
         let chimeAudio = null;
 
+        function renderBreakPlaylistOptions() {
+          if (!breakPresetSelect) return;
+          breakPresetSelect.innerHTML = '';
+          const builtins = [
+            { value: 'default', label: '内蔵：やすらぎのオルゴール' },
+          ];
+          builtins.forEach((b) => {
+            const opt = document.createElement('option');
+            opt.value = b.value;
+            opt.textContent = b.label;
+            breakPresetSelect.appendChild(opt);
+          });
+          breakPlaylistMeta.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = `custom:${item.id}`;
+            opt.textContent = `🎵 ${item.name}`;
+            breakPresetSelect.appendChild(opt);
+          });
+          const validValues = new Set([
+            ...builtins.map((b) => b.value),
+            ...breakPlaylistMeta.map((m) => `custom:${m.id}`),
+          ]);
+          if (!validValues.has(selectedBreakPresetUrl)) {
+            selectedBreakPresetUrl = 'default';
+            window.localStorage.setItem('pomo_break_preset_url', 'default');
+          }
+          breakPresetSelect.value = selectedBreakPresetUrl;
+          if (clearBreakBgmBtn) {
+            if (selectedBreakPresetUrl.startsWith('custom:')) {
+              clearBreakBgmBtn.classList.remove('hidden');
+            } else {
+              clearBreakBgmBtn.classList.add('hidden');
+            }
+          }
+        }
+        renderBreakPlaylistOptions();
+
+        function renderWorkPlaylistOptions() {
+          if (!workPresetSelect) return;
+          workPresetSelect.innerHTML = '';
+          const builtins = [
+            { value: 'default', label: '内蔵①：暖炉とアコースティック' },
+            { value: 'preset_rain', label: '内蔵②：静かな雨音＆アンビエント' },
+            { value: 'preset_lofi', label: '内蔵③：落ち着いた集中コード' },
+          ];
+          builtins.forEach((b) => {
+            const opt = document.createElement('option');
+            opt.value = b.value;
+            opt.textContent = b.label;
+            workPresetSelect.appendChild(opt);
+          });
+          workPlaylistMeta.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = `custom:${item.id}`;
+            opt.textContent = `🎵 ${item.name}`;
+            workPresetSelect.appendChild(opt);
+          });
+          const validValues = new Set([
+            ...builtins.map((b) => b.value),
+            ...workPlaylistMeta.map((m) => `custom:${m.id}`),
+          ]);
+          if (!validValues.has(selectedWorkPresetUrl)) {
+            selectedWorkPresetUrl = 'default';
+            window.localStorage.setItem('pomo_work_preset_url', 'default');
+          }
+          workPresetSelect.value = selectedWorkPresetUrl;
+          if (clearWorkBgmBtn) {
+            if (selectedWorkPresetUrl.startsWith('custom:')) {
+              clearWorkBgmBtn.classList.remove('hidden');
+            } else {
+              clearWorkBgmBtn.classList.add('hidden');
+            }
+          }
+        }
+        renderWorkPlaylistOptions();
         function persistPomo() {
           writeJsonStorage(POMODORO_SETTINGS_KEY, { bgmOn, vol });
         }
@@ -3975,6 +4070,126 @@
           }
         }
 
+       function updateWorkBgmUi(isCustom) {
+          if (isCustom) {
+            if (workPresetSelect) workPresetSelect.classList.add('hidden');
+            workBgmName.classList.remove('hidden');
+            clearWorkBgmBtn.classList.remove('hidden');
+          } else {
+            if (workPresetSelect) workPresetSelect.classList.remove('hidden');
+            workBgmName.classList.add('hidden');
+            clearWorkBgmBtn.classList.add('hidden');
+          }
+        }
+
+        function buildBuiltinWorkAudio(presetKey) {
+          const sr = 22050;
+          if (presetKey === 'preset_rain') {
+            const dur = 10;
+            const samples = new Float32Array(sr * dur);
+            let lp = 0;
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const drop = Math.random() < 0.0025 ? (Math.random() * 2 - 1) * 0.35 : 0;
+              const rain = (Math.random() * 2 - 1) * 0.14;
+              lp += 0.12 * (rain - lp);
+              const pad = Math.sin(2 * Math.PI * 220 * t) * 0.025 + Math.sin(2 * Math.PI * 329.63 * t) * 0.02;
+              samples[i] = lp + drop + pad * (0.6 + 0.4 * Math.sin((2 * Math.PI * t) / dur));
+            }
+            const audio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            audio.loop = true;
+            return audio;
+          }
+
+          if (presetKey === 'preset_lofi') {
+            const dur = 8;
+            const samples = new Float32Array(sr * dur);
+            const freqs = [174.61, 220.0, 261.63, 329.63];
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const pulse = 0.72 + 0.28 * Math.sin(2 * Math.PI * 0.5 * t);
+              let s = 0;
+              freqs.forEach((f, idx) => {
+                s += Math.sin(2 * Math.PI * f * t + idx * 0.7) * 0.032;
+              });
+              samples[i] = s * pulse;
+            }
+            const audio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            audio.loop = true;
+            return audio;
+          }
+
+          const dur = 10;
+          const samples = new Float32Array(sr * dur);
+          let lp = 0;
+          const chord = [196.0, 246.94, 293.66, 392.0];
+          for (let i = 0; i < samples.length; i += 1) {
+            const t = i / sr;
+            const noise = Math.random() * 2 - 1;
+            lp += 0.06 * (noise - lp);
+            const crackle = Math.random() < 0.0007 ? (Math.random() * 2 - 1) * 0.28 : 0;
+            let pad = 0;
+            chord.forEach((f, idx) => { pad += Math.sin(2 * Math.PI * f * t + idx) * 0.025; });
+            samples[i] = lp * 0.35 + crackle + pad * (0.65 + 0.35 * Math.sin((2 * Math.PI * t) / dur));
+          }
+          const audio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          audio.loop = true;
+          return audio;
+        }
+
+       async function activateSelectedWorkBgm(selectionKey) {
+          selectedWorkPresetUrl = selectionKey || 'default';
+          window.localStorage.setItem('pomo_work_preset_url', selectedWorkPresetUrl);
+          renderWorkPlaylistOptions();
+
+          if (customWorkAudio) {
+            customWorkAudio.pause();
+            customWorkAudio.src = '';
+            customWorkAudio = null;
+          }
+          if (customWorkUrl) {
+            URL.revokeObjectURL(customWorkUrl);
+            customWorkUrl = null;
+          }
+
+          if (selectedWorkPresetUrl.startsWith('custom:')) {
+            const trackId = selectedWorkPresetUrl.slice('custom:'.length);
+            const rec = await loadMediaFile(`pomo_work_track_${trackId}`);
+            if (rec && rec.blob) {
+              if (presetWorkAudio) {
+                presetWorkAudio.pause();
+              }
+              customWorkUrl = URL.createObjectURL(rec.blob);
+              customWorkAudio = new Audio(customWorkUrl);
+              customWorkAudio.loop = true;
+              syncPomoAudio();
+              return;
+            }
+            selectedWorkPresetUrl = 'default';
+            window.localStorage.setItem('pomo_work_preset_url', 'default');
+            renderWorkPlaylistOptions();
+          }
+
+          if (presetWorkAudio) {
+            presetWorkAudio.pause();
+            presetWorkAudio.src = '';
+            presetWorkAudio = null;
+          }
+          presetWorkAudio = buildBuiltinWorkAudio(selectedWorkPresetUrl);
+          syncPomoAudio();
+        }
+
+        function setWorkPresetAudio(url) {
+          if (!url || !url.startsWith('custom:')) {
+            if (presetWorkAudio) {
+              presetWorkAudio.pause();
+              presetWorkAudio.src = '';
+              presetWorkAudio = null;
+            }
+            presetWorkAudio = buildBuiltinWorkAudio(url || 'default');
+          }
+        }
+
         function syncPomoAudio() {
           const all = [presetWorkAudio, presetBreakAudio, customWorkAudio, customBreakAudio].filter(Boolean);
           const target = phase === 'work' ? (customWorkAudio || presetWorkAudio) : (customBreakAudio || presetBreakAudio);
@@ -3993,8 +4208,6 @@
             customWorkUrl = URL.createObjectURL(blob);
             customWorkAudio = new Audio(customWorkUrl);
             customWorkAudio.loop = true;
-            workBgmName.textContent = name;
-            clearWorkBgmBtn.classList.remove('hidden');
           } else {
             if (customBreakAudio) { customBreakAudio.pause(); customBreakAudio.src = ''; }
             if (customBreakUrl) URL.revokeObjectURL(customBreakUrl);
@@ -4005,6 +4218,12 @@
             clearBreakBgmBtn.classList.remove('hidden');
           }
           syncPomoAudio();
+        }
+
+        if (workPresetSelect) {
+          workPresetSelect.addEventListener('change', () => {
+            activateSelectedWorkBgm(workPresetSelect.value);
+          });
         }
 
         async function reqWake() {
@@ -4088,7 +4307,8 @@
           renderPomoStats();
         }
 
-        startPauseBtn.addEventListener('click', () => {
+       startPauseBtn.addEventListener('click', () => {
+          setWorkPresetAudio(selectedWorkPresetUrl);
           ensurePomoAssets();
           if (isRunning) {
             stepPomo();
@@ -4124,42 +4344,112 @@
           renderPomoUi();
         });
 
-        selectWorkBgmBtn.addEventListener('click', () => workBgmInput.click());
-        workBgmInput.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          applyBgm('work', f, f.name);
-          saveMediaFile('pomo_work_bgm', f, f.name);
-          showToast('稼働BGMを保存しました');
-        });
-        clearWorkBgmBtn.addEventListener('click', () => {
-          if (customWorkAudio) { customWorkAudio.pause(); customWorkAudio.src = ''; customWorkAudio = null; }
-          if (customWorkUrl) { URL.revokeObjectURL(customWorkUrl); customWorkUrl = null; }
+        selectWorkBgmBtn.addEventListener('click', () => {
           workBgmInput.value = '';
-          workBgmName.textContent = 'プリセット：暖炉とアコースティック';
-          clearWorkBgmBtn.classList.add('hidden');
-          deleteMediaFile('pomo_work_bgm');
-          syncPomoAudio();
+          workBgmInput.click();
+        });
+        workBgmInput.addEventListener('change', async (e) => {
+          const files = Array.from((e.target && e.target.files) || []);
+          if (files.length === 0) return;
+          let lastAddedKey = null;
+          for (let i = 0; i < files.length; i += 1) {
+            const f = files[i];
+            const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const cleanName = f.name.replace(/\.[^/.]+$/, '');
+            await saveMediaFile(`pomo_work_track_${id}`, f, cleanName);
+            workPlaylistMeta.push({ id, name: cleanName });
+            lastAddedKey = `custom:${id}`;
+          }
+          writeJsonStorage(WORK_PLAYLIST_META_KEY, workPlaylistMeta);
+          if (lastAddedKey) {
+            await activateSelectedWorkBgm(lastAddedKey);
+          }
+          showToast(`${files.length}曲をリストに追加しました`);
+        });
+        clearWorkBgmBtn.addEventListener('click', async () => {
+          if (!selectedWorkPresetUrl.startsWith('custom:')) return;
+          const trackId = selectedWorkPresetUrl.slice('custom:'.length);
+          workPlaylistMeta = workPlaylistMeta.filter((m) => m.id !== trackId);
+          writeJsonStorage(WORK_PLAYLIST_META_KEY, workPlaylistMeta);
+          await deleteMediaFile(`pomo_work_track_${trackId}`);
+          await activateSelectedWorkBgm('default');
+          showToast('リストから削除しました');
         });
 
-        selectBreakBgmBtn.addEventListener('click', () => breakBgmInput.click());
-        breakBgmInput.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          applyBgm('break', f, f.name);
-          saveMediaFile('pomo_break_bgm', f, f.name);
-          showToast('休憩BGMを保存しました');
-        });
-        clearBreakBgmBtn.addEventListener('click', () => {
-          if (customBreakAudio) { customBreakAudio.pause(); customBreakAudio.src = ''; customBreakAudio = null; }
-          if (customBreakUrl) { URL.revokeObjectURL(customBreakUrl); customBreakUrl = null; }
+       async function activateSelectedBreakBgm(selectionKey) {
+          selectedBreakPresetUrl = selectionKey || 'default';
+          window.localStorage.setItem('pomo_break_preset_url', selectedBreakPresetUrl);
+          renderBreakPlaylistOptions();
+
+          if (customBreakAudio) {
+            customBreakAudio.pause();
+            customBreakAudio.src = '';
+            customBreakAudio = null;
+          }
+          if (customBreakUrl) {
+            URL.revokeObjectURL(customBreakUrl);
+            customBreakUrl = null;
+          }
+
+          if (selectedBreakPresetUrl.startsWith('custom:')) {
+            const trackId = selectedBreakPresetUrl.slice('custom:'.length);
+            const rec = await loadMediaFile(`pomo_break_track_${trackId}`);
+            if (rec && rec.blob) {
+              if (presetBreakAudio) {
+                presetBreakAudio.pause();
+              }
+              customBreakUrl = URL.createObjectURL(rec.blob);
+              customBreakAudio = new Audio(customBreakUrl);
+              customBreakAudio.loop = true;
+              syncPomoAudio();
+              return;
+            }
+            selectedBreakPresetUrl = 'default';
+            window.localStorage.setItem('pomo_break_preset_url', 'default');
+            renderBreakPlaylistOptions();
+          }
+
+          ensurePomoAssets();
+          syncPomoAudio();
+        }
+
+        if (breakPresetSelect) {
+          breakPresetSelect.addEventListener('change', () => {
+            activateSelectedBreakBgm(breakPresetSelect.value);
+          });
+        }
+
+        selectBreakBgmBtn.addEventListener('click', () => {
           breakBgmInput.value = '';
-          breakBgmName.textContent = 'プリセット：やすらぎのオルゴール';
-          clearBreakBgmBtn.classList.add('hidden');
-          deleteMediaFile('pomo_break_bgm');
-          syncPomoAudio();
+          breakBgmInput.click();
         });
-
+        breakBgmInput.addEventListener('change', async (e) => {
+          const files = Array.from((e.target && e.target.files) || []);
+          if (files.length === 0) return;
+          let lastAddedKey = null;
+          for (let i = 0; i < files.length; i += 1) {
+            const f = files[i];
+            const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const cleanName = f.name.replace(/\.[^/.]+$/, '');
+            await saveMediaFile(`pomo_break_track_${id}`, f, cleanName);
+            breakPlaylistMeta.push({ id, name: cleanName });
+            lastAddedKey = `custom:${id}`;
+          }
+          writeJsonStorage(BREAK_PLAYLIST_META_KEY, breakPlaylistMeta);
+          if (lastAddedKey) {
+            await activateSelectedBreakBgm(lastAddedKey);
+          }
+          showToast(`休憩曲を${files.length}曲追加しました`);
+        });
+        clearBreakBgmBtn.addEventListener('click', async () => {
+          if (!selectedBreakPresetUrl.startsWith('custom:')) return;
+          const trackId = selectedBreakPresetUrl.slice('custom:'.length);
+          breakPlaylistMeta = breakPlaylistMeta.filter((m) => m.id !== trackId);
+          writeJsonStorage(BREAK_PLAYLIST_META_KEY, breakPlaylistMeta);
+          await deleteMediaFile(`pomo_break_track_${trackId}`);
+          await activateSelectedBreakBgm('default');
+          showToast('休憩曲リストから削除しました');
+        });
         bgmToggleBtn.addEventListener('click', () => { bgmOn = !bgmOn; persistPomo(); syncPomoAudio(); renderPomoUi(); });
         volumeSlider.addEventListener('input', () => { vol = Number(volumeSlider.value); persistPomo(); syncPomoAudio(); renderPomoUi(); });
 
@@ -4170,8 +4460,34 @@
           }
         });
 
-        loadMediaFile('pomo_work_bgm').then((r) => { if (r && r.blob) applyBgm('work', r.blob, r.name || '稼働BGM'); });
-        loadMediaFile('pomo_break_bgm').then((r) => { if (r && r.blob) applyBgm('break', r.blob, r.name || '休憩BGM'); });
+       (async () => {
+          if (workPlaylistMeta.length === 0) {
+            const legacy = await loadMediaFile('pomo_work_bgm');
+            if (legacy && legacy.blob) {
+              const id = `${Date.now()}_legacy`;
+              const cleanName = (legacy.name || '稼働BGM').replace(/\.[^/.]+$/, '');
+              await saveMediaFile(`pomo_work_track_${id}`, legacy.blob, cleanName);
+              workPlaylistMeta.push({ id, name: cleanName });
+              writeJsonStorage(WORK_PLAYLIST_META_KEY, workPlaylistMeta);
+              selectedWorkPresetUrl = `custom:${id}`;
+            }
+          }
+          await activateSelectedWorkBgm(selectedWorkPresetUrl);
+        })();
+       (async () => {
+          if (breakPlaylistMeta.length === 0) {
+            const legacy = await loadMediaFile('pomo_break_bgm');
+            if (legacy && legacy.blob) {
+              const id = `${Date.now()}_legacy`;
+              const cleanName = (legacy.name || '休憩BGM').replace(/\.[^/.]+$/, '');
+              await saveMediaFile(`pomo_break_track_${id}`, legacy.blob, cleanName);
+              breakPlaylistMeta.push({ id, name: cleanName });
+              writeJsonStorage(BREAK_PLAYLIST_META_KEY, breakPlaylistMeta);
+              selectedBreakPresetUrl = `custom:${id}`;
+            }
+          }
+          await activateSelectedBreakBgm(selectedBreakPresetUrl);
+        })();
 
         viewRefreshHooks.pomodoro = renderPomoStats;
         renderPomoStats();
