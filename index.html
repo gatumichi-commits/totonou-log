@@ -2873,40 +2873,70 @@
           return { icon: '⛅', label: '変わりやすい' };
         }
 
+        function formatTempDiff(diff) {
+          if (!Number.isFinite(diff)) return '';
+          if (diff > 0) return `+${diff}`;
+          if (diff < 0) return `${diff}`;
+          return '±0';
+        }
+
         function renderKochiWeatherDays(daily) {
           if (!kochiWeatherGrid) return;
           const times = Array.isArray(daily?.time) ? daily.time : [];
           const codes = Array.isArray(daily?.weather_code) ? daily.weather_code : [];
           const maxTemps = Array.isArray(daily?.temperature_2m_max) ? daily.temperature_2m_max : [];
           const minTemps = Array.isArray(daily?.temperature_2m_min) ? daily.temperature_2m_min : [];
-          const count = Math.min(7, times.length);
 
-          if (count === 0) {
+          const todayKey = toDateKey(new Date());
+          let startIdx = times.indexOf(todayKey);
+          if (startIdx < 0) {
+            startIdx = times.length > 7 ? 1 : 0;
+          }
+
+          const endIdx = Math.min(times.length, startIdx + 7);
+          const count = endIdx - startIdx;
+
+          if (count <= 0) {
             kochiWeatherGrid.innerHTML = '<div class="col-span-7 py-1 text-[11px] font-semibold text-slate-400">天気データがありません</div>';
             return;
           }
 
           kochiWeatherGrid.innerHTML = '';
-          for (let i = 0; i < count; i += 1) {
+          for (let offset = 0; offset < count; offset += 1) {
+            const i = startIdx + offset;
             const dt = parseDateKey(times[i]);
             const wd = WEEKDAYS[dt.getDay()] || '';
-            const dayLabel = i === 0 ? '今日' : `${dt.getMonth() + 1}/${dt.getDate()}`;
+            const dayLabel = offset === 0 ? '今日' : `${dt.getMonth() + 1}/${dt.getDate()}`;
             const meta = weatherCodeToMeta(codes[i]);
-            const hi = Number.isFinite(Number(maxTemps[i])) ? `${Math.round(Number(maxTemps[i]))}°` : '--';
-            const lo = Number.isFinite(Number(minTemps[i])) ? `${Math.round(Number(minTemps[i]))}°` : '--';
+
+            const hiNum = Number.isFinite(Number(maxTemps[i])) ? Math.round(Number(maxTemps[i])) : null;
+            const loNum = Number.isFinite(Number(minTemps[i])) ? Math.round(Number(minTemps[i])) : null;
+            const hi = hiNum !== null ? `${hiNum}°` : '--';
+            const lo = loNum !== null ? `${loNum}°` : '--';
+
+            const prevHiNum = i > 0 && Number.isFinite(Number(maxTemps[i - 1])) ? Math.round(Number(maxTemps[i - 1])) : null;
+            const prevLoNum = i > 0 && Number.isFinite(Number(minTemps[i - 1])) ? Math.round(Number(minTemps[i - 1])) : null;
+            const hiDiff = hiNum !== null && prevHiNum !== null ? hiNum - prevHiNum : NaN;
+            const loDiff = loNum !== null && prevLoNum !== null ? loNum - prevLoNum : NaN;
+
+            const hiDiffText = formatTempDiff(hiDiff);
+            const loDiffText = formatTempDiff(loDiff);
+
+            const hiDiffClass = hiDiff > 0 ? 'text-rose-200' : hiDiff < 0 ? 'text-sky-200' : 'text-slate-400';
+            const loDiffClass = loDiff > 0 ? 'text-amber-200' : loDiff < 0 ? 'text-cyan-200' : 'text-slate-400';
 
             const cell = document.createElement('div');
-            cell.className = i === 0
-              ? 'flex flex-col items-center justify-between rounded-xl bg-white/15 px-1 py-1 ring-1 ring-sky-300/40'
-              : 'flex flex-col items-center justify-between rounded-xl bg-white/5 px-1 py-1';
-            cell.title = `${times[i]} 高知: ${meta.label} 最高${hi} / 最低${lo}`;
+            cell.className = offset === 0
+              ? 'flex flex-col items-center justify-between rounded-xl bg-white/15 px-0.5 py-1 ring-1 ring-sky-300/40'
+              : 'flex flex-col items-center justify-between rounded-xl bg-white/5 px-0.5 py-1';
+            cell.title = `${times[i]} 高知: ${meta.label} 最高${hi}(${hiDiffText}) / 最低${lo}(${loDiffText})`;
 
             cell.innerHTML =
-              `<span class="text-[9px] font-extrabold leading-tight ${i === 0 ? 'text-sky-200' : 'text-slate-200'}">${dayLabel}</span>` +
+              `<span class="text-[9px] font-extrabold leading-tight ${offset === 0 ? 'text-sky-200' : 'text-slate-200'}">${dayLabel}</span>` +
               `<span class="text-[9px] font-bold leading-none text-slate-400">${wd}</span>` +
               `<span class="my-0.5 text-sm leading-none">${meta.icon}</span>` +
-              `<span class="text-[9px] font-extrabold leading-tight text-rose-300 tabular-nums">${hi}</span>` +
-              `<span class="text-[9px] font-bold leading-tight text-sky-300 tabular-nums">${lo}</span>`;
+              `<span class="text-[9px] font-extrabold leading-tight text-rose-300 tabular-nums">${hi}<span class="ml-0.5 text-[7px] font-bold ${hiDiffClass}">${hiDiffText}</span></span>` +
+              `<span class="text-[9px] font-bold leading-tight text-sky-300 tabular-nums">${lo}<span class="ml-0.5 text-[7px] font-bold ${loDiffClass}">${loDiffText}</span></span>`;
 
             kochiWeatherGrid.appendChild(cell);
           }
@@ -2921,7 +2951,7 @@
           try {
             const url =
               'https://api.open-meteo.com/v1/forecast?latitude=33.5597&longitude=133.5311' +
-              '&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=7&timezone=Asia%2FTokyo';
+              '&daily=weather_code,temperature_2m_max,temperature_2m_min&past_days=1&forecast_days=7&timezone=Asia%2FTokyo';
             const res = await fetch(url);
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
