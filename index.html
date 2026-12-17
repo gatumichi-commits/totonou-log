@@ -67,9 +67,18 @@
       animation: flameFlicker 2.6s ease-in-out infinite reverse;
     }
 
-    /* Android Chrome等の標準プル・トゥ・リフレッシュ（全リロード）を無効化 */
+   /* Android Chrome等の標準プル・トゥ・リフレッシュ（全リロード）を無効化 */
     html, body {
       overscroll-behavior-y: none;
+    }
+
+    /* 仮眠ドラムロールのスクロールバーを隠す */
+    .nap-wheel {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .nap-wheel::-webkit-scrollbar {
+      display: none;
     }
   </style>
 </head>
@@ -246,6 +255,28 @@
         </button>
       </div>
       <ul id="board-topShoppingList" class="mt-2.5 flex flex-col gap-2"></ul>
+    </section>
+
+    <!-- 休憩タイマー（90分）ミニカード -->
+    <section id="board-break90Card" class="rounded-3xl bg-slate-900 p-4 text-white shadow-sm ring-1 ring-amber-300/30">
+      <div class="flex items-center justify-between gap-2">
+        <h2 class="text-xs font-extrabold text-amber-300">⏳ 休憩タイマー（90分）</h2>
+        <span id="board-break90Badge" class="shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-300 ring-1 ring-emerald-400/30">待機中</span>
+      </div>
+      <div class="mt-2 flex items-baseline justify-between gap-2">
+        <div id="board-break90Display" class="text-2xl font-extrabold tracking-tight text-white tabular-nums">残り 90:00</div>
+      </div>
+      <div id="board-break90Range" class="mt-0.5 text-[11px] font-semibold text-slate-400 tabular-nums">タップして90分休憩・仮眠タイマーを開く</div>
+      <div class="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+        <div id="board-break90Progress" class="h-full w-full rounded-full bg-emerald-400 transition-all duration-300"></div>
+      </div>
+      <button
+        type="button"
+        data-open-view="break90"
+        class="mt-3 flex min-h-[38px] w-full items-center justify-center rounded-xl bg-amber-400/15 px-3 text-xs font-extrabold text-amber-200 ring-1 ring-amber-300/35 transition active:scale-95 hover:bg-amber-400/25"
+      >
+        休憩・睡眠ページを開く →
+      </button>
     </section>
     <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
       <div class="flex items-center justify-between">
@@ -1107,51 +1138,124 @@
    <ul id="shop-list-todo" class="mt-3 flex flex-col gap-2"></ul>
   </section>
 
-  <!-- 4. 休憩90分タイマー（60分アラーム＋30分準備カウントダウン） -->
-  <section id="break90-card" class="rounded-3xl bg-slate-900 p-4 text-white shadow-md ring-1 ring-amber-300/30 transition-colors duration-300">
-    <div class="flex items-center justify-between gap-2">
-      <div>
-        <h2 class="text-sm font-extrabold text-amber-300">⏳ 休憩タイマー（90分）</h2>
-        <p id="break90-phaseLabel" class="mt-0.5 text-[11px] font-bold text-slate-300">60分経過でアラーム → 残り30分は準備時間</p>
+ </div>
+
+  <!-- =========================================================
+       ビュー9: 休憩＆睡眠タイマー専用ページ
+       ========================================================= -->
+  <div id="view-break90" class="hidden min-h-[100dvh] w-full bg-gradient-to-b from-slate-950 via-slate-900 to-indigo-950 text-white">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-slate-800 px-3 text-xs font-extrabold text-slate-100 ring-1 ring-slate-700 transition active:scale-95">
+          ← 今日
+        </button>
+        <span class="text-[11px] font-bold text-slate-400">バックグラウンド表示対応</span>
       </div>
-      <span id="break90-modeBadge" class="shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300 ring-1 ring-emerald-400/30">
-        休憩フェーズ
-      </span>
-    </div>
 
-    <div class="mt-3 flex flex-col items-center rounded-2xl bg-slate-950/70 px-3 py-3.5 ring-1 ring-white/10">
-      <div id="break90-display" class="text-4xl font-extrabold tracking-wider text-white tabular-nums">90:00</div>
-      <div id="break90-subInfo" class="mt-1 text-[11px] font-semibold text-slate-400 tabular-nums">60分通知：--:-- ／ 90分終了：--:--</div>
-      <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-        <div id="break90-progressBar" class="h-full w-full rounded-full bg-emerald-400 transition-all duration-300"></div>
-      </div>
-    </div>
+      <header>
+        <h1 class="text-lg font-extrabold tracking-tight text-white">⏳ 休憩・睡眠タイマー</h1>
+        <p class="text-xs text-slate-400">90分休憩のオーバー防止と、休憩中の仮眠管理</p>
+      </header>
 
-    <div id="break90-alarmBanner" class="mt-2.5 hidden items-center justify-between gap-2 rounded-2xl bg-rose-500/20 px-3 py-2 ring-1 ring-rose-400/50">
-      <span id="break90-alarmText" class="text-xs font-extrabold text-rose-200">🔔 60分経過！ここから残り30分は準備時間です</span>
-      <button id="break90-stopAlarmBtn" type="button" class="shrink-0 rounded-xl bg-rose-500 px-3 py-1 text-xs font-extrabold text-white active:scale-95">
-        音をとめる
-      </button>
-    </div>
+      <!-- 1. 休憩90分タイマー -->
+      <section id="break90-card" class="rounded-3xl bg-slate-900/90 p-4 text-white shadow-md ring-1 ring-amber-300/30 transition-colors duration-300">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-sm font-extrabold text-amber-300">⏳ 休憩タイマー（90分）</h2>
+            <p id="break90-phaseLabel" class="mt-0.5 text-[11px] font-bold text-slate-300">60分経過でアラーム → 残り30分は準備時間</p>
+          </div>
+          <span id="break90-modeBadge" class="shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300 ring-1 ring-emerald-400/30">
+            休憩フェーズ
+          </span>
+        </div>
 
-    <div class="mt-3 flex items-center justify-between gap-2 text-xs text-slate-300">
-      <label class="flex cursor-pointer items-center gap-2 font-bold">
-        <input id="break90-warn5mCheckbox" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
-        <span>残り5分（あと5分）で事前アラーム</span>
-      </label>
-      <span id="break90-elapsedLabel" class="text-[11px] font-semibold text-slate-400 tabular-nums">経過 0分</span>
-    </div>
+        <div class="mt-3 flex flex-col items-center rounded-2xl bg-slate-950/70 px-3 py-3.5 ring-1 ring-white/10">
+          <div id="break90-display" class="text-5xl font-extrabold tracking-wider text-white tabular-nums">90:00</div>
+          <div class="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="break90-progressBar" class="h-full w-full rounded-full bg-emerald-400 transition-all duration-300"></div>
+          </div>
 
-    <div class="mt-3 grid grid-cols-3 gap-2">
-      <button id="break90-startPauseBtn" type="button" class="col-span-2 min-h-[46px] rounded-2xl bg-amber-400 px-4 text-sm font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-amber-300">
-        休憩スタート（90分）
-      </button>
-      <button id="break90-resetBtn" type="button" class="col-span-1 min-h-[46px] rounded-2xl bg-slate-800 px-3 text-xs font-bold text-slate-200 ring-1 ring-white/10 transition active:scale-[0.98] hover:bg-slate-700">
-        リセット
-      </button>
+          <!-- 開始・60分通知・終了の3時刻表示 -->
+          <div class="mt-3 grid w-full grid-cols-3 gap-1.5 text-center">
+            <div class="rounded-xl bg-white/5 px-1.5 py-1.5 ring-1 ring-white/10">
+              <div class="text-[10px] font-bold text-slate-400">開始</div>
+              <div id="break90-startTime" class="mt-0.5 text-sm font-extrabold text-white tabular-nums">--:--</div>
+            </div>
+            <div class="rounded-xl bg-amber-400/10 px-1.5 py-1.5 ring-1 ring-amber-300/25">
+              <div class="text-[10px] font-bold text-amber-300">60分通知</div>
+              <div id="break90-notifyTime" class="mt-0.5 text-sm font-extrabold text-amber-200 tabular-nums">--:--</div>
+            </div>
+            <div class="rounded-xl bg-rose-500/10 px-1.5 py-1.5 ring-1 ring-rose-400/25">
+              <div class="text-[10px] font-bold text-rose-300">終了</div>
+              <div id="break90-endTime" class="mt-0.5 text-sm font-extrabold text-rose-200 tabular-nums">--:--</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="break90-alarmBanner" class="mt-2.5 hidden items-center justify-between gap-2 rounded-2xl bg-rose-500/20 px-3 py-2 ring-1 ring-rose-400/50">
+          <span id="break90-alarmText" class="text-xs font-extrabold text-rose-200">🔔 60分経過！ここから残り30分は準備時間です</span>
+          <button id="break90-stopAlarmBtn" type="button" class="shrink-0 rounded-xl bg-rose-500 px-3 py-1 text-xs font-extrabold text-white active:scale-95">
+            音をとめる
+          </button>
+        </div>
+
+        <div class="mt-3 flex items-center justify-between gap-2 text-xs text-slate-300">
+          <label class="flex cursor-pointer items-center gap-2 font-bold">
+            <input id="break90-warn5mCheckbox" type="checkbox" checked class="h-4 w-4 rounded accent-amber-400" />
+            <span>残り5分で事前アラーム</span>
+          </label>
+          <span id="break90-elapsedLabel" class="text-[11px] font-semibold text-slate-400 tabular-nums">経過 0分</span>
+        </div>
+
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <button id="break90-startPauseBtn" type="button" class="col-span-2 min-h-[48px] rounded-2xl bg-amber-400 px-4 text-sm font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-amber-300">
+            休憩スタート（90分）
+          </button>
+          <button id="break90-resetBtn" type="button" class="col-span-1 min-h-[48px] rounded-2xl bg-slate-800 px-3 text-xs font-bold text-slate-200 ring-1 ring-white/10 transition active:scale-[0.98] hover:bg-slate-700">
+            リセット
+          </button>
+        </div>
+      </section>
+
+      <!-- 2. 睡眠タイマー（仮眠用・独立稼働） -->
+      <section class="rounded-3xl bg-indigo-950/75 p-4 text-white shadow-md ring-1 ring-indigo-400/30">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-extrabold text-indigo-200">🌙 睡眠タイマー（仮眠）</h2>
+          <span id="nap-endTime" class="text-[11px] font-bold text-indigo-300 tabular-nums">設定：20分</span>
+        </div>
+
+        <div class="mt-2.5 flex flex-col items-center rounded-2xl bg-slate-950/60 py-3 ring-1 ring-white/10">
+          <div id="nap-display" class="text-4xl font-extrabold tracking-wider text-indigo-100 tabular-nums">20:00</div>
+        </div>
+
+        <div id="nap-alarmBanner" class="mt-2.5 hidden items-center justify-between gap-2 rounded-2xl bg-indigo-500/30 px-3 py-2 ring-1 ring-indigo-300/50">
+          <span class="text-xs font-extrabold text-indigo-100">🔔 仮眠タイマー終了！起きる時間です</span>
+          <button id="nap-stopAlarmBtn" type="button" class="shrink-0 rounded-xl bg-indigo-400 px-3 py-1 text-xs font-extrabold text-slate-950 active:scale-95">
+            音をとめる
+          </button>
+        </div>
+
+        <!-- 縦ドラムロール（1〜90分） -->
+        <div class="relative mt-3 h-[120px] overflow-hidden rounded-2xl bg-slate-950/75 ring-1 ring-indigo-300/25">
+          <!-- 中央の選択ガイド帯 -->
+          <div class="pointer-events-none absolute top-10 right-2 left-2 z-10 h-10 rounded-xl bg-indigo-400/20 ring-1 ring-indigo-300/45"></div>
+          <!-- 上下フェード -->
+          <div class="pointer-events-none absolute top-0 right-0 left-0 z-10 h-8 bg-gradient-to-b from-slate-950/90 to-transparent"></div>
+          <div class="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-8 bg-gradient-to-t from-slate-950/90 to-transparent"></div>
+          <div id="nap-wheel" class="nap-wheel h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"></div>
+        </div>
+
+        <div class="mt-3 grid grid-cols-3 gap-2">
+          <button id="nap-startPauseBtn" type="button" class="col-span-2 min-h-[46px] rounded-2xl bg-indigo-400 px-4 text-sm font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-indigo-300">
+            仮眠スタート
+          </button>
+          <button id="nap-resetBtn" type="button" class="col-span-1 min-h-[46px] rounded-2xl bg-slate-800 px-3 text-xs font-bold text-indigo-100 ring-1 ring-white/10 transition active:scale-[0.98] hover:bg-slate-700">
+            リセット
+          </button>
+        </div>
+      </section>
     </div>
-  </section>
-</div>
+  </div>
 
    
   <!-- =========================================================
@@ -1191,7 +1295,7 @@
         <span class="text-base leading-none">🛒</span>
         <span class="mt-1 text-[9px] font-bold">買物</span>
       </button>
-      <button type="button" data-view="break90" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+     <button type="button" data-nav-view="break90" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">⏳</span>
         <span class="mt-1 text-[9px] font-bold">休憩</span>
       </button>
@@ -1911,6 +2015,7 @@
         abs: document.getElementById('view-abs'),
         pomodoro: document.getElementById('view-pomodoro'),
         shopping: document.getElementById('view-shopping'),
+        break90: document.getElementById('view-break90'),
       };
       const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
       const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
@@ -5442,19 +5547,23 @@
       }
 
       // =========================================================
-      // 休憩90分タイマー（60分アラーム＋30分準備時間＋オーバー防止）
+      // 休憩90分タイマー＋睡眠タイマー＋バックグラウンド表示
       // =========================================================
       function initBreak90Module() {
         const TOTAL_MS = 90 * 60 * 1000;
         const ALARM_60_MS = 60 * 60 * 1000;
         const WARN_5M_MS = 85 * 60 * 1000;
         const STORAGE_KEY = 'totonouBreak90TimerV1';
+        const NAP_STORAGE_KEY = 'totonouNapTimerV1';
 
+        // --- 休憩タイマー DOM ---
         const cardEl = document.getElementById('break90-card');
         const displayEl = document.getElementById('break90-display');
         const phaseLabelEl = document.getElementById('break90-phaseLabel');
         const modeBadgeEl = document.getElementById('break90-modeBadge');
-        const subInfoEl = document.getElementById('break90-subInfo');
+        const startTimeEl = document.getElementById('break90-startTime');
+        const notifyTimeEl = document.getElementById('break90-notifyTime');
+        const endTimeEl = document.getElementById('break90-endTime');
         const progressBarEl = document.getElementById('break90-progressBar');
         const elapsedLabelEl = document.getElementById('break90-elapsedLabel');
         const alarmBannerEl = document.getElementById('break90-alarmBanner');
@@ -5464,12 +5573,32 @@
         const startPauseBtnEl = document.getElementById('break90-startPauseBtn');
         const resetBtnEl = document.getElementById('break90-resetBtn');
 
+        // --- トップページ（今日）ミニカード DOM ---
+        const miniCardEl = document.getElementById('board-break90Card');
+        const weatherBarEl = document.getElementById('board-kochiWeatherBar');
+        const shoppingCardEl = document.getElementById('board-todayShoppingCard');
+        const miniBadgeEl = document.getElementById('board-break90Badge');
+        const miniDisplayEl = document.getElementById('board-break90Display');
+        const miniRangeEl = document.getElementById('board-break90Range');
+        const miniProgressEl = document.getElementById('board-break90Progress');
+
+        // --- 睡眠タイマー（仮眠） DOM ---
+        const napDisplayEl = document.getElementById('nap-display');
+        const napEndTimeEl = document.getElementById('nap-endTime');
+       const napWheelEl = document.getElementById('nap-wheel');
+        const napStartPauseBtn = document.getElementById('nap-startPauseBtn');
+        const napResetBtn = document.getElementById('nap-resetBtn');
+        const napAlarmBanner = document.getElementById('nap-alarmBanner');
+        const napStopAlarmBtn = document.getElementById('nap-stopAlarmBtn');
+
         if (!displayEl || !startPauseBtnEl || !resetBtnEl) return;
 
+        // --- 状態復元（休憩90分） ---
         const saved = readJsonStorage(STORAGE_KEY, {
           running: false,
           accMs: 0,
           startEpoch: 0,
+          firstStartEpoch: 0,
           alarm60Fired: false,
           warn85Fired: false,
           done90Fired: false,
@@ -5479,14 +5608,33 @@
         let running = Boolean(saved.running);
         let accMs = Math.max(0, Number(saved.accMs) || 0);
         let startEpoch = Math.max(0, Number(saved.startEpoch) || 0);
+        let firstStartEpoch = Math.max(0, Number(saved.firstStartEpoch) || 0);
         let alarm60Fired = Boolean(saved.alarm60Fired);
         let warn85Fired = Boolean(saved.warn85Fired);
         let done90Fired = Boolean(saved.done90Fired);
         let warn5mEnabled = saved.warn5mEnabled !== false;
 
+        // --- 状態復元（睡眠タイマー） ---
+        const savedNap = readJsonStorage(NAP_STORAGE_KEY, {
+          presetMin: 20,
+          running: false,
+          accMs: 0,
+          startEpoch: 0,
+          doneFired: false,
+        });
+
+        let napPresetMin = Math.max(1, Number(savedNap.presetMin) || 20);
+        let napRunning = Boolean(savedNap.running);
+        let napAccMs = Math.max(0, Number(savedNap.accMs) || 0);
+        let napStartEpoch = Math.max(0, Number(savedNap.startEpoch) || 0);
+        let napDoneFired = Boolean(savedNap.doneFired);
+
         let tickId = null;
         let alarmLoopId = null;
+        let napAlarmLoopId = null;
         let audioCtx = null;
+        let bgSilentAudio = null;
+        let lastMediaUpdateSec = -1;
 
         if (warn5mCheckboxEl) warn5mCheckboxEl.checked = warn5mEnabled;
 
@@ -5495,6 +5643,7 @@
             running,
             accMs,
             startEpoch,
+            firstStartEpoch,
             alarm60Fired,
             warn85Fired,
             done90Fired,
@@ -5502,11 +5651,30 @@
           });
         }
 
+        function persistNap() {
+          writeJsonStorage(NAP_STORAGE_KEY, {
+            presetMin: napPresetMin,
+            running: napRunning,
+            accMs: napAccMs,
+            startEpoch: napStartEpoch,
+            doneFired: napDoneFired,
+          });
+        }
+
         function getElapsedMs() {
           return running ? accMs + Math.max(0, Date.now() - startEpoch) : accMs;
         }
 
+        function getNapTotalMs() {
+          return napPresetMin * 60 * 1000;
+        }
+
+        function getNapElapsedMs() {
+          return napRunning ? napAccMs + Math.max(0, Date.now() - napStartEpoch) : napAccMs;
+        }
+
         function formatClockHM(epochMs) {
+          if (!epochMs) return '--:--';
           const d = new Date(epochMs);
           return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
         }
@@ -5516,6 +5684,77 @@
           return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
         }
 
+        // --- スマホ通知（許可取得＆送信） ---
+        function requestNotifyPermission() {
+          try {
+            if ('Notification' in window && Notification.permission === 'default') {
+              Notification.requestPermission().catch(() => {});
+            }
+          } catch (_err) {}
+        }
+
+        function sendNotification(title, body) {
+          try {
+            if ('Notification' in window && Notification.permission === 'granted') {
+              new Notification(title, { body, tag: 'totonou-break90', renotify: true });
+            }
+          } catch (_err) {}
+        }
+
+        // --- ロック画面・通知バーへの残り時間表示（MediaSession裏ワザ） ---
+        function ensureSilentAudio() {
+          if (bgSilentAudio) return bgSilentAudio;
+          try {
+            const sr = 8000;
+            const samples = new Float32Array(sr * 2);
+            bgSilentAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            bgSilentAudio.loop = true;
+            bgSilentAudio.volume = 0.01;
+          } catch (_err) {}
+          return bgSilentAudio;
+        }
+
+        function syncBackgroundMediaDisplay() {
+          const anyRunning = running || napRunning;
+          const audio = ensureSilentAudio();
+          if (!anyRunning) {
+            if (audio && !audio.paused) audio.pause();
+            try {
+              if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+            } catch (_err) {}
+            return;
+          }
+
+          if (audio && audio.paused) {
+            audio.play().catch(() => {});
+          }
+
+          const nowSec = Math.floor(Date.now() / 1000);
+          if (nowSec === lastMediaUpdateSec) return;
+          lastMediaUpdateSec = nowSec;
+
+          try {
+            if ('mediaSession' in navigator && typeof MediaMetadata === 'function') {
+              const parts = [];
+              if (running) {
+                const remMs = Math.max(0, TOTAL_MS - getElapsedMs());
+                const endHM = formatClockHM((firstStartEpoch || startEpoch) + TOTAL_MS);
+                parts.push(`⏳休憩 残り${Math.ceil(remMs / 60000)}分(〜${endHM})`);
+              }
+              if (napRunning) {
+                const napRemMs = Math.max(0, getNapTotalMs() - getNapElapsedMs());
+                parts.push(`🌙仮眠 残り${formatMMSS(napRemMs)}`);
+              }
+              navigator.mediaSession.metadata = new MediaMetadata({
+                title: parts.join(' / '),
+                artist: 'ととのうログ 休憩タイマー',
+              });
+              navigator.mediaSession.playbackState = 'playing';
+            }
+          } catch (_err) {}
+        }
+
+        // --- アラーム音 ---
         function playAlarmTone(kind) {
           try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -5524,7 +5763,15 @@
             if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
 
             const now = audioCtx.currentTime;
-            const freqs = kind === 'done90' ? [880, 880, 1046.5, 1046.5] : kind === 'warn5m' ? [659.25, 783.99] : [783.99, 987.77, 783.99];
+            const freqs =
+              kind === 'done90'
+                ? [880, 880, 1046.5, 1046.5]
+                : kind === 'nap'
+                  ? [523.25, 659.25, 783.99, 1046.5]
+                  : kind === 'warn5m'
+                    ? [659.25, 783.99]
+                    : [783.99, 987.77, 783.99];
+
             freqs.forEach((f, idx) => {
               const osc = audioCtx.createOscillator();
               const gain = audioCtx.createGain();
@@ -5540,7 +5787,7 @@
             });
 
             if (navigator.vibrate) {
-              navigator.vibrate(kind === 'done90' ? [300, 150, 300, 150, 400] : [200, 120, 200]);
+              navigator.vibrate(kind === 'done90' || kind === 'nap' ? [300, 150, 300, 150, 400] : [200, 120, 200]);
             }
           } catch (_err) {}
         }
@@ -5567,34 +5814,71 @@
           }
         }
 
-        function checkMilestones(elapsed) {
-          let changed = false;
-          if (!alarm60Fired && elapsed >= ALARM_60_MS) {
-            alarm60Fired = true;
-            changed = true;
-            startAlarm('alarm60', '🔔 60分経過！ここから残り30分は準備時間です');
-            showToast('60分経過！残り30分は準備時間です');
+        function startNapAlarm() {
+          if (napAlarmBanner) {
+            napAlarmBanner.classList.remove('hidden');
+            napAlarmBanner.classList.add('flex');
           }
-          if (warn5mEnabled && !warn85Fired && elapsed >= WARN_5M_MS) {
-            warn85Fired = true;
-            changed = true;
-            playAlarmTone('warn5m');
-            showToast('残り5分です！支度・移動を仕上げましょう');
+          playAlarmTone('nap');
+          if (napAlarmLoopId !== null) window.clearInterval(napAlarmLoopId);
+          napAlarmLoopId = window.setInterval(() => playAlarmTone('nap'), 3500);
+        }
+
+        function stopNapAlarm() {
+          if (napAlarmLoopId !== null) {
+            window.clearInterval(napAlarmLoopId);
+            napAlarmLoopId = null;
           }
-          if (!done90Fired && elapsed >= TOTAL_MS) {
-            done90Fired = true;
-            running = false;
-            accMs = TOTAL_MS;
-            startEpoch = 0;
-            changed = true;
-            if (tickId !== null) {
-              window.clearInterval(tickId);
-              tickId = null;
+          if (napAlarmBanner) {
+            napAlarmBanner.classList.add('hidden');
+            napAlarmBanner.classList.remove('flex');
+          }
+        }
+
+        function checkMilestones() {
+          if (running) {
+            const elapsed = getElapsedMs();
+            let changed = false;
+            if (!alarm60Fired && elapsed >= ALARM_60_MS) {
+              alarm60Fired = true;
+              changed = true;
+              startAlarm('alarm60', '🔔 60分経過！ここから残り30分は準備時間です');
+              showToast('60分経過！残り30分は準備時間です');
+              sendNotification('⏳ 休憩60分経過', '残り30分は準備時間です！');
             }
-            startAlarm('done90', '⏰ 90分終了！時間オーバーに注意してください');
-            showToast('90分休憩が終了しました！');
+            if (warn5mEnabled && !warn85Fired && elapsed >= WARN_5M_MS) {
+              warn85Fired = true;
+              changed = true;
+              playAlarmTone('warn5m');
+              showToast('残り5分です！支度・移動を仕上げましょう');
+              sendNotification('⏳ 休憩あと5分', '支度・移動を完了させましょう！');
+            }
+            if (!done90Fired && elapsed >= TOTAL_MS) {
+              done90Fired = true;
+              running = false;
+              accMs = TOTAL_MS;
+              startEpoch = 0;
+              changed = true;
+              startAlarm('done90', '⏰ 90分終了！時間オーバーに注意してください');
+              showToast('90分休憩が終了しました！');
+              sendNotification('⏰ 休憩90分終了', '休憩時間が終了しました！');
+            }
+            if (changed) persist();
           }
-          if (changed) persist();
+
+          if (napRunning) {
+            const napElapsed = getNapElapsedMs();
+            if (!napDoneFired && napElapsed >= getNapTotalMs()) {
+              napDoneFired = true;
+              napRunning = false;
+              napAccMs = getNapTotalMs();
+              napStartEpoch = 0;
+              persistNap();
+              startNapAlarm();
+              showToast('🌙 睡眠タイマーが終了しました！');
+              sendNotification('🌙 仮眠終了', `${napPresetMin}分の睡眠タイマーが終了しました！`);
+            }
+          }
         }
 
         function render() {
@@ -5602,52 +5886,104 @@
           const remMs = Math.max(0, TOTAL_MS - elapsed);
           const inPrep = elapsed >= ALARM_60_MS;
           const inLast5 = inPrep && remMs <= 5 * 60 * 1000 && remMs > 0;
+          const pct = Math.max(0, Math.min(100, (remMs / TOTAL_MS) * 100));
+
+          const baseStart = firstStartEpoch > 0 ? firstStartEpoch : (running ? startEpoch : (accMs > 0 ? Date.now() - accMs : 0));
+          const startStr = baseStart > 0 ? formatClockHM(baseStart) : '--:--';
+          const notifyStr = baseStart > 0 ? formatClockHM(baseStart + ALARM_60_MS) : '--:--';
+          const endStr = baseStart > 0 ? formatClockHM(baseStart + TOTAL_MS) : '--:--';
 
           displayEl.textContent = formatMMSS(remMs);
+          if (startTimeEl) startTimeEl.textContent = startStr;
+          if (notifyTimeEl) notifyTimeEl.textContent = notifyStr;
+          if (endTimeEl) endTimeEl.textContent = endStr;
           if (elapsedLabelEl) elapsedLabelEl.textContent = `経過 ${Math.floor(elapsed / 60000)}分`;
 
-          if (subInfoEl) {
-            const baseStart = running ? startEpoch : (accMs > 0 ? Date.now() - accMs : Date.now());
-            subInfoEl.textContent = `60分通知：${formatClockHM(baseStart + ALARM_60_MS)} ／ 90分終了：${formatClockHM(baseStart + TOTAL_MS)}`;
+          let badgeText = '休憩フェーズ';
+          let badgeClass = 'shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300 ring-1 ring-emerald-400/30';
+          let barClass = 'h-full rounded-full bg-emerald-400 transition-all duration-300';
+
+          if (remMs === 0 && done90Fired) {
+            badgeText = '90分終了';
+            badgeClass = 'shrink-0 rounded-full bg-rose-500/30 px-2.5 py-1 text-[11px] font-extrabold text-rose-200 ring-1 ring-rose-400/40';
+            barClass = 'h-full rounded-full bg-rose-500 transition-all duration-300';
+            if (phaseLabelEl) phaseLabelEl.textContent = '休憩90分が終了しました';
+            if (cardEl) cardEl.className = 'rounded-3xl bg-slate-900/90 p-4 text-white shadow-md ring-2 ring-rose-400/70 transition-colors duration-300';
+          } else if (inLast5) {
+            badgeText = '残り5分！準備ラスト';
+            badgeClass = 'shrink-0 rounded-full bg-rose-500/25 px-2.5 py-1 text-[11px] font-extrabold text-rose-200 ring-1 ring-rose-400/40';
+            barClass = 'h-full rounded-full bg-rose-400 transition-all duration-300';
+            if (phaseLabelEl) phaseLabelEl.textContent = 'あと5分！支度・移動を完了させましょう';
+            if (cardEl) cardEl.className = 'rounded-3xl bg-slate-900/90 p-4 text-white shadow-md ring-2 ring-rose-400/50 transition-colors duration-300';
+          } else if (inPrep) {
+            badgeText = '準備時間（残り30分）';
+            badgeClass = 'shrink-0 rounded-full bg-amber-400/25 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/40';
+            barClass = 'h-full rounded-full bg-amber-400 transition-all duration-300';
+            if (phaseLabelEl) phaseLabelEl.textContent = '60分経過済み：残り30分で準備を進めましょう';
+            if (cardEl) cardEl.className = 'rounded-3xl bg-slate-900/90 p-4 text-white shadow-md ring-2 ring-amber-400/60 transition-colors duration-300';
+          } else {
+            if (phaseLabelEl) phaseLabelEl.textContent = '60分経過でアラーム → 残り30分は準備時間';
+            if (cardEl) cardEl.className = 'rounded-3xl bg-slate-900/90 p-4 text-white shadow-md ring-1 ring-amber-300/30 transition-colors duration-300';
           }
 
-          if (modeBadgeEl && phaseLabelEl && progressBarEl && cardEl) {
-            progressBarEl.style.width = `${Math.max(0, Math.min(100, (remMs / TOTAL_MS) * 100))}%`;
-            if (remMs === 0 && done90Fired) {
-              modeBadgeEl.textContent = '90分終了';
-              modeBadgeEl.className = 'shrink-0 rounded-full bg-rose-500/30 px-2.5 py-1 text-[11px] font-extrabold text-rose-200 ring-1 ring-rose-400/40';
-              phaseLabelEl.textContent = '休憩90分が終了しました';
-              progressBarEl.className = 'h-full rounded-full bg-rose-500 transition-all duration-300';
-              cardEl.className = 'rounded-3xl bg-slate-900 p-4 text-white shadow-md ring-2 ring-rose-400/70 transition-colors duration-300';
-            } else if (inLast5) {
-              modeBadgeEl.textContent = '残り5分！準備ラスト';
-              modeBadgeEl.className = 'shrink-0 rounded-full bg-rose-500/25 px-2.5 py-1 text-[11px] font-extrabold text-rose-200 ring-1 ring-rose-400/40';
-              phaseLabelEl.textContent = 'あと5分！支度・移動を完了させましょう';
-              progressBarEl.className = 'h-full rounded-full bg-rose-400 transition-all duration-300';
-              cardEl.className = 'rounded-3xl bg-slate-900 p-4 text-white shadow-md ring-2 ring-rose-400/50 transition-colors duration-300';
-            } else if (inPrep) {
-              modeBadgeEl.textContent = '準備時間（残り30分）';
-              modeBadgeEl.className = 'shrink-0 rounded-full bg-amber-400/25 px-2.5 py-1 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/40';
-              phaseLabelEl.textContent = '60分経過済み：残り30分で準備を進めましょう';
-              progressBarEl.className = 'h-full rounded-full bg-amber-400 transition-all duration-300';
-              cardEl.className = 'rounded-3xl bg-slate-900 p-4 text-white shadow-md ring-2 ring-amber-400/60 transition-colors duration-300';
-            } else {
-              modeBadgeEl.textContent = '休憩フェーズ';
-              modeBadgeEl.className = 'shrink-0 rounded-full bg-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300 ring-1 ring-emerald-400/30';
-              phaseLabelEl.textContent = '60分経過でアラーム → 残り30分は準備時間';
-              progressBarEl.className = 'h-full rounded-full bg-emerald-400 transition-all duration-300';
-              cardEl.className = 'rounded-3xl bg-slate-900 p-4 text-white shadow-md ring-1 ring-amber-300/30 transition-colors duration-300';
+          if (modeBadgeEl) {
+            modeBadgeEl.textContent = badgeText;
+            modeBadgeEl.className = badgeClass;
+          }
+          if (progressBarEl) {
+            progressBarEl.style.width = `${pct}%`;
+            progressBarEl.className = barClass;
+          }
+          startPauseBtnEl.textContent = running ? '一時停止' : (accMs > 0 && accMs < TOTAL_MS ? '再開する' : '休憩スタート（90分）');
+
+          // --- トップページ（今日）ミニカード同期＆位置切替 ---
+          if (miniCardEl) {
+            const targetAnchor = running ? weatherBarEl : shoppingCardEl;
+            if (targetAnchor && miniCardEl.previousElementSibling !== targetAnchor) {
+              targetAnchor.insertAdjacentElement('afterend', miniCardEl);
             }
           }
+          if (miniDisplayEl) miniDisplayEl.textContent = `残り ${formatMMSS(remMs)}`;
+          if (miniBadgeEl) {
+            miniBadgeEl.textContent = running ? badgeText : (accMs > 0 ? '一時停止中' : '待機中');
+            miniBadgeEl.className = badgeClass;
+          }
+          if (miniRangeEl) {
+            miniRangeEl.textContent = baseStart > 0 ? `${startStr} 〜 ${endStr}（60分通知 ${notifyStr}）` : 'タップして90分休憩・仮眠タイマーを開く';
+          }
+          if (miniProgressEl) {
+            miniProgressEl.style.width = `${pct}%`;
+            miniProgressEl.className = barClass;
+          }
 
-          startPauseBtnEl.textContent = running ? '一時停止' : (accMs > 0 && accMs < TOTAL_MS ? '再開する' : '休憩スタート（90分）');
+          // --- 睡眠タイマー（仮眠）描画 ---
+          const napTotal = getNapTotalMs();
+          const napElapsed = Math.min(napTotal, getNapElapsedMs());
+          const napRem = Math.max(0, napTotal - napElapsed);
+          if (napDisplayEl) napDisplayEl.textContent = formatMMSS(napRem);
+          if (napEndTimeEl) {
+            napEndTimeEl.textContent = napRunning
+              ? `起床予定：${formatClockHM(Date.now() + napRem)}`
+              : `設定：${napPresetMin}分`;
+          }
+          if (napStartPauseBtn) {
+            napStartPauseBtn.textContent = napRunning ? '一時停止' : (napAccMs > 0 && napAccMs < napTotal ? '再開' : '仮眠スタート');
+          }
+        napWheelItems.forEach((item) => {
+            const isSelected = Number(item.dataset.wheelMin) === napPresetMin;
+            item.className = isSelected
+              ? 'flex h-10 w-full shrink-0 snap-center items-center justify-center text-lg font-extrabold text-white transition-all tabular-nums'
+              : 'flex h-10 w-full shrink-0 snap-center items-center justify-center text-sm font-bold text-indigo-200/40 transition-all tabular-nums';
+          });
+
+          syncBackgroundMediaDisplay();
         }
 
         function ensureTicker() {
           if (tickId !== null) window.clearInterval(tickId);
-          if (running) {
+          if (running || napRunning) {
             tickId = window.setInterval(() => {
-              checkMilestones(getElapsedMs());
+              checkMilestones();
               render();
             }, 300);
           } else {
@@ -5655,47 +5991,47 @@
           }
         }
 
+        // --- 休憩タイマー操作 ---
         startPauseBtnEl.addEventListener('click', () => {
           stopAlarm();
+          requestNotifyPermission();
           if (running) {
             accMs = Math.min(TOTAL_MS, getElapsedMs());
             running = false;
             startEpoch = 0;
-            if (tickId !== null) {
-              window.clearInterval(tickId);
-              tickId = null;
-            }
             persist();
+            ensureTicker();
             render();
             return;
           }
           if (accMs >= TOTAL_MS) {
             accMs = 0;
+            firstStartEpoch = 0;
             alarm60Fired = false;
             warn85Fired = false;
             done90Fired = false;
           }
+          const now = Date.now();
+          if (!firstStartEpoch) firstStartEpoch = now - accMs;
           running = true;
-          startEpoch = Date.now() - accMs;
+          startEpoch = now - accMs;
           persist();
           ensureTicker();
-          checkMilestones(getElapsedMs());
+          checkMilestones();
           render();
         });
 
         resetBtnEl.addEventListener('click', () => {
           stopAlarm();
-          if (tickId !== null) {
-            window.clearInterval(tickId);
-            tickId = null;
-          }
           running = false;
           accMs = 0;
           startEpoch = 0;
+          firstStartEpoch = 0;
           alarm60Fired = false;
           warn85Fired = false;
           done90Fired = false;
           persist();
+          ensureTicker();
           render();
         });
 
@@ -5707,24 +6043,123 @@
           });
         }
 
-        document.querySelectorAll('[data-view="break90"]').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            switchView('shopping');
-            window.setTimeout(() => {
-              if (cardEl) cardEl.scrollIntoView({ behavior: 'smooth', block: 'end' });
-            }, 80);
+      // --- 睡眠タイマー操作（縦ドラムロール式） ---
+        const NAP_ITEM_H = 40;
+        let napWheelItems = [];
+        let napWheelScrollTimer = null;
+
+        function syncNapWheelPosition(smooth) {
+          if (!napWheelEl) return;
+          const targetTop = Math.max(0, Math.min(89, napPresetMin - 1)) * NAP_ITEM_H;
+          if (Math.abs(napWheelEl.scrollTop - targetTop) > 2) {
+            napWheelEl.scrollTo({ top: targetTop, behavior: smooth ? 'smooth' : 'auto' });
+          }
+        }
+
+        function applyNapMinutes(nextMin) {
+          const clamped = Math.min(90, Math.max(1, Math.round(Number(nextMin) || 20)));
+          if (clamped === napPresetMin && !napRunning && napAccMs === 0) return;
+          stopNapAlarm();
+          napRunning = false;
+          napAccMs = 0;
+          napStartEpoch = 0;
+          napDoneFired = false;
+          napPresetMin = clamped;
+          persistNap();
+          ensureTicker();
+          render();
+        }
+
+        if (napWheelEl) {
+          napWheelEl.innerHTML = '';
+          const topSpacer = document.createElement('div');
+          topSpacer.className = 'h-10 shrink-0';
+          napWheelEl.appendChild(topSpacer);
+
+          for (let m = 1; m <= 90; m += 1) {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.dataset.wheelMin = String(m);
+            item.className = 'flex h-10 w-full shrink-0 snap-center items-center justify-center text-base font-bold text-indigo-200/45 transition-all tabular-nums';
+            item.textContent = `${m} 分`;
+            item.addEventListener('click', () => {
+              applyNapMinutes(m);
+              syncNapWheelPosition(true);
+            });
+            napWheelEl.appendChild(item);
+            napWheelItems.push(item);
+          }
+
+          const bottomSpacer = document.createElement('div');
+          bottomSpacer.className = 'h-10 shrink-0';
+          napWheelEl.appendChild(bottomSpacer);
+
+          napWheelEl.addEventListener('scroll', () => {
+            const idx = Math.min(89, Math.max(0, Math.round(napWheelEl.scrollTop / NAP_ITEM_H)));
+            const pickedMin = idx + 1;
+            if (pickedMin !== napPresetMin) {
+              applyNapMinutes(pickedMin);
+            }
+            if (napWheelScrollTimer !== null) window.clearTimeout(napWheelScrollTimer);
+            napWheelScrollTimer = window.setTimeout(() => {
+              syncNapWheelPosition(true);
+            }, 120);
+          }, { passive: true });
+
+          window.setTimeout(() => syncNapWheelPosition(false), 0);
+        }
+
+        if (napStartPauseBtn) {
+          napStartPauseBtn.addEventListener('click', () => {
+            stopNapAlarm();
+            requestNotifyPermission();
+            if (napRunning) {
+              napAccMs = Math.min(getNapTotalMs(), getNapElapsedMs());
+              napRunning = false;
+              napStartEpoch = 0;
+            } else {
+              if (napAccMs >= getNapTotalMs()) {
+                napAccMs = 0;
+                napDoneFired = false;
+              }
+              napRunning = true;
+              napStartEpoch = Date.now() - napAccMs;
+            }
+            persistNap();
+            ensureTicker();
+            checkMilestones();
+            render();
           });
-        });
+        }
+
+        if (napResetBtn) {
+          napResetBtn.addEventListener('click', () => {
+            stopNapAlarm();
+            napRunning = false;
+            napAccMs = 0;
+            napStartEpoch = 0;
+            napDoneFired = false;
+            persistNap();
+            ensureTicker();
+            render();
+          });
+        }
+
+        if (napStopAlarmBtn) napStopAlarmBtn.addEventListener('click', stopNapAlarm);
 
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'visible') {
-            if (running) checkMilestones(getElapsedMs());
+            checkMilestones();
             render();
           }
         });
 
-        if (running) {
-          checkMilestones(getElapsedMs());
+        viewRefreshHooks.break90 = () => {
+          render();
+          window.setTimeout(() => syncNapWheelPosition(false), 0);
+        };
+        if (running || napRunning) {
+          checkMilestones();
           ensureTicker();
         }
         render();
