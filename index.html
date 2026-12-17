@@ -5969,6 +5969,10 @@
           if (napStartPauseBtn) {
             napStartPauseBtn.textContent = napRunning ? '一時停止' : (napAccMs > 0 && napAccMs < napTotal ? '再開' : '仮眠スタート');
           }
+          if (napWheelEl) {
+            napWheelEl.classList.toggle('pointer-events-none', napRunning);
+            napWheelEl.classList.toggle('opacity-45', napRunning);
+          }
         napWheelItems.forEach((item) => {
             const isSelected = Number(item.dataset.wheelMin) === napPresetMin;
             item.className = isSelected
@@ -6056,7 +6060,8 @@
           }
         }
 
-        function applyNapMinutes(nextMin) {
+       function applyNapMinutes(nextMin) {
+          if (napRunning) return;
           const clamped = Math.min(90, Math.max(1, Math.round(Number(nextMin) || 20)));
           if (clamped === napPresetMin && !napRunning && napAccMs === 0) return;
           stopNapAlarm();
