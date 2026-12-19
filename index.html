@@ -219,7 +219,7 @@
           data-open-view="abs"
           class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-rose-50 px-2 text-xs font-extrabold text-rose-700 ring-1 ring-rose-200 transition active:scale-95 hover:bg-rose-100"
         >
-          腹筋へ移動 →
+          筋トレへ移動 →
         </button>
       </div>
 
@@ -404,7 +404,7 @@
       </div>
 
       <div class="rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-rose-200/90">
-        <div class="text-[11px] font-bold text-rose-700">💪 腹筋コース</div>
+        <div class="text-[11px] font-bold text-rose-700">💪 筋トレコース</div>
         <div id="board-monthAbsDays" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">0日達成</div>
         <div id="board-monthAbsStreak" class="mt-0.5 text-[11px] font-semibold text-rose-600 tabular-nums">連続 0日</div>
       </div>
@@ -482,7 +482,7 @@
       <div class="flex gap-1">
         <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-amber-50 px-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition active:scale-95">瞑想</button>
         <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-violet-50 px-2 text-xs font-bold text-violet-700 ring-1 ring-violet-200 transition active:scale-95">体操</button>
-        <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-rose-50 px-2 text-xs font-bold text-rose-700 ring-1 ring-rose-200 transition active:scale-95">腹筋</button>
+        <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-rose-50 px-2 text-xs font-bold text-rose-700 ring-1 ring-rose-200 transition active:scale-95">筋トレ</button>
         <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-orange-50 px-2 text-xs font-bold text-amber-900 ring-1 ring-orange-200 transition active:scale-95">集中</button>
       </div>
     </div>
@@ -808,7 +808,32 @@
           </div>
         </div>
       </section>
-
+<!-- ストレッチ動画（内部ストレージ保存・複数登録＆プルダウン切替） -->
+      <section class="flex flex-col gap-2 rounded-3xl bg-white/10 p-3 ring-1 ring-white/15">
+        <video
+          id="str-videoPlayer"
+          playsinline
+          webkit-playsinline
+          controls
+          class="hidden max-h-[30dvh] w-full rounded-2xl bg-black object-contain"
+        ></video>
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- AndroidでGoogleフォトではなく内部ストレージを直接開けるようacceptを解除 -->
+          <input id="str-videoFileInput" type="file" multiple class="hidden" />
+          <button id="str-selectVideoBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-indigo-500/35 px-2.5 text-[11px] font-extrabold text-indigo-50 ring-1 ring-indigo-300/40 transition active:scale-95">
+            ＋動画
+          </button>
+          <select id="str-videoSelect" aria-label="ストレッチ動画選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-indigo-200/20 bg-slate-900/90 px-2 text-[11px] font-bold text-indigo-100 outline-none focus:border-indigo-300">
+            <option value="">動画未登録</option>
+          </select>
+          <button id="str-videoMuteBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-indigo-500/35 px-2.5 text-[11px] font-extrabold text-indigo-50 ring-1 ring-indigo-300/40 active:scale-95">
+            音 ON
+          </button>
+          <button id="str-clearVideoBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">
+            削除
+          </button>
+        </div>
+      </section>
       <!-- BGM選択＆効果音・BGM個別音量調整 -->
       <section class="flex flex-col gap-2.5 rounded-3xl bg-white/10 p-3.5 ring-1 ring-white/15">
         <div class="flex items-center justify-between gap-2">
@@ -995,7 +1020,7 @@
        ビュー7: 腹筋コース（端末動画連動・連続＆月間達成日数）
        ========================================================= -->
   <div id="view-abs" class="hidden min-h-[100dvh] w-full bg-gradient-to-b from-slate-950 via-rose-950 to-slate-950 text-rose-50">
-    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between gap-3.5 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col justify-between gap-3 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
       <!-- ツール間クイック移動バー -->
       <div class="flex items-center justify-between gap-2">
         <button type="button" data-open-view="today" class="min-h-[36px] rounded-xl bg-rose-950/80 px-3 text-xs font-extrabold text-rose-100 ring-1 ring-rose-300/25 transition active:scale-95">
@@ -1011,29 +1036,53 @@
 
       <header class="flex items-center justify-between gap-2">
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight text-white">💪 腹筋コース</h1>
-          <p class="text-xs text-rose-200/75">動画を再生して完了すると今日の達成が自動記録されます</p>
+          <h1 class="text-lg font-extrabold tracking-tight text-white">💪 筋トレ</h1>
+          <p class="text-xs text-rose-200/75">複数動画の切替とトレーニング時間の累計記録</p>
         </div>
         <span id="abs-todayStatusBadge" class="shrink-0 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold text-rose-200 ring-1 ring-white/20">
           今日 未達成
         </span>
       </header>
 
-      <!-- 連続達成日数＆今月の達成日数 -->
-      <section class="grid grid-cols-2 gap-2.5">
-        <div class="rounded-3xl bg-white/10 p-3.5 text-center ring-1 ring-white/15">
-          <div class="text-[11px] font-semibold text-rose-200">連続達成</div>
-          <div class="mt-0.5 flex items-baseline justify-center gap-1">
-            <span id="abs-streakCount" class="text-2xl font-extrabold text-amber-300 tabular-nums">0</span>
-            <span class="text-xs font-bold text-rose-200">日連続</span>
+      <!-- 連続達成・今月の達成・今日の合計 -->
+      <section class="grid grid-cols-3 gap-2">
+        <div class="rounded-3xl bg-white/10 p-2.5 text-center ring-1 ring-white/15">
+          <div class="text-[10px] font-semibold text-rose-200">連続達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="abs-streakCount" class="text-xl font-extrabold text-amber-300 tabular-nums">0</span>
+            <span class="text-[10px] font-bold text-rose-200">日</span>
           </div>
         </div>
-        <div class="rounded-3xl bg-white/10 p-3.5 text-center ring-1 ring-white/15">
-          <div class="text-[11px] font-semibold text-rose-200">今月の達成</div>
-          <div class="mt-0.5 flex items-baseline justify-center gap-1">
-            <span id="abs-monthlyDays" class="text-2xl font-extrabold text-emerald-300 tabular-nums">0</span>
-            <span class="text-xs font-bold text-rose-200">日達成</span>
+        <div class="rounded-3xl bg-white/10 p-2.5 text-center ring-1 ring-white/15">
+          <div class="text-[10px] font-semibold text-rose-200">今月の達成</div>
+          <div class="mt-0.5 flex items-baseline justify-center gap-0.5">
+            <span id="abs-monthlyDays" class="text-xl font-extrabold text-emerald-300 tabular-nums">0</span>
+            <span class="text-[10px] font-bold text-rose-200">日</span>
           </div>
+          <div id="abs-monthlyTime" class="text-[10px] font-semibold text-rose-200/80 tabular-nums">0秒</div>
+        </div>
+        <div class="rounded-3xl bg-white/10 p-2.5 text-center ring-1 ring-white/15">
+          <div class="text-[10px] font-semibold text-rose-200">今日の合計</div>
+          <div id="abs-todayTime" class="mt-0.5 text-xl font-extrabold text-sky-300 tabular-nums">0秒</div>
+        </div>
+      </section>
+
+      <!-- 筋トレ時間計測ストップウォッチ -->
+      <section class="flex items-center justify-between gap-2 rounded-3xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15">
+        <div class="min-w-0">
+          <div class="text-[10px] font-bold text-rose-200/80">⏱ 筋トレ時間計測</div>
+          <div id="abs-swDisplay" class="text-2xl font-extrabold tracking-wider text-white tabular-nums">00:00</div>
+        </div>
+        <div class="flex shrink-0 items-center gap-1.5">
+          <button id="abs-swStartPauseBtn" type="button" class="min-h-[38px] rounded-2xl bg-rose-500/35 px-3 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/40 transition active:scale-95">
+            開始
+          </button>
+          <button id="abs-swRecordBtn" type="button" class="min-h-[38px] rounded-2xl bg-emerald-500 px-3 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-95 hover:bg-emerald-400">
+            記録
+          </button>
+          <button id="abs-swResetBtn" type="button" class="min-h-[38px] rounded-2xl bg-white/10 px-2.5 text-xs font-bold text-rose-200/80 ring-1 ring-white/15 transition active:scale-95 hover:bg-white/20">
+            ﾘｾｯﾄ
+          </button>
         </div>
       </section>
 
@@ -1044,26 +1093,28 @@
           playsinline
           webkit-playsinline
           controls
-          class="hidden max-h-[38dvh] w-full bg-black object-contain"
+          class="hidden max-h-[34dvh] w-full bg-black object-contain"
         ></video>
-        <div id="abs-videoPlaceholder" class="flex min-h-[210px] flex-col items-center justify-center gap-2 p-6 text-center">
+        <div id="abs-videoPlaceholder" class="flex min-h-[170px] flex-col items-center justify-center gap-2 p-5 text-center">
           <span class="text-3xl">🎬</span>
-          <p class="text-xs font-bold text-rose-100">腹筋コースの動画（MP4など）を登録してください</p>
-          <p class="text-[11px] text-rose-200/70">1度選ぶと端末に保存され、次回からスタートですぐ再生できます</p>
+          <p class="text-xs font-bold text-rose-100">「＋動画」から筋トレ動画（MP4など）を登録してください</p>
+          <p class="text-[11px] text-rose-200/70">複数登録してプルダウンですぐ切り替えられます</p>
         </div>
       </section>
 
-      <!-- 動画選択＆音量レベルトグル -->
+      <!-- 動画選択（複数プルダウン）＆音量レベルトグル -->
       <section class="flex flex-col gap-2.5 rounded-3xl bg-white/10 p-3.5 ring-1 ring-white/15">
-        <div class="flex items-center justify-between gap-2">
-          <!-- AndroidでGoogleフォトではなく内部ストレージ（ファイル）を直接開けるようacceptを解除 -->
-          <input id="abs-videoFileInput" type="file" class="hidden" />
-          <button id="abs-selectVideoBtn" type="button" class="min-h-[38px] shrink-0 rounded-xl bg-rose-500/30 px-3 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/40 transition active:scale-95 hover:bg-rose-500/40">
-            動画を選ぶ
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- AndroidでGoogleフォトではなく内部ストレージを直接開けるようacceptを解除 -->
+          <input id="abs-videoFileInput" type="file" multiple class="hidden" />
+          <button id="abs-selectVideoBtn" type="button" class="min-h-[36px] shrink-0 rounded-xl bg-rose-500/35 px-2.5 text-[11px] font-extrabold text-rose-50 ring-1 ring-rose-300/40 transition active:scale-95">
+            ＋動画
           </button>
-          <span id="abs-videoNameLabel" class="min-w-0 flex-1 truncate text-xs font-medium text-rose-100/80">動画未選択</span>
-          <button id="abs-clearVideoBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl px-2 text-xs font-bold text-rose-200 hover:bg-white/10">
-            解除
+          <select id="abs-videoSelect" aria-label="筋トレ動画選択" class="min-h-[36px] min-w-0 flex-1 truncate rounded-xl border border-rose-200/20 bg-slate-900/90 px-2 text-[11px] font-bold text-rose-100 outline-none focus:border-rose-300">
+            <option value="">動画未登録</option>
+          </select>
+          <button id="abs-clearVideoBtn" type="button" class="hidden min-h-[36px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">
+            削除
           </button>
         </div>
 
@@ -1072,17 +1123,17 @@
           <button id="abs-volumeToggleBtn" type="button" aria-pressed="true" class="min-h-[36px] w-[86px] shrink-0 rounded-xl bg-rose-500/35 px-2.5 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/50 transition active:scale-95">
             音量 ON
           </button>
-          <input id="abs-volumeSlider" type="range" min="0" max="100" step="1" value="80" aria-label="腹筋動画の音量" class="h-2 w-full cursor-pointer accent-rose-400" />
+          <input id="abs-volumeSlider" type="range" min="0" max="100" step="1" value="80" aria-label="筋トレ動画の音量" class="h-2 w-full cursor-pointer accent-rose-400" />
           <span id="abs-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-rose-100 tabular-nums">80%</span>
         </div>
       </section>
 
       <!-- 操作ボタン -->
       <footer class="grid grid-cols-3 gap-2">
-        <button id="abs-startPauseBtn" type="button" class="col-span-2 flex min-h-[54px] items-center justify-center rounded-3xl bg-rose-400 px-4 text-base font-extrabold text-slate-950 shadow-lg transition active:scale-[0.98] hover:bg-rose-300">
+        <button id="abs-startPauseBtn" type="button" class="col-span-2 flex min-h-[52px] items-center justify-center rounded-3xl bg-rose-400 px-4 text-base font-extrabold text-slate-950 shadow-lg transition active:scale-[0.98] hover:bg-rose-300">
           スタート
         </button>
-        <button id="abs-toggleDoneBtn" type="button" class="col-span-1 flex min-h-[54px] items-center justify-center rounded-3xl bg-emerald-500 px-2 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-emerald-400">
+        <button id="abs-toggleDoneBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-emerald-500 px-2 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-[0.98] hover:bg-emerald-400">
           達成にする
         </button>
       </footer>
@@ -1212,34 +1263,14 @@
         <span id="break90-elapsedLabel" class="text-[11px] font-semibold text-slate-400 tabular-nums">経過 0分</span>
       </div>
 
-      <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-300">
+    <label class="mt-2 flex cursor-pointer items-center gap-2 text-xs font-bold text-slate-300">
         <input id="break90-keepAwakeCheckbox" type="checkbox" class="h-4 w-4 rounded accent-amber-400" />
         <span>画面ロック防止（タイマー中は消灯しにくくする）</span>
       </label>
 
-      <div class="mt-2.5 rounded-2xl bg-slate-950/70 p-3 ring-1 ring-white/10">
-        <div class="flex items-center justify-between gap-2">
-          <input id="break90-musicInput" type="file" accept="audio/*" class="hidden" />
-          <button id="break90-selectMusicBtn" type="button" class="shrink-0 rounded-xl bg-amber-400/20 px-3 py-1.5 text-xs font-extrabold text-amber-200 ring-1 ring-amber-300/40 active:scale-95">
-            曲を選ぶ
-          </button>
-          <span id="break90-musicName" class="min-w-0 flex-1 truncate text-xs text-slate-300">未選択（内蔵ストレージから選択）</span>
-          <button id="break90-musicPlayBtn" type="button" class="shrink-0 rounded-xl bg-emerald-500/25 px-2.5 py-1.5 text-xs font-extrabold text-emerald-200 ring-1 ring-emerald-400/40 active:scale-95">
-            曲再生
-          </button>
-          <button id="break90-clearMusicBtn" type="button" class="hidden shrink-0 rounded-xl px-2 py-1 text-xs font-bold text-slate-400 hover:bg-white/10">
-            解除
-          </button>
-        </div>
-
-        <div class="mt-2.5 flex items-center gap-2 text-xs">
-          <span class="w-14 shrink-0 font-bold text-amber-200">曲音量</span>
-          <input id="break90-musicVolumeSlider" type="range" min="0" max="100" value="60" class="h-2 flex-1 cursor-pointer accent-amber-400" />
-          <span id="break90-musicVolumeLabel" class="w-10 text-right font-bold tabular-nums text-slate-200">60%</span>
-        </div>
-
-        <div class="mt-2 flex items-center gap-2 text-xs">
-          <span class="w-14 shrink-0 font-bold text-rose-200">音音量</span>
+      <div class="mt-2.5 rounded-2xl bg-slate-950/70 px-3 py-2.5 ring-1 ring-white/10">
+        <div class="flex items-center gap-2 text-xs">
+          <span class="w-16 shrink-0 font-bold text-rose-200">アラーム</span>
           <input id="break90-alarmVolumeSlider" type="range" min="0" max="100" value="80" class="h-2 flex-1 cursor-pointer accent-rose-400" />
           <span id="break90-alarmVolumeLabel" class="w-10 text-right font-bold tabular-nums text-slate-200">80%</span>
         </div>
@@ -1272,7 +1303,7 @@
           </button>
         </div>
 
-        <!-- 縦ドラムロール（1〜90分） -->
+       <!-- 縦ドラムロール（1〜90分） -->
         <div class="relative mt-3 h-[120px] overflow-hidden rounded-2xl bg-slate-950/75 ring-1 ring-indigo-300/25">
           <!-- 中央の選択ガイド帯 -->
           <div class="pointer-events-none absolute top-10 right-2 left-2 z-10 h-10 rounded-xl bg-indigo-400/20 ring-1 ring-indigo-300/45"></div>
@@ -1280,6 +1311,29 @@
           <div class="pointer-events-none absolute top-0 right-0 left-0 z-10 h-8 bg-gradient-to-b from-slate-950/90 to-transparent"></div>
           <div class="pointer-events-none absolute right-0 bottom-0 left-0 z-10 h-8 bg-gradient-to-t from-slate-950/90 to-transparent"></div>
           <div id="nap-wheel" class="nap-wheel h-full snap-y snap-mandatory overflow-y-auto overscroll-contain"></div>
+        </div>
+
+        <!-- 睡眠用BGM選択＆曲音量 -->
+        <div class="mt-3 rounded-2xl bg-slate-950/65 p-3 ring-1 ring-indigo-300/25">
+          <div class="flex items-center justify-between gap-2">
+            <input id="break90-musicInput" type="file" accept="audio/*" class="hidden" />
+            <button id="break90-selectMusicBtn" type="button" class="shrink-0 rounded-xl bg-indigo-400/20 px-3 py-1.5 text-xs font-extrabold text-indigo-100 ring-1 ring-indigo-300/40 active:scale-95">
+              曲を選ぶ
+            </button>
+            <span id="break90-musicName" class="min-w-0 flex-1 truncate text-xs text-indigo-100/80">未選択（内蔵ストレージから選択）</span>
+            <button id="break90-musicPlayBtn" type="button" class="shrink-0 rounded-xl bg-emerald-500/25 px-2.5 py-1.5 text-xs font-extrabold text-emerald-200 ring-1 ring-emerald-400/40 active:scale-95">
+              曲再生
+            </button>
+            <button id="break90-clearMusicBtn" type="button" class="hidden shrink-0 rounded-xl px-2 py-1 text-xs font-bold text-indigo-200/70 hover:bg-white/10">
+              解除
+            </button>
+          </div>
+
+          <div class="mt-2.5 flex items-center gap-2 text-xs">
+            <span class="w-14 shrink-0 font-bold text-indigo-200">曲音量</span>
+            <input id="break90-musicVolumeSlider" type="range" min="0" max="100" value="60" class="h-2 flex-1 cursor-pointer accent-indigo-400" />
+            <span id="break90-musicVolumeLabel" class="w-10 text-right font-bold tabular-nums text-indigo-100">60%</span>
+          </div>
         </div>
 
         <div class="mt-3 grid grid-cols-3 gap-2">
@@ -1834,6 +1888,7 @@
           stretchSets: Number(raw.stretchSets) || 0,
           stretchSeconds: Number(raw.stretchSeconds) || 0,
           absDone: Boolean(raw.absDone),
+          absSeconds: Number(raw.absSeconds) || 0,
           focusSets: Number(raw.focusSets) || 0,
           focusSeconds: Number(raw.focusSeconds) || 0,
           mood: raw.mood && MOOD_META[raw.mood] ? raw.mood : '',
@@ -2275,6 +2330,7 @@
           let stretchSeconds = 0;
           let stretchDays = 0;
           let absDays = 0;
+          let absSeconds = 0;
           let focusSets = 0;
           let focusSeconds = 0;
           let moodTotal = 0;
@@ -2289,6 +2345,7 @@
             const ss = Number(d.stretchSets) || 0;
             const st = Number(d.stretchSeconds) || 0;
             const ad = Boolean(d.absDone);
+            const at = Number(d.absSeconds) || 0;
             const fs = Number(d.focusSets) || 0;
             const ft = Number(d.focusSeconds) || 0;
             runKm += rk;
@@ -2298,6 +2355,7 @@
             stretchSeconds += st;
             if (ss > 0 || st > 0) stretchDays += 1;
             if (ad) absDays += 1;
+            absSeconds += at;
             focusSets += fs;
             focusSeconds += ft;
             if (d.mood && MOOD_META[d.mood]) {
@@ -2343,6 +2401,7 @@
             stretchSeconds,
             stretchDays,
             absDays,
+            absSeconds,
             focusSets,
             focusSeconds,
             moodTotal,
@@ -2420,14 +2479,14 @@
           stretchValue.textContent = `${day.stretchSets}セット`;
           stretchSub.textContent = formatDurationSec(day.stretchSeconds);
           stretchMonthMini.textContent = `今月 ${stats.stretchDays}日達成 / ${formatDurationSec(stats.stretchSeconds)} (${stats.stretchSets}セット)`;
-          // 腹筋コース
+          // 筋トレ
           const absStreak = calcAbsStreak();
           absStreakBadge.textContent = absStreak > 0 ? `🔥${absStreak}日連続` : '0日連続';
           absValue.textContent = day.absDone ? '達成 ✓' : '未達成';
           absValue.className = day.absDone
             ? 'mt-1.5 text-xl font-extrabold tracking-tight text-rose-600'
             : 'mt-1.5 text-xl font-extrabold tracking-tight text-slate-400';
-          absMonthMini.textContent = `今月 ${stats.absDays}日達成`;
+         absMonthMini.textContent = `今月 ${stats.absDays}日 / ${formatDurationSec(stats.absSeconds)}`;
 
           // ポモドーロ集中時間
           focusSetsBadge.textContent = `${day.focusSets}セット`;
@@ -2471,7 +2530,7 @@
           monthStretchTime.textContent = formatDurationSec(stats.stretchSeconds);
           monthStretchDays.textContent = `今月 ${stats.stretchDays}日達成`;
           monthAbsDays.textContent = `${stats.absDays}日達成`;
-          monthAbsStreak.textContent = absStreak > 0 ? `🔥 ${absStreak}日連続` : '連続 0日';
+         monthAbsStreak.textContent = `${absStreak > 0 ? `🔥 ${absStreak}日連続` : '連続 0日'} ・ ${formatDurationSec(stats.absSeconds)}`;
           monthFocusTime.textContent = formatDurationSec(stats.focusSeconds);
           monthFocusSets.textContent = `${stats.focusSets}セット完了`;
 
@@ -4321,12 +4380,172 @@
             stepStretch();
           }
         });
-
-        // 端末保存されたストレッチBGMを復元
+// 端末保存されたストレッチBGMを復元
         loadMediaFile('stretch_bgm').then((rec) => {
           if (rec && rec.blob) applyCustomBgm(rec.blob, rec.name || '選択したBGM');
         });
+     // ストレッチ動画（内部ストレージ保存・複数登録＆プルダウン切替）
+        const STR_VIDEO_META_KEY = 'stretch_video_playlist_meta_v1';
+        const STR_VIDEO_SELECTED_KEY = 'stretch_video_selected_id_v1';
+        const strVideoPlayer = document.getElementById('str-videoPlayer');
+        const strVideoFileInput = document.getElementById('str-videoFileInput');
+        const strSelectVideoBtn = document.getElementById('str-selectVideoBtn');
+        const strVideoSelect = document.getElementById('str-videoSelect');
+        const strVideoMuteBtn = document.getElementById('str-videoMuteBtn');
+        const strClearVideoBtn = document.getElementById('str-clearVideoBtn');
 
+        let strVideoList = readJsonStorage(STR_VIDEO_META_KEY, []);
+        if (!Array.isArray(strVideoList)) strVideoList = [];
+        let selectedStrVideoId = window.localStorage.getItem(STR_VIDEO_SELECTED_KEY) || '';
+        let strVideoUrl = null;
+
+        function syncStrVideoMuteUi() {
+          if (!strVideoPlayer || !strVideoMuteBtn) return;
+          const isMuted = Boolean(strVideoPlayer.muted);
+          strVideoMuteBtn.textContent = isMuted ? '音 OFF' : '音 ON';
+          strVideoMuteBtn.className = isMuted
+            ? 'min-h-[34px] shrink-0 rounded-xl bg-slate-800 px-2.5 text-[11px] font-bold text-slate-400 ring-1 ring-slate-700 active:scale-95'
+            : 'min-h-[34px] shrink-0 rounded-xl bg-indigo-500/35 px-2.5 text-[11px] font-extrabold text-indigo-50 ring-1 ring-indigo-300/40 active:scale-95';
+        }
+
+        function renderStrVideoOptions() {
+          if (!strVideoSelect) return;
+          strVideoSelect.innerHTML = '';
+          const noneOpt = document.createElement('option');
+          noneOpt.value = '';
+          noneOpt.textContent = strVideoList.length > 0 ? '動画を選択...' : '動画未登録';
+          strVideoSelect.appendChild(noneOpt);
+
+          strVideoList.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = `🎬 ${item.name}`;
+            strVideoSelect.appendChild(opt);
+          });
+
+          const exists = strVideoList.some((m) => m.id === selectedStrVideoId);
+          if (!exists) selectedStrVideoId = '';
+          strVideoSelect.value = selectedStrVideoId;
+        }
+
+        function clearStrVideoPlayer() {
+          if (!strVideoPlayer) return;
+          strVideoPlayer.pause();
+          strVideoPlayer.removeAttribute('src');
+          strVideoPlayer.load();
+          if (strVideoUrl) { URL.revokeObjectURL(strVideoUrl); strVideoUrl = null; }
+          strVideoPlayer.classList.add('hidden');
+          if (strVideoMuteBtn) strVideoMuteBtn.classList.add('hidden');
+          if (strClearVideoBtn) strClearVideoBtn.classList.add('hidden');
+        }
+
+        async function activateStretchVideo(videoId) {
+          selectedStrVideoId = videoId || '';
+          window.localStorage.setItem(STR_VIDEO_SELECTED_KEY, selectedStrVideoId);
+          renderStrVideoOptions();
+
+          if (!selectedStrVideoId) {
+            clearStrVideoPlayer();
+            return;
+          }
+
+          const rec = await loadMediaFile(`stretch_video_track_${selectedStrVideoId}`);
+          if (rec && rec.blob && strVideoPlayer) {
+            strVideoPlayer.pause();
+            if (strVideoUrl) URL.revokeObjectURL(strVideoUrl);
+            strVideoUrl = URL.createObjectURL(rec.blob);
+            strVideoPlayer.src = strVideoUrl;
+            strVideoPlayer.classList.remove('hidden');
+            if (strVideoMuteBtn) strVideoMuteBtn.classList.remove('hidden');
+            if (strClearVideoBtn) strClearVideoBtn.classList.remove('hidden');
+            syncStrVideoMuteUi();
+          } else {
+            clearStrVideoPlayer();
+          }
+        }
+
+        if (strVideoSelect) {
+          strVideoSelect.addEventListener('change', () => {
+            activateStretchVideo(strVideoSelect.value);
+          });
+        }
+
+        if (strSelectVideoBtn && strVideoFileInput) {
+          strSelectVideoBtn.addEventListener('click', () => {
+            strVideoFileInput.value = '';
+            strVideoFileInput.click();
+          });
+          strVideoFileInput.addEventListener('change', async (e) => {
+            const files = Array.from((e.target && e.target.files) || []);
+            if (files.length === 0) return;
+            let addedCount = 0;
+            let lastId = '';
+            for (let i = 0; i < files.length; i += 1) {
+              const f = files[i];
+              const isVideo =
+                (f.type && f.type.startsWith('video/')) ||
+                /\.(mp4|mov|webm|m4v|mkv|avi)$/i.test(f.name || '');
+              if (!isVideo) continue;
+              const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+              const cleanName = f.name.replace(/\.[^/.]+$/, '');
+              await saveMediaFile(`stretch_video_track_${id}`, f, cleanName);
+              strVideoList.push({ id, name: cleanName });
+              lastId = id;
+              addedCount += 1;
+            }
+            if (addedCount === 0) {
+              showToast('動画ファイル（MP4など）を選んでください');
+              return;
+            }
+            writeJsonStorage(STR_VIDEO_META_KEY, strVideoList);
+            await activateStretchVideo(lastId);
+            showToast(`${addedCount}本の動画をリストに追加しました`);
+          });
+        }
+
+        if (strVideoMuteBtn && strVideoPlayer) {
+          strVideoMuteBtn.addEventListener('click', () => {
+            strVideoPlayer.muted = !strVideoPlayer.muted;
+            syncStrVideoMuteUi();
+          });
+          strVideoPlayer.addEventListener('volumechange', syncStrVideoMuteUi);
+        }
+
+        if (strClearVideoBtn) {
+          strClearVideoBtn.addEventListener('click', async () => {
+            if (!selectedStrVideoId) return;
+            const targetId = selectedStrVideoId;
+            strVideoList = strVideoList.filter((m) => m.id !== targetId);
+            writeJsonStorage(STR_VIDEO_META_KEY, strVideoList);
+            await deleteMediaFile(`stretch_video_track_${targetId}`);
+            const nextId = strVideoList.length > 0 ? strVideoList[0].id : '';
+            await activateStretchVideo(nextId);
+            showToast('リストから動画を削除しました');
+          });
+        }
+
+        // 旧単一保存（stretch_video）があれば自動でリストへ移行して復元
+        (async () => {
+          if (strVideoList.length === 0) {
+            const legacy = await loadMediaFile('stretch_video');
+            if (legacy && legacy.blob) {
+              const id = `${Date.now()}_legacy`;
+              const cleanName = (legacy.name || '登録済み動画').replace(/\.[^/.]+$/, '');
+              await saveMediaFile(`stretch_video_track_${id}`, legacy.blob, cleanName);
+              strVideoList.push({ id, name: cleanName });
+              writeJsonStorage(STR_VIDEO_META_KEY, strVideoList);
+              selectedStrVideoId = id;
+            }
+          }
+          renderStrVideoOptions();
+          if (selectedStrVideoId) {
+            await activateStretchVideo(selectedStrVideoId);
+          }
+        })();
+
+        viewLeaveHooks.stretch = () => {
+          if (strVideoPlayer && !strVideoPlayer.paused) strVideoPlayer.pause();
+        };
         viewRefreshHooks.stretch = renderStretchStats;
         renderStretchStats();
         renderMeter();
@@ -5028,15 +5247,21 @@
       // =========================================================
       // モジュール6: 腹筋コース（端末動画保存＆連続・月間達成日数）
       // =========================================================
-      function initAbsModule() {
+     function initAbsModule() {
+        const ABS_VIDEO_META_KEY = 'abs_video_playlist_meta_v1';
+        const ABS_VIDEO_SELECTED_KEY = 'abs_video_selected_id_v1';
+        const ABS_SW_KEY = 'abs_training_stopwatch_v1';
+
         const todayStatusBadge = document.getElementById('abs-todayStatusBadge');
         const streakCountEl = document.getElementById('abs-streakCount');
         const monthlyDaysEl = document.getElementById('abs-monthlyDays');
+        const monthlyTimeEl = document.getElementById('abs-monthlyTime');
+        const todayTimeEl = document.getElementById('abs-todayTime');
         const videoPlayer = document.getElementById('abs-videoPlayer');
         const videoPlaceholder = document.getElementById('abs-videoPlaceholder');
         const videoFileInput = document.getElementById('abs-videoFileInput');
         const selectVideoBtn = document.getElementById('abs-selectVideoBtn');
-        const videoNameLabel = document.getElementById('abs-videoNameLabel');
+        const videoSelect = document.getElementById('abs-videoSelect');
         const clearVideoBtn = document.getElementById('abs-clearVideoBtn');
         const volumeToggleBtn = document.getElementById('abs-volumeToggleBtn');
         const volumeSlider = document.getElementById('abs-volumeSlider');
@@ -5044,11 +5269,22 @@
         const startPauseBtn = document.getElementById('abs-startPauseBtn');
         const toggleDoneBtn = document.getElementById('abs-toggleDoneBtn');
 
+        // 筋トレ時間計測ストップウォッチ DOM
+        const swDisplay = document.getElementById('abs-swDisplay');
+        const swStartPauseBtn = document.getElementById('abs-swStartPauseBtn');
+        const swRecordBtn = document.getElementById('abs-swRecordBtn');
+        const swResetBtn = document.getElementById('abs-swResetBtn');
+
         const saved = readJsonStorage(ABS_SETTINGS_KEY, { volOn: true, vol: 80 });
         let volOn = saved.volOn !== false;
         let vol = Math.min(100, Math.max(0, Number(saved.vol) ?? 80));
+        let absVideoList = readJsonStorage(ABS_VIDEO_META_KEY, []);
+        if (!Array.isArray(absVideoList)) absVideoList = [];
+        let selectedAbsVideoId = window.localStorage.getItem(ABS_VIDEO_SELECTED_KEY) || '';
+        let currentVideoTitle = '筋トレ';
         let videoUrl = null;
         let wakeLock = null;
+
         // 画面ロック時もOSによる映像デコーダ停止を回避して裏で継続再生するための音声トラック
         let bgAudio = null;
         let useAudioDriver = false;
@@ -5077,7 +5313,7 @@
             if (!('mediaSession' in navigator)) return;
             if (state === 'playing' && typeof MediaMetadata === 'function') {
               navigator.mediaSession.metadata = new MediaMetadata({
-                title: videoNameLabel.textContent || '腹筋コース',
+                title: currentVideoTitle || '筋トレ',
                 artist: 'ととのうログ',
               });
             }
@@ -5105,7 +5341,6 @@
             bgAudio.muted = isMuted;
           }
           if (useAudioDriver) {
-            // 二重再生を防ぐため音声は bgAudio 側から出力し、映像側はミュートにする
             videoPlayer.muted = true;
             videoPlayer.volume = 0;
           } else {
@@ -5125,7 +5360,9 @@
         function renderAbsStats() {
           const todayKey = toDateKey(new Date());
           const days = loadBoardDays();
-          const todayDone = Boolean(days[todayKey] && days[todayKey].absDone);
+          const todayRec = days[todayKey] || {};
+          const todayDone = Boolean(todayRec.absDone);
+          const todaySec = Number(todayRec.absSeconds) || 0;
 
           // 連続達成日数
           const cur = new Date();
@@ -5136,16 +5373,22 @@
             cur.setDate(cur.getDate() - 1);
           }
 
-          // 今月の達成日数
+          // 今月の達成日数＆累計時間
           const now = new Date();
           const prefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-`;
           let monthDays = 0;
+          let monthSec = 0;
           Object.entries(days).forEach(([k, d]) => {
-            if (k.startsWith(prefix) && d && d.absDone) monthDays += 1;
+            if (k.startsWith(prefix) && d) {
+              if (d.absDone) monthDays += 1;
+              monthSec += Number(d.absSeconds) || 0;
+            }
           });
 
           streakCountEl.textContent = String(streak);
           monthlyDaysEl.textContent = String(monthDays);
+          if (monthlyTimeEl) monthlyTimeEl.textContent = formatDurationSec(monthSec);
+          if (todayTimeEl) todayTimeEl.textContent = formatDurationSec(todaySec);
           todayStatusBadge.textContent = todayDone ? '今日 達成 ✓' : '今日 未達成';
           todayStatusBadge.className = todayDone
             ? 'shrink-0 rounded-full bg-emerald-500/30 px-3 py-1 text-xs font-extrabold text-emerald-200 ring-1 ring-emerald-300/50'
@@ -5166,18 +5409,14 @@
           relWake();
           updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, absDone: true }));
           renderAbsStats();
-          showToast('💪 腹筋コース達成を記録しました！');
+          showToast('💪 筋トレ達成を記録しました！');
         }
 
         function stopAbsPlayback() {
           wantsPlayback = false;
-          if (bgAudio) {
-            bgAudio.pause();
-          }
+          if (bgAudio) bgAudio.pause();
           syncingVideoFromAudio = true;
-          if (!videoPlayer.paused) {
-            videoPlayer.pause();
-          }
+          if (!videoPlayer.paused) videoPlayer.pause();
           syncingVideoFromAudio = false;
           startPauseBtn.textContent = 'スタート';
           updateMediaSession('paused');
@@ -5186,13 +5425,12 @@
 
         function startAbsPlayback(explicitTime) {
           if (!videoUrl) {
-            showToast('先に「動画を選ぶ」から腹筋動画を登録してください');
+            showToast('先に「＋動画」から筋トレ動画を登録してください');
             return;
           }
           if (currentView !== 'abs') return;
 
-          const isEnded =
-            (useAudioDriver && bgAudio && bgAudio.ended) || videoPlayer.ended;
+          const isEnded = (useAudioDriver && bgAudio && bgAudio.ended) || videoPlayer.ended;
           const startPos =
             typeof explicitTime === 'number' && Number.isFinite(explicitTime)
               ? explicitTime
@@ -5205,13 +5443,10 @@
           startPauseBtn.textContent = '一時停止';
 
           if (bgAudio) {
-            // 再生開始時の二重音を防ぐため一時的に映像側をミュートして裏再生用オーディオを起動
             videoPlayer.muted = true;
             videoPlayer.volume = 0;
             try {
-              if (Math.abs((bgAudio.currentTime || 0) - startPos) > 0.25) {
-                bgAudio.currentTime = startPos;
-              }
+              if (Math.abs((bgAudio.currentTime || 0) - startPos) > 0.25) bgAudio.currentTime = startPos;
             } catch (_e) {}
             bgAudio.volume = Math.min(1, Math.max(0, vol / 100));
             bgAudio.muted = !volOn || vol <= 0;
@@ -5239,9 +5474,7 @@
 
           syncingVideoFromAudio = true;
           try {
-            if (Math.abs((videoPlayer.currentTime || 0) - startPos) > 0.25) {
-              videoPlayer.currentTime = startPos;
-            }
+            if (Math.abs((videoPlayer.currentTime || 0) - startPos) > 0.25) videoPlayer.currentTime = startPos;
           } catch (_e) {}
           videoPlayer
             .play()
@@ -5262,47 +5495,27 @@
           useAudioDriver = false;
         }
 
-        function applyVideo(blob, name) {
-          stopAbsPlayback();
-          destroyBgAudio();
-          if (videoUrl) URL.revokeObjectURL(videoUrl);
-          videoUrl = URL.createObjectURL(blob);
-          videoPlayer.src = videoUrl;
+        function renderAbsVideoOptions() {
+          if (!videoSelect) return;
+          videoSelect.innerHTML = '';
+          const noneOpt = document.createElement('option');
+          noneOpt.value = '';
+          noneOpt.textContent = absVideoList.length > 0 ? '動画を選択...' : '動画未登録';
+          videoSelect.appendChild(noneOpt);
 
-          const audio = new Audio(videoUrl);
-          audio.preload = 'auto';
-          audio.playsInline = true;
-          audio.addEventListener('ended', () => {
-            if (useAudioDriver) {
-              handleCourseCompleted();
-            }
+          absVideoList.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = `🎬 ${item.name}`;
+            videoSelect.appendChild(opt);
           });
-          bgAudio = audio;
 
-          videoPlayer.classList.remove('hidden');
-          videoPlaceholder.classList.add('hidden');
-          videoNameLabel.textContent = name;
-          clearVideoBtn.classList.remove('hidden');
-          syncVideoVolume();
+          const exists = absVideoList.some((m) => m.id === selectedAbsVideoId);
+          if (!exists) selectedAbsVideoId = '';
+          videoSelect.value = selectedAbsVideoId;
         }
 
-        selectVideoBtn.addEventListener('click', () => videoFileInput.click());
-        videoFileInput.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (!f) return;
-          const isVideo =
-            (f.type && f.type.startsWith('video/')) ||
-            /\.(mp4|mov|webm|m4v|mkv|avi)$/i.test(f.name || '');
-          if (!isVideo) {
-            showToast('動画ファイル（MP4など）を選んでください');
-            videoFileInput.value = '';
-            return;
-          }
-          applyVideo(f, f.name);
-          saveMediaFile('abs_course_video', f, f.name);
-          showToast('腹筋動画を端末に保存しました');
-        });
-        clearVideoBtn.addEventListener('click', () => {
+        function clearAbsVideoPlayer() {
           stopAbsPlayback();
           destroyBgAudio();
           videoPlayer.removeAttribute('src');
@@ -5310,24 +5523,105 @@
           if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
           videoPlayer.classList.add('hidden');
           videoPlaceholder.classList.remove('hidden');
-          videoFileInput.value = '';
-          videoNameLabel.textContent = '動画未選択';
-          clearVideoBtn.classList.add('hidden');
-          deleteMediaFile('abs_course_video');
+          if (clearVideoBtn) clearVideoBtn.classList.add('hidden');
+          currentVideoTitle = '筋トレ';
           updateMediaSession('none');
-          showToast('腹筋動画を解除しました');
+        }
+
+        function applyVideo(blob, name) {
+          stopAbsPlayback();
+          destroyBgAudio();
+          if (videoUrl) URL.revokeObjectURL(videoUrl);
+          videoUrl = URL.createObjectURL(blob);
+          videoPlayer.src = videoUrl;
+          currentVideoTitle = name || '筋トレ';
+
+          const audio = new Audio(videoUrl);
+          audio.preload = 'auto';
+          audio.playsInline = true;
+          audio.addEventListener('ended', () => {
+            if (useAudioDriver) handleCourseCompleted();
+          });
+          bgAudio = audio;
+
+          videoPlayer.classList.remove('hidden');
+          videoPlaceholder.classList.add('hidden');
+          if (clearVideoBtn) clearVideoBtn.classList.remove('hidden');
+          syncVideoVolume();
+        }
+
+        async function activateAbsVideo(videoId) {
+          selectedAbsVideoId = videoId || '';
+          window.localStorage.setItem(ABS_VIDEO_SELECTED_KEY, selectedAbsVideoId);
+          renderAbsVideoOptions();
+
+          if (!selectedAbsVideoId) {
+            clearAbsVideoPlayer();
+            return;
+          }
+          const rec = await loadMediaFile(`abs_video_track_${selectedAbsVideoId}`);
+          if (rec && rec.blob) {
+            applyVideo(rec.blob, rec.name || '筋トレ動画');
+          } else {
+            clearAbsVideoPlayer();
+          }
+        }
+
+        if (videoSelect) {
+          videoSelect.addEventListener('change', () => {
+            activateAbsVideo(videoSelect.value);
+          });
+        }
+
+        selectVideoBtn.addEventListener('click', () => {
+          videoFileInput.value = '';
+          videoFileInput.click();
+        });
+        videoFileInput.addEventListener('change', async (e) => {
+          const files = Array.from((e.target && e.target.files) || []);
+          if (files.length === 0) return;
+          let addedCount = 0;
+          let lastId = '';
+          for (let i = 0; i < files.length; i += 1) {
+            const f = files[i];
+            const isVideo =
+              (f.type && f.type.startsWith('video/')) ||
+              /\.(mp4|mov|webm|m4v|mkv|avi)$/i.test(f.name || '');
+            if (!isVideo) continue;
+            const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+            const cleanName = f.name.replace(/\.[^/.]+$/, '');
+            await saveMediaFile(`abs_video_track_${id}`, f, cleanName);
+            absVideoList.push({ id, name: cleanName });
+            lastId = id;
+            addedCount += 1;
+          }
+          if (addedCount === 0) {
+            showToast('動画ファイル（MP4など）を選んでください');
+            return;
+          }
+          writeJsonStorage(ABS_VIDEO_META_KEY, absVideoList);
+          await activateAbsVideo(lastId);
+          showToast(`${addedCount}本の動画をリストに追加しました`);
+        });
+
+        clearVideoBtn.addEventListener('click', async () => {
+          if (!selectedAbsVideoId) return;
+          const targetId = selectedAbsVideoId;
+          absVideoList = absVideoList.filter((m) => m.id !== targetId);
+          writeJsonStorage(ABS_VIDEO_META_KEY, absVideoList);
+          await deleteMediaFile(`abs_video_track_${targetId}`);
+          const nextId = absVideoList.length > 0 ? absVideoList[0].id : '';
+          await activateAbsVideo(nextId);
+          showToast('リストから動画を削除しました');
         });
 
         startPauseBtn.addEventListener('click', () => {
           if (!videoUrl) {
-            showToast('先に「動画を選ぶ」から腹筋動画を登録してください');
+            showToast('先に「＋動画」から筋トレ動画を登録してください');
             return;
           }
-          if (!wantsPlayback) {
-            startAbsPlayback();
-          } else {
-            stopAbsPlayback();
-          }
+          if (!wantsPlayback) startAbsPlayback();
+          else stopAbsPlayback();
         });
 
         videoPlayer.addEventListener('play', () => {
@@ -5340,9 +5634,8 @@
             stopAbsPlayback();
             return;
           }
-          if (!wantsPlayback) {
-            startAbsPlayback(videoPlayer.currentTime);
-          } else {
+          if (!wantsPlayback) startAbsPlayback(videoPlayer.currentTime);
+          else {
             startPauseBtn.textContent = '一時停止';
             reqWake();
           }
@@ -5350,11 +5643,7 @@
 
         videoPlayer.addEventListener('pause', () => {
           if (syncingVideoFromAudio) return;
-          if (document.visibilityState !== 'visible' || document.hidden) {
-            // 画面ロックによるOS側の映像停止では裏再生を止めない
-            return;
-          }
-          // 端末によっては電源ボタン押下直後に visibilitychange より先に pause が発火するため少し待って判定
+          if (document.visibilityState !== 'visible' || document.hidden) return;
           window.setTimeout(() => {
             if (
               document.visibilityState === 'visible' &&
@@ -5377,19 +5666,14 @@
             bgAudio &&
             Math.abs((bgAudio.currentTime || 0) - videoPlayer.currentTime) > 0.35
           ) {
-            try {
-              bgAudio.currentTime = videoPlayer.currentTime;
-            } catch (_e) {}
+            try { bgAudio.currentTime = videoPlayer.currentTime; } catch (_e) {}
           }
         });
 
         videoPlayer.addEventListener('ended', () => {
-          if (!useAudioDriver || (bgAudio && bgAudio.ended)) {
-            handleCourseCompleted();
-          }
+          if (!useAudioDriver || (bgAudio && bgAudio.ended)) handleCourseCompleted();
         });
 
-        // 画面表示中は映像と裏再生オーディオの再生位置のズレを自動補正
         window.setInterval(() => {
           if (
             document.visibilityState === 'visible' &&
@@ -5402,29 +5686,21 @@
           ) {
             const diff = Math.abs((videoPlayer.currentTime || 0) - (bgAudio.currentTime || 0));
             if (diff > 0.65) {
-              try {
-                videoPlayer.currentTime = bgAudio.currentTime;
-              } catch (_e) {}
+              try { videoPlayer.currentTime = bgAudio.currentTime; } catch (_e) {}
             }
           }
         }, 1000);
 
-        // ロック時（hidden）は腹筋ページ滞在中なら裏で継続、解除時（visible）に映像を同期復帰
         document.addEventListener('visibilitychange', () => {
           if (currentView !== 'abs') {
-            if (wantsPlayback || !videoPlayer.paused || (bgAudio && !bgAudio.paused)) {
-              stopAbsPlayback();
-            }
+            if (wantsPlayback || !videoPlayer.paused || (bgAudio && !bgAudio.paused)) stopAbsPlayback();
             return;
           }
           if (!wantsPlayback) return;
 
           if (document.visibilityState === 'hidden') {
-            if (useAudioDriver && bgAudio && bgAudio.paused && !bgAudio.ended) {
-              bgAudio.play().catch(() => {});
-            } else if (!useAudioDriver && videoPlayer.paused && !videoPlayer.ended) {
-              videoPlayer.play().catch(() => {});
-            }
+            if (useAudioDriver && bgAudio && bgAudio.paused && !bgAudio.ended) bgAudio.play().catch(() => {});
+            else if (!useAudioDriver && videoPlayer.paused && !videoPlayer.ended) videoPlayer.play().catch(() => {});
             return;
           }
 
@@ -5434,19 +5710,10 @@
               handleCourseCompleted();
               return;
             }
-            if (bgAudio.paused) {
-              bgAudio.play().catch(() => {});
-            }
+            if (bgAudio.paused) bgAudio.play().catch(() => {});
             syncingVideoFromAudio = true;
-            try {
-              videoPlayer.currentTime = bgAudio.currentTime;
-            } catch (_e) {}
-            videoPlayer
-              .play()
-              .catch(() => {})
-              .finally(() => {
-                syncingVideoFromAudio = false;
-              });
+            try { videoPlayer.currentTime = bgAudio.currentTime; } catch (_e) {}
+            videoPlayer.play().catch(() => {}).finally(() => { syncingVideoFromAudio = false; });
           } else if (videoPlayer.paused && !videoPlayer.ended) {
             videoPlayer.play().catch(() => {});
           }
@@ -5456,15 +5723,123 @@
           const todayKey = toDateKey(new Date());
           const next = updateBoardDay(todayKey, (cur) => ({ ...cur, absDone: !cur.absDone }));
           renderAbsStats();
-          showToast(next.absDone ? '💪 今日の腹筋を達成にしました' : '今日の腹筋を未達成に戻しました');
+          showToast(next.absDone ? '💪 今日の筋トレを達成にしました' : '今日の筋トレを未達成に戻しました');
         });
 
         volumeToggleBtn.addEventListener('click', () => { volOn = !volOn; persistAbs(); syncVideoVolume(); });
         volumeSlider.addEventListener('input', () => { vol = Number(volumeSlider.value); persistAbs(); syncVideoVolume(); });
 
-        loadMediaFile('abs_course_video').then((rec) => {
-          if (rec && rec.blob) applyVideo(rec.blob, rec.name || '登録済み腹筋動画');
+        // --- 筋トレ時間計測ストップウォッチ（累計加算） ---
+        const savedSw = readJsonStorage(ABS_SW_KEY, { running: false, accMs: 0, startEpoch: 0 });
+        let swRunning = Boolean(savedSw.running);
+        let swAccMs = Math.max(0, Number(savedSw.accMs) || 0);
+        let swStartEpoch = Math.max(0, Number(savedSw.startEpoch) || 0);
+        let swTickId = null;
+
+        function persistAbsSw() {
+          writeJsonStorage(ABS_SW_KEY, { running: swRunning, accMs: swAccMs, startEpoch: swStartEpoch });
+        }
+
+        function getAbsSwMs() {
+          return swRunning ? swAccMs + Math.max(0, Date.now() - swStartEpoch) : swAccMs;
+        }
+
+        function renderAbsSw() {
+          if (!swDisplay || !swStartPauseBtn) return;
+          const totalSec = Math.floor(getAbsSwMs() / 1000);
+          const h = Math.floor(totalSec / 3600);
+          const m = Math.floor((totalSec % 3600) / 60);
+          const s = totalSec % 60;
+          swDisplay.textContent = h > 0
+            ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          swStartPauseBtn.textContent = swRunning ? '停止' : '開始';
+          swStartPauseBtn.className = swRunning
+            ? 'min-h-[38px] rounded-2xl bg-rose-400 px-3 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-95'
+            : 'min-h-[38px] rounded-2xl bg-rose-500/35 px-3 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/40 transition active:scale-95';
+        }
+
+        function ensureAbsSwTicker() {
+          if (swTickId !== null) window.clearInterval(swTickId);
+          if (swRunning) swTickId = window.setInterval(renderAbsSw, 250);
+          else swTickId = null;
+        }
+
+        if (swStartPauseBtn) {
+          swStartPauseBtn.addEventListener('click', () => {
+            if (swRunning) {
+              swAccMs = getAbsSwMs();
+              swRunning = false;
+              swStartEpoch = 0;
+            } else {
+              swStartEpoch = Date.now();
+              swRunning = true;
+            }
+            persistAbsSw();
+            ensureAbsSwTicker();
+            renderAbsSw();
+          });
+        }
+
+        if (swRecordBtn) {
+          swRecordBtn.addEventListener('click', () => {
+            const totalSec = Math.floor(getAbsSwMs() / 1000);
+            if (totalSec <= 0) {
+              showToast('先に「開始」を押して時間を計測してください');
+              return;
+            }
+            updateBoardDay(toDateKey(new Date()), (cur) => ({
+              ...cur,
+              absDone: true,
+              absSeconds: (Number(cur.absSeconds) || 0) + totalSec,
+            }));
+            swRunning = false;
+            swAccMs = 0;
+            swStartEpoch = 0;
+            persistAbsSw();
+            ensureAbsSwTicker();
+            renderAbsSw();
+            renderAbsStats();
+            showToast(`💪 ${formatDurationSec(totalSec)} を筋トレ累計に記録しました`);
+          });
+        }
+
+        if (swResetBtn) {
+          swResetBtn.addEventListener('click', () => {
+            swRunning = false;
+            swAccMs = 0;
+            swStartEpoch = 0;
+            persistAbsSw();
+            ensureAbsSwTicker();
+            renderAbsSw();
+          });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && swRunning) renderAbsSw();
         });
+
+        ensureAbsSwTicker();
+        renderAbsSw();
+
+        // 旧単一動画（abs_course_video）があれば自動でリストへ移行して復元
+        (async () => {
+          if (absVideoList.length === 0) {
+            const legacy = await loadMediaFile('abs_course_video');
+            if (legacy && legacy.blob) {
+              const id = `${Date.now()}_legacy`;
+              const cleanName = (legacy.name || '登録済み筋トレ動画').replace(/\.[^/.]+$/, '');
+              await saveMediaFile(`abs_video_track_${id}`, legacy.blob, cleanName);
+              absVideoList.push({ id, name: cleanName });
+              writeJsonStorage(ABS_VIDEO_META_KEY, absVideoList);
+              selectedAbsVideoId = id;
+            }
+          }
+          renderAbsVideoOptions();
+          if (selectedAbsVideoId) {
+            await activateAbsVideo(selectedAbsVideoId);
+          }
+        })();
 
         viewLeaveHooks.abs = () => {
           stopAbsPlayback();
@@ -5880,8 +6255,8 @@
                 const napRemMs = Math.max(0, getNapTotalMs() - getNapElapsedMs());
                 parts.push(`🌙仮眠 残り${formatMMSS(napRemMs)}`);
               }
-              if (!parts.length && musicPlaying) {
-                parts.push(`🎵 ${customMusicName || '休憩BGM'}`);
+             if (!parts.length && musicPlaying) {
+                parts.push(`🎵 ${customMusicName || '睡眠BGM'}`);
               }
               navigator.mediaSession.metadata = new MediaMetadata({
                 title: parts.join(' / '),
@@ -6004,7 +6379,7 @@
             if (changed) persist();
           }
 
-          if (napRunning) {
+           if (napRunning) {
             const napElapsed = getNapElapsedMs();
             if (!napDoneFired && napElapsed >= getNapTotalMs()) {
               napDoneFired = true;
@@ -6012,6 +6387,7 @@
               napAccMs = getNapTotalMs();
               napStartEpoch = 0;
               persistNap();
+              if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(false);
               startNapAlarm();
               showToast('🌙 睡眠タイマーが終了しました！');
               sendNotification('🌙 仮眠終了', `${napPresetMin}分の睡眠タイマーが終了しました！`);
@@ -6104,14 +6480,14 @@
               ? `起床予定：${formatClockHM(Date.now() + napRem)}`
               : `設定：${napPresetMin}分`;
           }
-          if (napStartPauseBtn) {
+      if (napStartPauseBtn) {
             napStartPauseBtn.textContent = napRunning ? '一時停止' : (napAccMs > 0 && napAccMs < napTotal ? '再開' : '仮眠スタート');
           }
           if (napWheelEl) {
             napWheelEl.classList.toggle('pointer-events-none', napRunning);
             napWheelEl.classList.toggle('opacity-45', napRunning);
           }
-        napWheelItems.forEach((item) => {
+          napWheelItems.forEach((item) => {
             const isSelected = Number(item.dataset.wheelMin) === napPresetMin;
             item.className = isSelected
               ? 'flex h-10 w-full shrink-0 snap-center items-center justify-center text-lg font-extrabold text-white transition-all tabular-nums'
@@ -6134,7 +6510,7 @@
         }
 
         // --- 休憩タイマー操作 ---
-       startPauseBtnEl.addEventListener('click', () => {
+        startPauseBtnEl.addEventListener('click', () => {
           stopAlarm();
           requestNotifyPermission();
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
@@ -6142,7 +6518,6 @@
             accMs = Math.min(TOTAL_MS, getElapsedMs());
             running = false;
             startEpoch = 0;
-            if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(false);
             persist();
             ensureTicker();
             render();
@@ -6159,14 +6534,13 @@
           if (!firstStartEpoch) firstStartEpoch = now - accMs;
           running = true;
           startEpoch = now - accMs;
-          if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(true);
           persist();
           ensureTicker();
           checkMilestones();
           render();
         });
 
-       resetBtnEl.addEventListener('click', () => {
+        resetBtnEl.addEventListener('click', () => {
           stopAlarm();
           running = false;
           accMs = 0;
@@ -6175,7 +6549,6 @@
           alarm60Fired = false;
           warn85Fired = false;
           done90Fired = false;
-          if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(false);
           persist();
           ensureTicker();
           render();
@@ -6271,7 +6644,7 @@
           applyAudioUiAndVolumes();
         }
 
-        if (selectMusicBtnEl && musicInputEl) {
+       if (selectMusicBtnEl && musicInputEl) {
           selectMusicBtnEl.addEventListener('click', () => {
             musicInputEl.value = '';
             musicInputEl.click();
@@ -6286,9 +6659,9 @@
             musicEnabled = true;
             persistAudioPref();
             await saveMediaFile('break90_bgm', file, file.name);
-            syncCustomMusicWithTimer(true);
+            syncCustomMusicWithTimer(napRunning);
             syncBackgroundMediaDisplay();
-            showToast('休憩曲を保存しました');
+            showToast('睡眠曲を保存しました');
           });
         }
 
@@ -6303,7 +6676,7 @@
             await deleteMediaFile('break90_bgm');
             applyAudioUiAndVolumes();
             syncBackgroundMediaDisplay();
-            showToast('休憩曲を解除しました');
+            showToast('睡眠曲を解除しました');
           });
         }
 
@@ -6433,17 +6806,21 @@
           napStartPauseBtn.addEventListener('click', () => {
             stopNapAlarm();
             requestNotifyPermission();
+            if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
             if (napRunning) {
               napAccMs = Math.min(getNapTotalMs(), getNapElapsedMs());
               napRunning = false;
               napStartEpoch = 0;
+              if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(false);
             } else {
               if (napAccMs >= getNapTotalMs()) {
                 napAccMs = 0;
                 napDoneFired = false;
+                try { customMusicAudio.currentTime = 0; } catch (_err) {}
               }
               napRunning = true;
               napStartEpoch = Date.now() - napAccMs;
+              if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(true);
             }
             persistNap();
             ensureTicker();
@@ -6459,6 +6836,8 @@
             napAccMs = 0;
             napStartEpoch = 0;
             napDoneFired = false;
+            if (typeof syncCustomMusicWithTimer === 'function') syncCustomMusicWithTimer(false);
+            try { customMusicAudio.currentTime = 0; } catch (_err) {}
             persistNap();
             ensureTicker();
             render();
