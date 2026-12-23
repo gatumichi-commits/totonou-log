@@ -2541,15 +2541,16 @@
             moodBalanceSummary.textContent = '気分の記録なし';
           }
 
-          // カレンダー描画
+         // カレンダー描画（4習慣ミニ絵文字＋気分）
           moodCalendarGrid.innerHTML = '';
           const firstDay = new Date(summaryYear, summaryMonth, 1).getDay();
           const daysInMonth = new Date(summaryYear, summaryMonth + 1, 0).getDate();
           const allDays = loadBoardDays();
+          const medDateSet = new Set(loadMeditationRecords().map((m) => m && m.dateKey).filter(Boolean));
 
           for (let i = 0; i < firstDay; i += 1) {
             const blank = document.createElement('div');
-            blank.className = 'h-11 rounded-xl bg-transparent';
+            blank.className = 'min-h-[54px] rounded-xl bg-transparent';
             moodCalendarGrid.appendChild(blank);
           }
 
@@ -2557,31 +2558,63 @@
             const key = `${summaryYear}-${String(summaryMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
             const rec = allDays[key];
             const moodInfo = rec && rec.mood && MOOD_META[rec.mood] ? MOOD_META[rec.mood] : null;
+
+            const doneRun = Boolean(rec && (Number(rec.runKm) > 0 || Number(rec.runMin) > 0));
+            const doneAbs = Boolean(rec && (rec.absDone || Number(rec.absSeconds) > 0));
+            const doneMed = medDateSet.has(key);
+            const doneStretch = Boolean(rec && (Number(rec.stretchSets) > 0 || Number(rec.stretchSeconds) > 0));
+
+            const habits = [];
+            if (doneRun) habits.push('🏃');
+            if (doneAbs) habits.push('💪');
+            if (doneMed) habits.push('🕯️');
+            if (doneStretch) habits.push('🧘');
+
+            const all4Done = habits.length === 4;
             const hasAny = Boolean(
-              rec &&
-                (Number(rec.runKm) > 0 ||
-                  Number(rec.stretchSets) > 0 ||
-                  rec.absDone ||
-                  Number(rec.focusSeconds) > 0 ||
-                  (rec.journal && rec.journal.trim()))
+              habits.length > 0 ||
+                moodInfo ||
+                (rec && (Number(rec.focusSeconds) > 0 || (rec.journal && rec.journal.trim())))
             );
 
             const cell = document.createElement('button');
             cell.type = 'button';
-            cell.className = moodInfo || hasAny
-              ? 'flex h-11 flex-col items-center justify-center rounded-xl bg-emerald-50/80 ring-1 ring-emerald-200 transition active:scale-95 hover:bg-emerald-100'
-              : 'flex h-11 flex-col items-center justify-center rounded-xl bg-slate-50 text-slate-400 transition active:scale-95 hover:bg-slate-100';
+            cell.className = all4Done
+              ? 'flex min-h-[54px] flex-col items-center justify-between rounded-xl bg-amber-50 p-1 ring-2 ring-amber-400 transition active:scale-95 hover:bg-amber-100'
+              : hasAny
+                ? 'flex min-h-[54px] flex-col items-center justify-between rounded-xl bg-emerald-50/80 p-1 ring-1 ring-emerald-200 transition active:scale-95 hover:bg-emerald-100'
+                : 'flex min-h-[54px] flex-col items-center justify-between rounded-xl bg-slate-50 p-1 text-slate-400 transition active:scale-95 hover:bg-slate-100';
+
+            const topRow = document.createElement('div');
+            topRow.className = 'flex w-full items-center justify-between px-0.5 leading-none';
 
             const num = document.createElement('span');
             num.className = 'text-[10px] font-bold text-slate-600 tabular-nums';
             num.textContent = String(d);
+            topRow.appendChild(num);
 
-            const icon = document.createElement('span');
-            icon.className = 'text-xs leading-none';
-            icon.textContent = moodInfo ? moodInfo.emoji : hasAny ? '•' : '';
+            if (moodInfo) {
+              const moodEl = document.createElement('span');
+              moodEl.className = 'text-[10px] leading-none';
+              moodEl.textContent = moodInfo.emoji;
+              topRow.appendChild(moodEl);
+            }
 
-            cell.appendChild(num);
-            cell.appendChild(icon);
+            const markBox = document.createElement('div');
+            if (habits.length > 0) {
+              markBox.className = 'grid grid-cols-2 place-items-center gap-x-0.5 text-[10px] leading-tight';
+              habits.forEach((emoji) => {
+                const sp = document.createElement('span');
+                sp.textContent = emoji;
+                markBox.appendChild(sp);
+              });
+            } else {
+              markBox.className = 'flex flex-1 items-center justify-center text-[10px] leading-none text-emerald-500';
+              markBox.textContent = hasAny && !moodInfo ? '•' : '';
+            }
+
+            cell.appendChild(topRow);
+            cell.appendChild(markBox);
             cell.addEventListener('click', () => {
               activeDateKey = key;
               switchView('today');
