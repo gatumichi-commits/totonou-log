@@ -312,6 +312,34 @@
         </button>
       </div>
 
+      <!-- 😴 睡眠記録（スクショ読取＆手入力） -->
+      <div class="mt-3 flex items-center justify-between gap-2 rounded-2xl bg-indigo-50/80 px-3 py-2 ring-1 ring-indigo-200/80">
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold text-indigo-700">😴 睡眠データ</div>
+          <div id="board-sleepDisplay" class="truncate text-xs font-extrabold text-slate-800 tabular-nums">未記録</div>
+        </div>
+        <button
+          id="board-openSleepModalBtn"
+          type="button"
+          class="min-h-[34px] shrink-0 rounded-xl bg-indigo-600 px-3 text-[11px] font-extrabold text-white transition active:scale-95 hover:bg-indigo-500"
+        >
+          スクショ/入力
+        </button>
+      </div>
+
+      <!-- 🏷️ 今日の状況タグ（任意・複数選択） -->
+      <div class="mt-2.5">
+        <div class="mb-1.5 text-[10px] font-bold text-slate-500">🏷️ 状況タグ（当てはまるものだけタップ）</div>
+        <div id="board-tagGroup" class="flex flex-wrap gap-1.5">
+          <button type="button" data-tag="休日" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95">休日</button>
+          <button type="button" data-tag="多忙" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95">多忙</button>
+          <button type="button" data-tag="寝不足" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95">寝不足</button>
+          <button type="button" data-tag="体の張り" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95">体の張り</button>
+          <button type="button" data-tag="飲酒" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95">飲酒</button>
+          <button type="button" data-tag="体調△" class="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95">体調△</button>
+        </div>
+      </div>
+
       <textarea
         id="board-journalInput"
         rows="2"
@@ -326,6 +354,14 @@
         class="mt-2.5 flex min-h-[44px] w-full items-center justify-center rounded-2xl bg-slate-900 px-4 text-xs font-extrabold text-white shadow-sm transition active:scale-[0.98] hover:bg-slate-800"
       >
         今日の記録を保存する
+      </button>
+
+      <button
+        id="board-copyDailyCoachBtn"
+        type="button"
+        class="mt-2 flex min-h-[42px] w-full items-center justify-center rounded-2xl bg-emerald-50 px-4 text-xs font-extrabold text-emerald-800 ring-1 ring-emerald-200 transition active:scale-[0.98] hover:bg-emerald-100"
+      >
+        ✨ Geminiコーチ用にコピー（今日＋直近の流れ）
       </button>
     </section>
 
@@ -430,7 +466,16 @@
 
     <!-- 直近7日間の振り返り -->
     <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
-      <h2 class="mb-2.5 text-xs font-extrabold text-slate-800">直近7日間の振り返り</h2>
+      <div class="mb-2.5 flex items-center justify-between gap-2">
+        <h2 class="text-xs font-extrabold text-slate-800">直近7日間の振り返り</h2>
+        <button
+          id="board-copyWeeklyCoachBtn"
+          type="button"
+          class="rounded-xl bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold text-emerald-800 ring-1 ring-emerald-200 transition active:scale-95 hover:bg-emerald-100"
+        >
+          ✨ 7日分をコーチ用にコピー
+        </button>
+      </div>
       <div id="board-recent7List" class="flex flex-col gap-2"></div>
     </section>
 
@@ -1432,7 +1477,49 @@
       </div>
     </div>
   </div>
+<!-- =========================================================
+       睡眠入力＆スクショ自動読取モーダル
+       ========================================================= -->
+  <div id="board-sleepModal" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-900/50 p-4 backdrop-blur-[1px] sm:items-center">
+    <div class="w-full max-w-md rounded-3xl bg-white p-5 shadow-xl ring-1 ring-slate-200">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">😴 睡眠記録</h3>
+        <button id="board-closeSleepModalBtn" type="button" class="min-h-[34px] rounded-xl bg-slate-100 px-3 text-xs font-bold text-slate-600 hover:bg-slate-200">閉じる</button>
+      </div>
 
+      <!-- スクショ自動読み取り -->
+      <div class="mt-3 rounded-2xl border border-dashed border-indigo-300 bg-indigo-50/70 p-3 text-center">
+        <input id="board-sleepImageInput" type="file" accept="image/*" class="hidden" />
+        <button id="board-selectSleepImageBtn" type="button" class="min-h-[40px] w-full rounded-xl bg-indigo-600 px-3 text-xs font-extrabold text-white transition active:scale-95 hover:bg-indigo-500">
+          📷 睡眠スクショを選んで自動読取
+        </button>
+        <p id="board-sleepAiStatus" class="mt-1.5 text-[11px] font-semibold text-indigo-800">
+          睡眠アプリのスクショから睡眠時間・スコアを自動入力します
+        </p>
+        <img id="board-sleepImagePreview" alt="睡眠記録プレビュー" class="mx-auto mt-2 hidden max-h-36 rounded-xl object-contain ring-1 ring-indigo-200" />
+      </div>
+
+      <div class="mt-3 grid grid-cols-3 gap-2">
+        <div>
+          <label for="board-sleepHoursInput" class="block text-xs font-bold text-slate-600">時間</label>
+          <input id="board-sleepHoursInput" type="number" inputmode="numeric" step="1" min="0" max="24" placeholder="7" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+        </div>
+        <div>
+          <label for="board-sleepMinsInput" class="block text-xs font-bold text-slate-600">分</label>
+          <input id="board-sleepMinsInput" type="number" inputmode="numeric" step="1" min="0" max="59" placeholder="30" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+        </div>
+        <div>
+          <label for="board-sleepScoreInput" class="block text-xs font-bold text-slate-600">スコア(任意)</label>
+          <input id="board-sleepScoreInput" type="number" inputmode="numeric" step="1" min="0" max="100" placeholder="85" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+        </div>
+      </div>
+
+      <div class="mt-4 grid grid-cols-3 gap-2">
+        <button id="board-clearSleepBtn" type="button" class="col-span-1 min-h-[46px] rounded-2xl bg-slate-100 text-xs font-extrabold text-slate-600 hover:bg-slate-200">クリア</button>
+        <button id="board-saveSleepBtn" type="button" class="col-span-2 min-h-[46px] rounded-2xl bg-indigo-600 text-sm font-extrabold text-white shadow-sm hover:bg-indigo-500">保存する</button>
+      </div>
+    </div>
+  </div>
   <!-- =========================================================
        支出修正モーダル
        ========================================================= -->
@@ -1879,7 +1966,7 @@
         return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
       }
 
-      function getBoardDay(dateKey) {
+     function getBoardDay(dateKey) {
         const days = loadBoardDays();
         const raw = days[dateKey] || {};
         return {
@@ -1891,6 +1978,9 @@
           absSeconds: Number(raw.absSeconds) || 0,
           focusSets: Number(raw.focusSets) || 0,
           focusSeconds: Number(raw.focusSeconds) || 0,
+          sleepMin: Number(raw.sleepMin) || 0,
+          sleepScore: Number(raw.sleepScore) || 0,
+          tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
           mood: raw.mood && MOOD_META[raw.mood] ? raw.mood : '',
           journal: typeof raw.journal === 'string' ? raw.journal : '',
           closed: Boolean(raw.closed),
@@ -2000,7 +2090,7 @@
           }
           const worker = await window.Tesseract.createWorker('eng');
           await worker.setParameters({
-            tessedit_char_whitelist: '0123456789.:,/kKmM ',
+            tessedit_char_whitelist: '0123456789.:,/kKmMhH% ',
           });
           return worker;
         })().catch((err) => {
@@ -2503,7 +2593,10 @@
           if (day.focusSeconds > 0) doneCount += 1;
      
 
-          renderMoodSelection(day.mood);
+         renderMoodSelection(day.mood);
+          if (typeof renderSleepAndTags === 'function') {
+            renderSleepAndTags(day);
+          }
           if (document.activeElement !== journalInput) {
             journalInput.value = day.journal;
           }
@@ -2708,7 +2801,7 @@
           }));
         });
 
-        saveJournalBtn.addEventListener('click', () => {
+       saveJournalBtn.addEventListener('click', () => {
           updateBoardDay(activeDateKey, (cur) => ({
             ...cur,
             journal: journalInput.value.trim(),
@@ -2717,6 +2810,507 @@
           renderTodayBoard();
           showToast('今日の記録を保存しました');
         });
+
+        // 高知の天気キャッシュ（コーチング出力に自動添付）
+        const kochiWeatherByDate = {};
+
+        // 😴 睡眠モーダル＆🏷️状況タグ DOM
+        const sleepDisplay = document.getElementById('board-sleepDisplay');
+        const openSleepModalBtn = document.getElementById('board-openSleepModalBtn');
+        const tagButtons = Array.from(document.querySelectorAll('#board-tagGroup [data-tag]'));
+        const sleepModal = document.getElementById('board-sleepModal');
+        const closeSleepModalBtn = document.getElementById('board-closeSleepModalBtn');
+        const sleepImageInput = document.getElementById('board-sleepImageInput');
+        const selectSleepImageBtn = document.getElementById('board-selectSleepImageBtn');
+        const sleepAiStatus = document.getElementById('board-sleepAiStatus');
+        const sleepImagePreview = document.getElementById('board-sleepImagePreview');
+        const sleepHoursInput = document.getElementById('board-sleepHoursInput');
+        const sleepMinsInput = document.getElementById('board-sleepMinsInput');
+        const sleepScoreInput = document.getElementById('board-sleepScoreInput');
+        const clearSleepBtn = document.getElementById('board-clearSleepBtn');
+        const saveSleepBtn = document.getElementById('board-saveSleepBtn');
+
+        function renderSleepAndTags(day) {
+          if (sleepDisplay) {
+            if (day.sleepMin > 0) {
+              const scorePart = day.sleepScore > 0 ? ` / スコア ${day.sleepScore}` : '';
+              sleepDisplay.textContent = `${formatDurationMin(day.sleepMin)}${scorePart}`;
+              sleepDisplay.className = 'truncate text-xs font-extrabold text-indigo-950 tabular-nums';
+            } else {
+              sleepDisplay.textContent = '未記録';
+              sleepDisplay.className = 'truncate text-xs font-bold text-slate-400 tabular-nums';
+            }
+          }
+          const activeTags = new Set(Array.isArray(day.tags) ? day.tags : []);
+          tagButtons.forEach((btn) => {
+            const t = btn.getAttribute('data-tag') || '';
+            const active = activeTags.has(t);
+            btn.className = active
+              ? 'rounded-full bg-indigo-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-sm ring-2 ring-indigo-300 transition active:scale-95'
+              : 'rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 ring-1 ring-slate-200 transition active:scale-95 hover:bg-slate-200';
+          });
+        }
+
+        tagButtons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const tag = btn.getAttribute('data-tag') || '';
+            if (!tag) return;
+            updateBoardDay(activeDateKey, (cur) => {
+              const set = new Set(Array.isArray(cur.tags) ? cur.tags : []);
+              if (set.has(tag)) set.delete(tag);
+              else set.add(tag);
+              return { ...cur, tags: Array.from(set) };
+            });
+            renderTodayBoard();
+          });
+        });
+
+        function openSleepModal() {
+          if (!sleepModal) return;
+          const day = getBoardDay(activeDateKey);
+          const h = Math.floor(day.sleepMin / 60);
+          const m = day.sleepMin % 60;
+          sleepHoursInput.value = day.sleepMin > 0 ? String(h) : '';
+          sleepMinsInput.value = day.sleepMin > 0 ? String(m) : '';
+          sleepScoreInput.value = day.sleepScore > 0 ? String(day.sleepScore) : '';
+          sleepImagePreview.classList.add('hidden');
+          sleepAiStatus.textContent = '睡眠アプリのスクショ選択または貼り付け（Ctrl+V）で自動入力します';
+          sleepModal.classList.remove('hidden');
+          sleepModal.classList.add('flex');
+        }
+
+        function closeSleepModal() {
+          if (!sleepModal) return;
+          sleepModal.classList.add('hidden');
+          sleepModal.classList.remove('flex');
+        }
+
+        // ダークモード対応の睡眠スクショ前処理Canvas
+        function buildPreprocessedSleepCanvas(img, topRatio, bottomRatio) {
+          const srcW = img.naturalWidth || img.width;
+          const srcH = img.naturalHeight || img.height;
+          const sy = Math.floor(srcH * topRatio);
+          const sh = Math.max(1, Math.floor(srcH * (bottomRatio - topRatio)));
+          const scale = Math.min(2.2, Math.max(1, 1200 / Math.max(1, srcW)));
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.round(srcW * scale);
+          canvas.height = Math.round(sh * scale);
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return canvas;
+
+          ctx.drawImage(img, 0, sy, srcW, sh, 0, 0, canvas.width, canvas.height);
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const d = imgData.data;
+
+          // 平均輝度でダークモード判定
+          let lumSum = 0;
+          const pixelCount = d.length / 4;
+          for (let i = 0; i < d.length; i += 4) {
+            lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          }
+          const isDark = lumSum / Math.max(1, pixelCount) < 125;
+
+          for (let i = 0; i < d.length; i += 4) {
+            let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            if (isDark) lum = 255 - lum;
+            const enhanced = lum < 145 ? Math.max(0, (lum - 35) * 0.65) : Math.min(255, 228 + (lum - 145) * 0.25);
+            d[i] = enhanced;
+            d[i + 1] = enhanced;
+            d[i + 2] = enhanced;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          return canvas;
+        }
+
+        function parseSleepMetricsFromOcr(rawText) {
+          const text = String(rawText || '')
+            .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
+            .replace(/：/g, ':')
+            .replace(/．/g, '.');
+
+          let hours = null;
+          let mins = null;
+          let score = null;
+
+          // 1. 「7h 30m」「7H30M」形式
+          const hmMatch = text.match(/\b(\d{1,2})\s*[hH]\s*([0-5]?\d)\s*[mM]?\b/);
+          if (hmMatch) {
+            const h = Number(hmMatch[1]);
+            const m = Number(hmMatch[2]);
+            if (h >= 0 && h <= 16 && m >= 0 && m <= 59) {
+              hours = h;
+              mins = m;
+            }
+          }
+
+          // 2. 「7.5h」形式
+          if (hours === null) {
+            const decH = text.match(/\b(\d{1,2}\.\d{1,2})\s*[hH]\b/);
+            if (decH) {
+              const total = Math.round(Number(decH[1]) * 60);
+              if (total >= 30 && total <= 16 * 60) {
+                hours = Math.floor(total / 60);
+                mins = total % 60;
+              }
+            }
+          }
+
+          // 3. 「7:30」形式（就寝・起床時刻より睡眠時間らしい 1〜14時間台を優先）
+          if (hours === null) {
+            const colonRegex = /\b(\d{1,2})\s*:\s*([0-5]\d)\b/g;
+            let mRes = colonRegex.exec(text);
+            while (mRes) {
+              const h = Number(mRes[1]);
+              const m = Number(mRes[2]);
+              if (h >= 1 && h <= 14) {
+                hours = h;
+                mins = m;
+                break;
+              }
+              mRes = colonRegex.exec(text);
+            }
+          }
+
+          // 4. 日本語「7時間30分」が英数OCRで「7  30」になったケースのフォールバック
+          if (hours === null) {
+            const jpFallback = text.match(/\b([1-9]|1[0-4])\s+([0-5]\d)\b/);
+            if (jpFallback) {
+              hours = Number(jpFallback[1]);
+              mins = Number(jpFallback[2]);
+            }
+          }
+
+          // スコア抽出（例：85% や 40〜100 の単独数値）
+          const pctMatch = text.match(/\b(100|[3-9]\d)\s*%/);
+          if (pctMatch) {
+            score = Number(pctMatch[1]);
+          } else {
+            const nums = text.match(/\b(100|[4-9]\d)\b/g) || [];
+            for (let i = 0; i < nums.length; i += 1) {
+              const n = Number(nums[i]);
+              if (n !== hours && n !== mins) {
+                score = n;
+                break;
+              }
+            }
+          }
+
+          return { hours, mins, score };
+        }
+
+        async function analyzeSleepScreenshot(file) {
+          if (!file || !file.type.startsWith('image/')) return;
+          sleepAiStatus.textContent = 'スクショから睡眠時間とスコアを読み取り中...';
+          try {
+            const dataUrl = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(String(reader.result || ''));
+              reader.onerror = () => reject(reader.error);
+              reader.readAsDataURL(file);
+            });
+            sleepImagePreview.src = dataUrl;
+            sleepImagePreview.classList.remove('hidden');
+
+            const img = await new Promise((resolve, reject) => {
+              const el = new Image();
+              el.onload = () => resolve(el);
+              el.onerror = () => reject(new Error('画像の展開に失敗しました'));
+              el.src = dataUrl;
+            });
+
+            const worker = await ensureTesseractWorker();
+            // 上部のサマリー領域（最上端の時刻バーを除外）を優先スキャン
+            const topCanvas = buildPreprocessedSleepCanvas(img, 0.08, 0.58);
+            const topRes = await worker.recognize(topCanvas);
+            let parsed = parseSleepMetricsFromOcr(topRes?.data?.text || '');
+
+            // 見つからなければ全体（最上端の時計のみ除外）を追加スキャン
+            if (parsed.hours === null || parsed.score === null) {
+              const fullCanvas = buildPreprocessedSleepCanvas(img, 0.08, 0.96);
+              const fullRes = await worker.recognize(fullCanvas);
+              const fullParsed = parseSleepMetricsFromOcr(fullRes?.data?.text || '');
+              if (parsed.hours === null) {
+                parsed.hours = fullParsed.hours;
+                parsed.mins = fullParsed.mins;
+              }
+              if (parsed.score === null) {
+                parsed.score = fullParsed.score;
+              }
+            }
+
+            if (parsed.hours !== null) {
+              sleepHoursInput.value = String(parsed.hours);
+              sleepMinsInput.value = String(parsed.mins || 0);
+            }
+            if (parsed.score !== null) {
+              sleepScoreInput.value = String(parsed.score);
+            }
+
+            if (parsed.hours !== null || parsed.score !== null) {
+              const parts = [];
+              if (parsed.hours !== null) parts.push(`${parsed.hours}時間${parsed.mins || 0}分`);
+              if (parsed.score !== null) parts.push(`スコア ${parsed.score}`);
+              sleepAiStatus.textContent = `読取完了：${parts.join(' / ')}。確認して「保存する」を押してください`;
+            } else {
+              sleepAiStatus.textContent = '数値を見つけられませんでした。時間と分を手入力してください';
+            }
+          } catch (_err) {
+            sleepAiStatus.textContent = '自動読取に失敗しました。時間と分を手入力してください';
+          }
+        }
+
+        if (openSleepModalBtn) openSleepModalBtn.addEventListener('click', openSleepModal);
+        if (closeSleepModalBtn) closeSleepModalBtn.addEventListener('click', closeSleepModal);
+        if (sleepModal) {
+          sleepModal.addEventListener('click', (e) => {
+            if (e.target === sleepModal) closeSleepModal();
+          });
+        }
+        if (selectSleepImageBtn && sleepImageInput) {
+          selectSleepImageBtn.addEventListener('click', () => sleepImageInput.click());
+          sleepImageInput.addEventListener('change', (e) => {
+            const file = e.target.files && e.target.files[0];
+            if (file) analyzeSleepScreenshot(file);
+            sleepImageInput.value = '';
+          });
+        }
+        window.addEventListener('paste', (e) => {
+          if (!sleepModal || sleepModal.classList.contains('hidden')) return;
+          const items = e.clipboardData && e.clipboardData.items;
+          if (!items) return;
+          for (let i = 0; i < items.length; i += 1) {
+            if (items[i].type && items[i].type.startsWith('image/')) {
+              const file = items[i].getAsFile();
+              if (file) {
+                analyzeSleepScreenshot(file);
+                break;
+              }
+            }
+          }
+        });
+        if (clearSleepBtn) {
+          clearSleepBtn.addEventListener('click', () => {
+            sleepHoursInput.value = '';
+            sleepMinsInput.value = '';
+            sleepScoreInput.value = '';
+          });
+        }
+        if (saveSleepBtn) {
+          saveSleepBtn.addEventListener('click', () => {
+            const h = Math.max(0, Math.min(24, Math.round(Number(sleepHoursInput.value) || 0)));
+            const m = Math.max(0, Math.min(59, Math.round(Number(sleepMinsInput.value) || 0)));
+            const totalMin = h * 60 + m;
+            const score = Math.max(0, Math.min(100, Math.round(Number(sleepScoreInput.value) || 0)));
+            updateBoardDay(activeDateKey, (cur) => ({ ...cur, sleepMin: totalMin, sleepScore: score }));
+            closeSleepModal();
+            renderTodayBoard();
+            showToast(totalMin > 0 ? `😴 睡眠 ${formatDurationMin(totalMin)} を保存しました` : '睡眠記録をクリアしました');
+          });
+        }
+
+        // ✨ Geminiコーチング用レポート出力（日次／週次）
+        const copyDailyCoachBtn = document.getElementById('board-copyDailyCoachBtn');
+        const copyWeeklyCoachBtn = document.getElementById('board-copyWeeklyCoachBtn');
+
+        function buildHabitMarks(d, medMin) {
+          const marks = [];
+          if (d.runKm > 0 || d.runMin > 0) marks.push('🏃');
+          if (d.absDone || d.absSeconds > 0) marks.push('💪');
+          if (medMin > 0) marks.push('🕯️');
+          if (d.stretchSets > 0 || d.stretchSeconds > 0) marks.push('🧘');
+          if (d.focusSeconds > 0) marks.push('🔥');
+          return marks.length > 0 ? marks.join('') : 'なし';
+        }
+
+        function formatWeatherLine(dateKey) {
+          const w = kochiWeatherByDate[dateKey];
+          if (!w) return '未取得';
+          const hiDiff = w.hiDiffText ? `(前日比${w.hiDiffText})` : '';
+          const loDiff = w.loDiffText ? `(前日比${w.loDiffText})` : '';
+          return `${w.icon}${w.label} 最高${w.hi}${hiDiff} / 最低${w.lo}${loDiff}`;
+        }
+
+        function buildDailyCoachPrompt(targetKey) {
+          const dt = parseDateKey(targetKey);
+          const ymKey = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+          const day = getBoardDay(targetKey);
+          const stats = getMonthlyStats(dt.getFullYear(), dt.getMonth());
+          const allExpenses = loadExpenses();
+          const allMed = loadMeditationRecords();
+          const budgets = loadBudgets();
+          const budget = Number(budgets[ymKey]) || 0;
+
+          const dayExpList = allExpenses.filter((e) => e && e.date === targetKey);
+          const dayExpSum = dayExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          const expDetails = dayExpList
+            .slice(0, 6)
+            .map((e) => `${e.method} ${formatYen(e.amount)}${e.memo ? `(${e.memo})` : ''}`)
+            .join(' / ');
+
+          const dayMedList = allMed.filter((m) => m && m.dateKey === targetKey);
+          const dayMedMin = dayMedList.reduce((s, m) => s + (Number(m.minutes) || 0), 0);
+
+          let budgetLine = '予算未設定';
+          if (budget > 0) {
+            const rem = budget - stats.expSum;
+            const daysInMonth = new Date(dt.getFullYear(), dt.getMonth() + 1, 0).getDate();
+            const remDays = Math.max(1, daysInMonth - dt.getDate() + 1);
+            const dailyCap = Math.max(0, Math.floor(rem / remDays));
+            budgetLine = rem >= 0
+              ? `残 ${formatYen(rem)}（1日上限目安 ${formatYen(dailyCap)}）`
+              : `超過 ${formatYen(Math.abs(rem))}`;
+          }
+
+          // 直近7日間の流れ＋睡眠平均
+          const trendLines = [];
+          let sleepSum7 = 0;
+          let sleepDays7 = 0;
+          for (let i = 0; i < 7; i += 1) {
+            const c = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - i);
+            const k = toDateKey(c);
+            const d = getBoardDay(k);
+            if (d.sleepMin > 0) {
+              sleepSum7 += d.sleepMin;
+              sleepDays7 += 1;
+            }
+            const mMin = allMed
+              .filter((m) => m && m.dateKey === k)
+              .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
+            const moodStr = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji}${MOOD_META[d.mood].label}` : '未記録';
+            const sleepStr = d.sleepMin > 0 ? `😴${formatDurationMin(d.sleepMin)}${d.sleepScore > 0 ? `(${d.sleepScore})` : ''}` : '😴未';
+            const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
+            const marks = buildHabitMarks(d, mMin);
+            const note = d.journal && d.journal.trim() ? `「${d.journal.trim().slice(0, 40)}」` : '';
+            trendLines.push(`- ${k}（${WEEKDAYS[c.getDay()]}）: ${sleepStr} / 気分:${moodStr}${tagsStr} / 実施:${marks}${note ? ` / ${note}` : ''}`);
+          }
+
+          const moodLabel = day.mood && MOOD_META[day.mood] ? `${MOOD_META[day.mood].emoji} ${MOOD_META[day.mood].label}` : '未選択';
+          const sleepAvgStr = sleepDays7 > 0 ? `直近7日平均 ${formatDurationMin(Math.round(sleepSum7 / sleepDays7))}` : '直近記録なし';
+          const sleepLine = day.sleepMin > 0
+            ? `${formatDurationMin(day.sleepMin)}${day.sleepScore > 0 ? `（スコア ${day.sleepScore}）` : ''} ／ ${sleepAvgStr}`
+            : `未記録 ／ ${sleepAvgStr}`;
+          const tagsLine = day.tags && day.tags.length > 0 ? day.tags.join('・') : 'なし';
+
+          return [
+            'あなたは私の専属の生活習慣＆コンディションコーチです。',
+            '甘やかしすぎず、でも事実ベースで温かく伴走してください。以下の記録（睡眠・気分・状況タグ・天気・習慣・支出）と直近7日間の流れを分析し、次の4点に絞って簡潔にフィードバックしてください。',
+            '',
+            '1. 【承認】数字や継続から見えた今日の積み上げ・良かった点',
+            '2. 【分析】睡眠・天気（寒暖差）・状況タグ・気分・行動・支出の相関から見える心身のパターンや疲労サイン',
+            '3. 【明日の最小アクション】負荷を上げすぎない現実的な1手（睡眠不足や疲れが見えたら戦略的休養の提案もOK）',
+            '4. 【問いかけ】私の気づきを引き出す短い質問を1つだけ',
+            '',
+            `## 対象日：${formatDateJp(targetKey)}`,
+            `- 🌤 高知の天気：${formatWeatherLine(targetKey)}`,
+            `- 😴 睡眠：${sleepLine}`,
+            `- 気分：${moodLabel}`,
+            `- 🏷️ 状況タグ：${tagsLine}`,
+            `- ひとこと：${day.journal && day.journal.trim() ? day.journal.trim() : '（未入力）'}`,
+            '',
+            '### 今日の習慣実績',
+            `- 🏃 ランニング：${day.runKm.toFixed(1)}km / ${formatDurationMin(day.runMin)}（連続 ${calcRunStreak()}日・今月 ${stats.runDays}日 / ${stats.runKm.toFixed(1)}km）`,
+            `- 💪 筋トレ：${day.absDone || day.absSeconds > 0 ? '達成' : '未達成'}${day.absSeconds > 0 ? `（${formatDurationSec(day.absSeconds)}）` : ''}（連続 ${calcAbsStreak()}日・今月 ${stats.absDays}日 / ${formatDurationSec(stats.absSeconds)}）`,
+            `- 🕯️ 砂音瞑想：${dayMedMin}分 / ${dayMedList.length}回（連続 ${calcMeditationStreak()}日・今月 ${stats.medDays}日 / ${formatDurationMin(stats.medMin)}）`,
+            `- 🧘 ストレッチ：${day.stretchSets}セット / ${formatDurationSec(day.stretchSeconds)}（今月 ${stats.stretchDays}日 / ${formatDurationSec(stats.stretchSeconds)}）`,
+            `- 🔥 集中時間：${formatDurationSec(day.focusSeconds)} / ${day.focusSets}セット（今月 ${formatDurationSec(stats.focusSeconds)}）`,
+            `- 💴 支出：${formatYen(dayExpSum)}（${dayExpList.length}件${expDetails ? `：${expDetails}` : ''}）／ 今月合計 ${formatYen(stats.expSum)}・${budgetLine}`,
+            '',
+            '### 直近7日間の流れ（新しい順）',
+            ...trendLines,
+          ].join('\n');
+        }
+
+        function buildWeeklyCoachPrompt() {
+          const allExpenses = loadExpenses();
+          const allMed = loadMeditationRecords();
+          const base = new Date();
+          const stats = getMonthlyStats(base.getFullYear(), base.getMonth());
+          let wRunKm = 0;
+          let wMedMin = 0;
+          let wStretchSec = 0;
+          let wAbsDays = 0;
+          let wFocusSec = 0;
+          let wExpSum = 0;
+          let wSleepMin = 0;
+          let wSleepDays = 0;
+          const rows = [];
+
+          for (let i = 0; i < 7; i += 1) {
+            const c = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+            const k = toDateKey(c);
+            const d = getBoardDay(k);
+            const mMin = allMed
+              .filter((m) => m && m.dateKey === k)
+              .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
+            const eSum = allExpenses
+              .filter((e) => e && e.date === k)
+              .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+            wRunKm += d.runKm;
+            wMedMin += mMin;
+            wStretchSec += d.stretchSeconds;
+            if (d.absDone || d.absSeconds > 0) wAbsDays += 1;
+            wFocusSec += d.focusSeconds;
+            wExpSum += eSum;
+            if (d.sleepMin > 0) {
+              wSleepMin += d.sleepMin;
+              wSleepDays += 1;
+            }
+
+            const moodStr = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji}${MOOD_META[d.mood].label}` : '未記録';
+            const sleepStr = d.sleepMin > 0 ? `😴${formatDurationMin(d.sleepMin)}${d.sleepScore > 0 ? `(${d.sleepScore})` : ''}` : '😴未';
+            const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
+            const note = d.journal && d.journal.trim() ? ` / ひとこと「${d.journal.trim()}」` : '';
+            rows.push(
+              `- ${formatDateJp(k)} | ${sleepStr} | 気分:${moodStr}${tagsStr} | 🏃${d.runKm.toFixed(1)}km 💪${d.absDone || d.absSeconds > 0 ? '済' : '未'} 🕯️${mMin}分 🧘${d.stretchSets}set 🔥${formatDurationSec(d.focusSeconds)} 💴${formatYen(eSum)}${note}`
+            );
+          }
+
+          const avgSleepStr = wSleepDays > 0 ? `${formatDurationMin(Math.round(wSleepMin / wSleepDays))}（${wSleepDays}日記録）` : '未記録';
+
+          return [
+            'あなたは私の専属の生活習慣＆コンディションコーチです。',
+            '直近7日間の記録をもとに、週次レビューとして次の4点を簡潔にフィードバックしてください。',
+            '',
+            '1. 【今週のハイライト】一番うまく回っていた習慣と良かった流れ',
+            '2. 【傾向とボトルネック】睡眠・状況タグ・気分・疲れ・支出の相関や崩れやすい条件の分析',
+            '3. 【来週の調整案】無理なく継続するための具体的な工夫（1〜2点）',
+            '4. 【問いかけ】来週に向けて私が考えておくとよい質問を1つ',
+            '',
+            `## 直近7日間サマリー（${toDateKey(base)} まで）`,
+            `- 🌤 高知の天気（今日）：${formatWeatherLine(toDateKey(base))}`,
+            `- 😴 平均睡眠：${avgSleepStr}`,
+            `- 🏃 ランニング計：${wRunKm.toFixed(1)}km（今月 ${stats.runDays}日 / ${stats.runKm.toFixed(1)}km）`,
+            `- 💪 筋トレ達成：${wAbsDays}/7日（今月 ${stats.absDays}日）`,
+            `- 🕯️ 砂音瞑想計：${formatDurationMin(wMedMin)}（今月 ${stats.medDays}日）`,
+            `- 🧘 ストレッチ計：${formatDurationSec(wStretchSec)}（今月 ${stats.stretchDays}日）`,
+            `- 🔥 集中時間計：${formatDurationSec(wFocusSec)}`,
+            `- 💴 支出計：${formatYen(wExpSum)}（今月 ${formatYen(stats.expSum)}）`,
+            '',
+            '### 日別ログ（新しい順）',
+            ...rows,
+          ].join('\n');
+        }
+
+        if (copyDailyCoachBtn) {
+          copyDailyCoachBtn.addEventListener('click', () => {
+            updateBoardDay(activeDateKey, (cur) => ({
+              ...cur,
+              journal: journalInput.value.trim(),
+              closed: true,
+            }));
+            renderTodayBoard();
+            const ok = copyTextSafe(buildDailyCoachPrompt(activeDateKey));
+            showToast(ok ? 'Geminiコーチ用にコピーしました！チャットに貼り付けてください' : 'コピーに失敗しました');
+          });
+        }
+
+        if (copyWeeklyCoachBtn) {
+          copyWeeklyCoachBtn.addEventListener('click', () => {
+            const ok = copyTextSafe(buildWeeklyCoachPrompt());
+            showToast(ok ? '7日分のレビュー用データをコピーしました！' : 'コピーに失敗しました');
+          });
+        }
 
         // ランニングモーダル＆スクショAI読み取り
         function openRunModal() {
@@ -3208,7 +3802,16 @@
             const loDiffText = formatTempDiff(loDiff);
 
             const hiDiffClass = hiDiff > 0 ? 'text-rose-200' : hiDiff < 0 ? 'text-sky-200' : 'text-slate-400';
-            const loDiffClass = loDiff > 0 ? 'text-amber-200' : loDiff < 0 ? 'text-cyan-200' : 'text-slate-400';
+         const loDiffClass = loDiff > 0 ? 'text-amber-200' : loDiff < 0 ? 'text-cyan-200' : 'text-slate-400';
+
+            kochiWeatherByDate[times[i]] = {
+              label: meta.label,
+              icon: meta.icon,
+              hi,
+              lo,
+              hiDiffText,
+              loDiffText,
+            };
 
             const cell = document.createElement('div');
             cell.className = offset === 0
