@@ -2712,10 +2712,16 @@
 
             cell.appendChild(topRow);
             cell.appendChild(markBox);
-            cell.addEventListener('click', () => {
-              activeDateKey = key;
-              switchView('today');
-            });
+            const todayKeyForCal = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}`;
+            if (key > todayKeyForCal) {
+              cell.disabled = true;
+              cell.classList.add('opacity-35', 'pointer-events-none');
+            } else {
+              cell.addEventListener('click', () => {
+                activeDateKey = key;
+                switchView('today');
+              });
+            }
             moodCalendarGrid.appendChild(cell);
           }
 
@@ -4178,8 +4184,9 @@
             if (!isPulling) return;
             isPulling = false;
             if (pullDist >= 55) {
-              renderTodayBoard();
-              showToast('今日の表示を更新しました');
+             renderTodayBoard();
+              fetchKochiWeather(true);
+              showToast('今日の表示と天気を更新しました');
             }
             pullDist = 0;
             pullIndicator.style.height = '0px';
@@ -4297,7 +4304,7 @@
             const url =
               'https://api.open-meteo.com/v1/forecast?latitude=33.5597&longitude=133.5311' +
               '&daily=weather_code,temperature_2m_max,temperature_2m_min&past_days=1&forecast_days=7&timezone=Asia%2FTokyo';
-            const res = await fetch(url);
+            const res = await fetch(url, { cache: 'no-store' });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             const data = await res.json();
             renderKochiWeatherDays(data?.daily);
@@ -4392,7 +4399,89 @@
             countdownGrid.appendChild(div);
           });
         }
+        // リロード時は毎回最新取得 ＋ 毎日 6:00 / 12:00 / 18:00 / 22:00 に定期更新
+        const WEATHER_REFRESH_HOURS = [6, 12, 18, 22];
+
+        function getLatestWeatherSlotEpoch(nowDate) {
+          const y = nowDate.getFullYear();
+          const m = nowDate.getMonth();
+          const d = nowDate.getDate();
+          const nowMs = nowDate.getTime();
+          let latest = new Date(y, m, d - 1, 22, 0, 0, 0).getTime();
+          for (const h of WEATHER_REFRESH_HOURS) {
+            const slotMs = new Date(y, m, d, h, 0, 0, 0).getTime();
+            if (slotMs <= nowMs) latest = slotMs;
+          }
+          return latest;
+        }
+
+        function checkScheduledWeatherRefresh() {
+          const latestSlot = getLatestWeatherSlotEpoch(new Date());
+          if (kochiWeatherFetchedAt < latestSlot) {
+            fetchKochiWeather(true);
+          }
+        }
+
         fetchKochiWeather(true);
+        window.setInterval(checkScheduledWeatherRefresh, 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            checkScheduledWeatherRefresh();
+          }
+        });
+       // 日付制御：常に今日を初期選択＋未来日の選択を禁止（過去は選択可）
+        function getLocalTodayKey() {
+          const now = new Date();
+          return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        }
+
+        const nextDayBtnGuard = document.getElementById('board-nextDayBtn');
+        let lastOpenedTodayKey = getLocalTodayKey();
+
+        function syncDateGuardUI() {
+          const todayKey = getLocalTodayKey();
+          if (typeof activeDateKey === 'string' && activeDateKey > todayKey) {
+            activeDateKey = todayKey;
+          }
+          if (nextDayBtnGuard) {
+            const isFutureBlocked = activeDateKey >= todayKey;
+            nextDayBtnGuard.disabled = isFutureBlocked;
+            nextDayBtnGuard.classList.toggle('opacity-30', isFutureBlocked);
+            nextDayBtnGuard.classList.toggle('pointer-events-none', isFutureBlocked);
+          }
+        }
+
+        if (nextDayBtnGuard) {
+          nextDayBtnGuard.addEventListener('click', (e) => {
+            if (activeDateKey >= getLocalTodayKey()) {
+              e.preventDefault();
+              e.stopImmediatePropagation();
+            }
+          }, true);
+        }
+
+        const originalRenderTodayBoard = renderTodayBoard;
+        renderTodayBoard = function guardedRenderTodayBoard() {
+          syncDateGuardUI();
+          originalRenderTodayBoard();
+          syncDateGuardUI();
+        };
+
+        // 起動時は必ず今日を選択
+        activeDateKey = lastOpenedTodayKey;
+
+        // 日付をまたいでアプリに戻ったときも自動で今日へ切替
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            const currentToday = getLocalTodayKey();
+            if (currentToday !== lastOpenedTodayKey) {
+              lastOpenedTodayKey = currentToday;
+              activeDateKey = currentToday;
+              renderTodayBoard();
+            }
+          }
+        });
+
         renderMiniCountdowns();
         viewRefreshHooks.today = () => {
           renderTodayBoard();
