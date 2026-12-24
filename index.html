@@ -5636,8 +5636,32 @@
           }
         })();
 
+      let strVideoPlayStartedAt = 0;
+
+        function flushStrVideoElapsed() {
+          if (!strVideoPlayStartedAt) return;
+          const sec = Math.floor((Date.now() - strVideoPlayStartedAt) / 1000);
+          strVideoPlayStartedAt = 0;
+          if (sec > 0) {
+            updateBoardDay(toDateKey(new Date()), (cur) => ({
+              ...cur,
+              stretchSeconds: (Number(cur.stretchSeconds) || 0) + sec,
+            }));
+            renderStretchStats();
+          }
+        }
+
+        if (strVideoPlayer) {
+          strVideoPlayer.addEventListener('play', () => {
+            if (!strVideoPlayStartedAt) strVideoPlayStartedAt = Date.now();
+          });
+          strVideoPlayer.addEventListener('pause', flushStrVideoElapsed);
+          strVideoPlayer.addEventListener('ended', flushStrVideoElapsed);
+        }
+
         viewLeaveHooks.stretch = () => {
           if (strVideoPlayer && !strVideoPlayer.paused) strVideoPlayer.pause();
+          flushStrVideoElapsed();
         };
         viewRefreshHooks.stretch = renderStretchStats;
         renderStretchStats();
@@ -6489,9 +6513,26 @@
           toggleDoneBtn.textContent = todayDone ? '達成済 ✓' : '達成にする';
         }
 
+       let absVideoPlayStartedAt = 0;
+
+        function flushAbsVideoElapsed() {
+          if (!absVideoPlayStartedAt) return;
+          const sec = Math.floor((Date.now() - absVideoPlayStartedAt) / 1000);
+          absVideoPlayStartedAt = 0;
+          if (sec > 0) {
+            updateBoardDay(toDateKey(new Date()), (cur) => ({
+              ...cur,
+              absDone: true,
+              absSeconds: (Number(cur.absSeconds) || 0) + sec,
+            }));
+            renderAbsStats();
+          }
+        }
+
         function handleCourseCompleted() {
           if (completionHandledForRun) return;
           completionHandledForRun = true;
+          flushAbsVideoElapsed();
           wantsPlayback = false;
           if (bgAudio) bgAudio.pause();
           syncingVideoFromAudio = true;
@@ -6506,6 +6547,7 @@
         }
 
         function stopAbsPlayback() {
+          flushAbsVideoElapsed();
           wantsPlayback = false;
           if (bgAudio) bgAudio.pause();
           syncingVideoFromAudio = true;
@@ -6533,6 +6575,7 @@
 
           completionHandledForRun = false;
           wantsPlayback = true;
+          if (!absVideoPlayStartedAt) absVideoPlayStartedAt = Date.now();
           startPauseBtn.textContent = '一時停止';
 
           if (bgAudio) {
@@ -6577,7 +6620,6 @@
             });
           reqWake();
         }
-
         function destroyBgAudio() {
           if (bgAudio) {
             bgAudio.pause();
@@ -7293,10 +7335,29 @@
           } catch (_err) {}
         }
 
-        function sendNotification(title, body) {
+       function sendNotification(title, body) {
           try {
-            if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification(title, { body, tag: 'totonou-break90', renotify: true });
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            const opts = {
+              body,
+              tag: 'totonou-break90',
+              renotify: true,
+              requireInteraction: true,
+              vibrate: [300, 150, 300, 150, 400],
+            };
+            if ('serviceWorker' in navigator) {
+              navigator.serviceWorker.ready
+                .then((reg) => {
+                  if (reg && typeof reg.showNotification === 'function') {
+                    return reg.showNotification(title, opts);
+                  }
+                  new Notification(title, opts);
+                })
+                .catch(() => {
+                  try { new Notification(title, opts); } catch (_e) {}
+                });
+            } else {
+              new Notification(title, opts);
             }
           } catch (_err) {}
         }
@@ -7359,8 +7420,42 @@
             }
           } catch (_err) {}
         }
-        // --- アラーム音 ---
+       // --- アラーム音（バックグラウンド対策：Audio要素＋Web Audio併用） ---
+        let alarmAudioEl = null;
+
+        function ensureAlarmAudio() {
+          if (alarmAudioEl) return alarmAudioEl;
+          try {
+            const sr = 22050;
+            const dur = 0.9;
+            const samples = new Float32Array(Math.floor(sr * dur));
+            const freqs = [880, 1046.5, 880];
+            freqs.forEach((f, idx) => {
+              const start = Math.floor(idx * 0.28 * sr);
+              const len = Math.floor(0.22 * sr);
+              for (let i = 0; i < len && start + i < samples.length; i += 1) {
+                const env = Math.sin((Math.PI * i) / len);
+                samples[start + i] = Math.sin((2 * Math.PI * f * i) / sr) * 0.55 * env;
+              }
+            });
+            alarmAudioEl = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+            alarmAudioEl.preload = 'auto';
+          } catch (_err) {}
+          return alarmAudioEl;
+        }
+
         function playAlarmTone(kind) {
+          // 1. バックグラウンドに強い <audio> 要素で鳴らす
+          try {
+            const el = ensureAlarmAudio();
+            if (el) {
+              el.volume = Math.min(1, Math.max(0.05, (typeof alarmVolume === 'number' ? alarmVolume : 80) / 100));
+              el.currentTime = 0;
+              el.play().catch(() => {});
+            }
+          } catch (_err) {}
+
+          // 2. フォアグラウンド用の Web Audio API
           try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
             if (!Ctx) return;
@@ -7383,7 +7478,7 @@
               osc.type = 'sine';
               osc.frequency.setValueAtTime(f, now + idx * 0.22);
               gain.gain.setValueAtTime(0.001, now + idx * 0.22);
-             const peakGain = Math.max(0.002, ((typeof alarmVolume === 'number' ? alarmVolume : 80) / 100) * 0.28);
+              const peakGain = Math.max(0.002, ((typeof alarmVolume === 'number' ? alarmVolume : 80) / 100) * 0.28);
               gain.gain.exponentialRampToValueAtTime(peakGain, now + idx * 0.22 + 0.03);
               gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.22 + 0.19);
               osc.connect(gain);
