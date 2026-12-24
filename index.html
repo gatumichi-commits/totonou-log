@@ -1498,21 +1498,24 @@
         </p>
         <img id="board-sleepImagePreview" alt="睡眠記録プレビュー" class="mx-auto mt-2 hidden max-h-36 rounded-xl object-contain ring-1 ring-indigo-200" />
       </div>
-
-      <div class="mt-3 grid grid-cols-3 gap-2">
-        <div>
-          <label for="board-sleepHoursInput" class="block text-xs font-bold text-slate-600">時間</label>
-          <input id="board-sleepHoursInput" type="number" inputmode="numeric" step="1" min="0" max="24" placeholder="7" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
-        </div>
-        <div>
-          <label for="board-sleepMinsInput" class="block text-xs font-bold text-slate-600">分</label>
-          <input id="board-sleepMinsInput" type="number" inputmode="numeric" step="1" min="0" max="59" placeholder="30" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
-        </div>
-        <div>
-          <label for="board-sleepScoreInput" class="block text-xs font-bold text-slate-600">スコア(任意)</label>
-          <input id="board-sleepScoreInput" type="number" inputmode="numeric" step="1" min="0" max="100" placeholder="85" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
-        </div>
-      </div>
+<div class="mt-3 grid grid-cols-2 gap-2">
+    <div>
+      <label for="board-sleepHoursInput" class="block text-xs font-bold text-slate-600">時間</label>
+      <input id="board-sleepHoursInput" type="number" inputmode="numeric" step="1" min="0" max="24" placeholder="5" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+    </div>
+    <div>
+      <label for="board-sleepMinsInput" class="block text-xs font-bold text-slate-600">分</label>
+      <input id="board-sleepMinsInput" type="number" inputmode="numeric" step="1" min="0" max="59" placeholder="34" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+    </div>
+    <div>
+      <label for="board-sleepStartInput" class="block text-xs font-bold text-slate-600">入眠時刻（任意）</label>
+      <input id="board-sleepStartInput" type="time" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+    </div>
+  <div>
+      <label for="board-sleepScoreInput" class="block text-xs font-bold text-slate-600">スコア（任意）</label>
+      <input id="board-sleepScoreInput" type="number" inputmode="numeric" step="1" min="0" max="100" placeholder="78" class="mt-1 min-h-[46px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-base font-extrabold text-slate-900 tabular-nums outline-none focus:border-indigo-500 focus:bg-white" />
+    </div>
+  </div>
 
       <div class="mt-4 grid grid-cols-3 gap-2">
         <button id="board-clearSleepBtn" type="button" class="col-span-1 min-h-[46px] rounded-2xl bg-slate-100 text-xs font-extrabold text-slate-600 hover:bg-slate-200">クリア</button>
@@ -1980,6 +1983,7 @@
           focusSeconds: Number(raw.focusSeconds) || 0,
           sleepMin: Number(raw.sleepMin) || 0,
           sleepScore: Number(raw.sleepScore) || 0,
+          sleepStart: typeof raw.sleepStart === 'string' && /^\d{2}:\d{2}$/.test(raw.sleepStart) ? raw.sleepStart : '',
           tags: Array.isArray(raw.tags) ? raw.tags.map(String) : [],
           mood: raw.mood && MOOD_META[raw.mood] ? raw.mood : '',
           journal: typeof raw.journal === 'string' ? raw.journal : '',
@@ -2814,7 +2818,7 @@
         // 高知の天気キャッシュ（コーチング出力に自動添付）
         const kochiWeatherByDate = {};
 
-        // 😴 睡眠モーダル＆🏷️状況タグ DOM
+      // 😴 睡眠モーダル＆🏷️状況タグ DOM
         const sleepDisplay = document.getElementById('board-sleepDisplay');
         const openSleepModalBtn = document.getElementById('board-openSleepModalBtn');
         const tagButtons = Array.from(document.querySelectorAll('#board-tagGroup [data-tag]'));
@@ -2826,15 +2830,40 @@
         const sleepImagePreview = document.getElementById('board-sleepImagePreview');
         const sleepHoursInput = document.getElementById('board-sleepHoursInput');
         const sleepMinsInput = document.getElementById('board-sleepMinsInput');
+        const sleepStartInput = document.getElementById('board-sleepStartInput');
         const sleepScoreInput = document.getElementById('board-sleepScoreInput');
         const clearSleepBtn = document.getElementById('board-clearSleepBtn');
         const saveSleepBtn = document.getElementById('board-saveSleepBtn');
 
+        function formatWakeTimeFromBedtime(bedtime, durationMin) {
+          const m = String(bedtime || '').match(/^(\d{2}):(\d{2})$/);
+          if (!m || durationMin <= 0) return '';
+          const total = (Number(m[1]) * 60 + Number(m[2]) + durationMin) % 1440;
+          return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+        }
+
+        function calcAvgBedtime(bedtimes) {
+          const vals = [];
+          (bedtimes || []).forEach((t) => {
+            const m = String(t || '').match(/^(\d{2}):(\d{2})$/);
+            if (!m) return;
+            let mins = Number(m[1]) * 60 + Number(m[2]);
+            if (mins < 12 * 60) mins += 1440; // 0:00〜11:59を深夜帯として連続平均
+            vals.push(mins);
+          });
+          if (vals.length === 0) return '';
+          const avg = Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) % 1440;
+          return `${String(Math.floor(avg / 60)).padStart(2, '0')}:${String(avg % 60).padStart(2, '0')}`;
+        }
+
         function renderSleepAndTags(day) {
           if (sleepDisplay) {
-            if (day.sleepMin > 0) {
-              const scorePart = day.sleepScore > 0 ? ` / スコア ${day.sleepScore}` : '';
-              sleepDisplay.textContent = `${formatDurationMin(day.sleepMin)}${scorePart}`;
+            if (day.sleepMin > 0 || day.sleepStart || day.sleepScore > 0) {
+              const parts = [];
+              if (day.sleepMin > 0) parts.push(formatDurationMin(day.sleepMin));
+              if (day.sleepStart) parts.push(`入眠${day.sleepStart}`);
+              if (day.sleepScore > 0) parts.push(`${day.sleepScore}点`);
+              sleepDisplay.textContent = parts.join(' / ');
               sleepDisplay.className = 'truncate text-xs font-extrabold text-indigo-950 tabular-nums';
             } else {
               sleepDisplay.textContent = '未記録';
@@ -2872,9 +2901,10 @@
           const m = day.sleepMin % 60;
           sleepHoursInput.value = day.sleepMin > 0 ? String(h) : '';
           sleepMinsInput.value = day.sleepMin > 0 ? String(m) : '';
+          if (sleepStartInput) sleepStartInput.value = day.sleepStart || '';
           sleepScoreInput.value = day.sleepScore > 0 ? String(day.sleepScore) : '';
           sleepImagePreview.classList.add('hidden');
-          sleepAiStatus.textContent = '睡眠アプリのスクショ選択または貼り付け（Ctrl+V）で自動入力します';
+          sleepAiStatus.textContent = 'Mi Fitness等のスクショから時間・入眠時刻・スコアを自動入力します';
           sleepModal.classList.remove('hidden');
           sleepModal.classList.add('flex');
         }
@@ -2885,8 +2915,127 @@
           sleepModal.classList.remove('flex');
         }
 
-        // ダークモード対応の睡眠スクショ前処理Canvas
-        function buildPreprocessedSleepCanvas(img, topRatio, bottomRatio) {
+        // ダークモード＆カラーノイズ（青リング・オレンジタグ・薄グレー文字）除去判定
+        function detectIsDarkSleepImage(img) {
+          const srcW = img.naturalWidth || img.width;
+          const srcH = img.naturalHeight || img.height;
+          const c = document.createElement('canvas');
+          c.width = 100;
+          c.height = Math.max(1, Math.round(srcH * (100 / Math.max(1, srcW))));
+          const ctx = c.getContext('2d');
+          if (!ctx) return false;
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          const sy = Math.floor(c.height * 0.2);
+          const sh = Math.max(1, Math.floor(c.height * 0.4));
+          const d = ctx.getImageData(0, sy, c.width, sh).data;
+          let sum = 0;
+          for (let i = 0; i < d.length; i += 4) {
+            sum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+          }
+          return sum / Math.max(1, d.length / 4) < 135;
+        }
+
+        function isSleepInkPixel(r, g, b, isDark, neutralOnly) {
+          const maxC = Math.max(r, g, b);
+          const minC = Math.min(r, g, b);
+          const sat = maxC - minC;
+          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (neutralOnly && sat > 45) return false;
+          return isDark ? lum > 155 : lum < 130;
+        }
+
+        // 「5 時間 34 分」のように高さの低い漢字（時・間・分）だけを白く消して数字を残す
+        function stripSmallGlyphsInCanvas(canvas) {
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return canvas;
+          const w = canvas.width;
+          const h = canvas.height;
+          const data = ctx.getImageData(0, 0, w, h).data;
+          const colMinY = new Int32Array(w).fill(h);
+          const colMaxY = new Int32Array(w).fill(-1);
+          for (let x = 0; x < w; x += 1) {
+            for (let y = 0; y < h; y += 1) {
+              if (data[(y * w + x) * 4] < 128) {
+                if (y < colMinY[x]) colMinY[x] = y;
+                if (y > colMaxY[x]) colMaxY[x] = y;
+              }
+            }
+          }
+          const runs = [];
+          let inRun = false;
+          let rx0 = 0;
+          let rMinY = h;
+          let rMaxY = -1;
+          for (let x = 0; x < w; x += 1) {
+            if (colMaxY[x] >= 0) {
+              if (!inRun) {
+                inRun = true;
+                rx0 = x;
+                rMinY = colMinY[x];
+                rMaxY = colMaxY[x];
+              } else {
+                if (colMinY[x] < rMinY) rMinY = colMinY[x];
+                if (colMaxY[x] > rMaxY) rMaxY = colMaxY[x];
+              }
+            } else if (inRun) {
+              runs.push({ x0: rx0, x1: x - 1, h: rMaxY - rMinY + 1 });
+              inRun = false;
+            }
+          }
+          if (inRun) runs.push({ x0: rx0, x1: w - 1, h: rMaxY - rMinY + 1 });
+          if (runs.length === 0) return canvas;
+          let maxH = 0;
+          for (let i = 0; i < runs.length; i += 1) {
+            if (runs[i].h > maxH) maxH = runs[i].h;
+          }
+          const keepMinH = maxH * 0.72;
+          ctx.fillStyle = '#ffffff';
+          for (let i = 0; i < runs.length; i += 1) {
+            if (runs[i].h < keepMinH) {
+              ctx.fillRect(runs[i].x0, 0, runs[i].x1 - runs[i].x0 + 1, h);
+            }
+          }
+          return canvas;
+        }
+
+        function renderSleepCropCanvas(img, box, isDark, options = {}) {
+          const srcW = img.naturalWidth || img.width;
+          const srcH = img.naturalHeight || img.height;
+          const sx = Math.max(0, Math.floor(srcW * box.x0));
+          const sy = Math.max(0, Math.floor(srcH * box.y0));
+          const sw = Math.max(1, Math.min(srcW - sx, Math.ceil(srcW * (box.x1 - box.x0))));
+          const sh = Math.max(1, Math.min(srcH - sy, Math.ceil(srcH * (box.y1 - box.y0))));
+          const targetH = options.targetH || 96;
+          const scale = Math.min(3.5, Math.max(1.2, targetH / Math.max(1, sh)));
+          const drawW = Math.min(1400, Math.max(1, Math.round(sw * scale)));
+          const drawH = Math.max(1, Math.round(sh * scale));
+          const pad = options.pad !== undefined ? options.pad : 18;
+          const canvas = document.createElement('canvas');
+          canvas.width = drawW + pad * 2;
+          canvas.height = drawH + pad * 2;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return canvas;
+
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, sx, sy, sw, sh, pad, pad, drawW, drawH);
+
+          const imgData = ctx.getImageData(pad, pad, drawW, drawH);
+          const d = imgData.data;
+          const neutralOnly = options.neutralOnly !== false;
+          for (let i = 0; i < d.length; i += 4) {
+            const v = isSleepInkPixel(d[i], d[i + 1], d[i + 2], isDark, neutralOnly) ? 0 : 255;
+            d[i] = v;
+            d[i + 1] = v;
+            d[i + 2] = v;
+            d[i + 3] = 255;
+          }
+          ctx.putImageData(imgData, pad, pad);
+          if (options.stripSmallGlyphs) stripSmallGlyphsInCanvas(canvas);
+          return canvas;
+        }
+
+        function buildPreprocessedSleepCanvas(img, topRatio, bottomRatio, isDark) {
           const srcW = img.naturalWidth || img.width;
           const srcH = img.naturalHeight || img.height;
           const sy = Math.floor(srcH * topRatio);
@@ -2901,15 +3050,6 @@
           ctx.drawImage(img, 0, sy, srcW, sh, 0, 0, canvas.width, canvas.height);
           const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
           const d = imgData.data;
-
-          // 平均輝度でダークモード判定
-          let lumSum = 0;
-          const pixelCount = d.length / 4;
-          for (let i = 0; i < d.length; i += 4) {
-            lumSum += 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-          }
-          const isDark = lumSum / Math.max(1, pixelCount) < 125;
-
           for (let i = 0; i < d.length; i += 4) {
             let lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
             if (isDark) lum = 255 - lum;
@@ -2922,17 +3062,227 @@
           return canvas;
         }
 
+        function parseDurationDigitsText(rawText) {
+          const nums = String(rawText || '').match(/\d+/g) || [];
+          if (nums.length === 2) {
+            const h = Number(nums[0]);
+            const m = Number(nums[1]);
+            if (h >= 0 && h <= 20 && m >= 0 && m <= 59) return { hours: h, mins: m };
+          }
+          if (nums.length === 3) {
+            const h = Number(nums[0]);
+            const m = Number(nums[1] + nums[2]);
+            if (h >= 0 && h <= 20 && m >= 0 && m <= 59) return { hours: h, mins: m };
+          }
+          if (nums.length === 1) {
+            const s = nums[0];
+            if (s.length <= 2) {
+              const h = Number(s);
+              if (h >= 1 && h <= 20) return { hours: h, mins: 0 };
+            } else if (s.length === 3) {
+              const h = Number(s[0]);
+              const m = Number(s.slice(1));
+              if (h >= 0 && h <= 9 && m >= 0 && m <= 59) return { hours: h, mins: m };
+            } else if (s.length === 4) {
+              const h = Number(s.slice(0, 2));
+              const m = Number(s.slice(2));
+              if (h >= 0 && h <= 20 && m >= 0 && m <= 59) return { hours: h, mins: m };
+            }
+          }
+          return { hours: null, mins: null };
+        }
+
+        // Xiaomi Smart Band 9（Mi Fitness）の「時間 | 入眠 | 深い眠り」行と右上スコアを自動検出
+        async function tryReadMiFitnessSleep(img, worker, isDark) {
+          const result = { hours: null, mins: null, score: null, sleepStart: null };
+          const srcW = img.naturalWidth || img.width;
+          const srcH = img.naturalHeight || img.height;
+          const maskW = 320;
+          const maskH = Math.max(1, Math.round(srcH * (maskW / Math.max(1, srcW))));
+          const maskCanvas = document.createElement('canvas');
+          maskCanvas.width = maskW;
+          maskCanvas.height = maskH;
+          const mctx = maskCanvas.getContext('2d');
+          if (!mctx) return result;
+          mctx.drawImage(img, 0, 0, maskW, maskH);
+          const d = mctx.getImageData(0, 0, maskW, maskH).data;
+
+          const isInkAt = (x, y) => {
+            const idx = (y * maskW + x) * 4;
+            return isSleepInkPixel(d[idx], d[idx + 1], d[idx + 2], isDark, true);
+          };
+
+          const yScanStart = Math.floor(maskH * 0.14);
+          const yScanEnd = Math.floor(maskH * 0.62);
+          const xStart = Math.floor(maskW * 0.04);
+          const xEnd = Math.floor(maskW * 0.94);
+
+          const rowHasInk = new Uint8Array(maskH);
+          for (let y = yScanStart; y < yScanEnd; y += 1) {
+            let cnt = 0;
+            for (let x = xStart; x < xEnd; x += 1) {
+              if (isInkAt(x, y)) cnt += 1;
+            }
+            if (cnt >= 8) rowHasInk[y] = 1;
+          }
+
+          // 横バンド化（1〜2pxの縦ギャップは結合）
+          const bands = [];
+          let inBand = false;
+          let by0 = 0;
+          let gap = 0;
+          for (let y = yScanStart; y < yScanEnd; y += 1) {
+            if (rowHasInk[y]) {
+              if (!inBand) {
+                inBand = true;
+                by0 = y;
+              }
+              gap = 0;
+            } else if (inBand) {
+              gap += 1;
+              if (gap > 2) {
+                bands.push({ y0: by0, y1: y - gap });
+                inBand = false;
+              }
+            }
+          }
+          if (inBand) bands.push({ y0: by0, y1: yScanEnd - 1 });
+
+          const bridgePx = Math.max(4, Math.round(maskW * 0.025));
+
+          for (let b = 0; b < bands.length; b += 1) {
+            const band = bands[b];
+            const bh = band.y1 - band.y0 + 1;
+            if (bh < maskH * 0.015 || bh > maskH * 0.055) continue;
+
+            // バンド内の横セグメント抽出
+            const colInk = new Uint8Array(maskW);
+            for (let x = xStart; x < xEnd; x += 1) {
+              for (let y = band.y0; y <= band.y1; y += 1) {
+                if (isInkAt(x, y)) {
+                  colInk[x] = 1;
+                  break;
+                }
+              }
+            }
+            const segs = [];
+            let inSeg = false;
+            let sx0 = 0;
+            let sGap = 0;
+            for (let x = xStart; x < xEnd; x += 1) {
+              if (colInk[x]) {
+                if (!inSeg) {
+                  inSeg = true;
+                  sx0 = x;
+                }
+                sGap = 0;
+              } else if (inSeg) {
+                sGap += 1;
+                if (sGap >= bridgePx) {
+                  segs.push({ x0: sx0, x1: x - sGap });
+                  inSeg = false;
+                }
+              }
+            }
+            if (inSeg) segs.push({ x0: sx0, x1: xEnd - 1 });
+            if (segs.length < 2) continue;
+
+            // 中央列（x=0.30〜0.62）から「00:35」などの入眠時刻を探す
+            const midCandidates = segs.filter((s) => {
+              const cx = (s.x0 + s.x1) / 2 / maskW;
+              return cx >= 0.30 && cx <= 0.62;
+            });
+
+            let matchedBedSeg = null;
+            for (let i = 0; i < midCandidates.length; i += 1) {
+              const seg = midCandidates[i];
+              const yNorm0 = band.y0 / maskH;
+              const yNorm1 = band.y1 / maskH;
+              const yPad = Math.max(0.006, (yNorm1 - yNorm0) * 0.35);
+              const bedCanvas = renderSleepCropCanvas(img, {
+                x0: Math.max(0, seg.x0 / maskW - 0.015),
+                y0: Math.max(0, yNorm0 - yPad),
+                x1: Math.min(1, seg.x1 / maskW + 0.015),
+                y1: Math.min(1, yNorm1 + yPad),
+              }, isDark, { neutralOnly: true, targetH: 96 });
+
+              await worker.setParameters({
+                tessedit_char_whitelist: '0123456789:',
+                tessedit_pageseg_mode: '7',
+              });
+              const bedRes = await worker.recognize(bedCanvas);
+              const bedText = String(bedRes?.data?.text || '')
+                .replace(/\s+/g, '')
+                .replace(/[;.]/g, ':');
+              const bm = bedText.match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+              if (bm) {
+                result.sleepStart = `${bm[1].padStart(2, '0')}:${bm[2]}`;
+                matchedBedSeg = seg;
+                break;
+              }
+            }
+
+            if (matchedBedSeg) {
+              const yNorm0 = band.y0 / maskH;
+              const yNorm1 = band.y1 / maskH;
+              const yPad = Math.max(0.006, (yNorm1 - yNorm0) * 0.35);
+
+              // 左列：「5 時間 34 分」→ 高さフィルタで「時間」「分」を削除して「5 34」を読む
+              const durCanvas = renderSleepCropCanvas(img, {
+                x0: 0.04,
+                y0: Math.max(0, yNorm0 - yPad),
+                x1: Math.max(0.15, matchedBedSeg.x0 / maskW - 0.012),
+                y1: Math.min(1, yNorm1 + yPad),
+              }, isDark, { neutralOnly: true, stripSmallGlyphs: true, targetH: 96 });
+
+              await worker.setParameters({
+                tessedit_char_whitelist: '0123456789 ',
+                tessedit_pageseg_mode: '7',
+              });
+              const durRes = await worker.recognize(durCanvas);
+              const durParsed = parseDurationDigitsText(durRes?.data?.text || '');
+              result.hours = durParsed.hours;
+              result.mins = durParsed.mins;
+
+              // 右上円グラフ内スコア：「78」（青い円と青い点はneutralOnlyで自動消去）
+              const scoreCanvas = renderSleepCropCanvas(img, {
+                x0: 0.64,
+                y0: Math.max(0.06, yNorm0 - 0.17),
+                x1: 0.94,
+                y1: Math.max(0.08, yNorm0 - 0.025),
+              }, isDark, { neutralOnly: true, targetH: 110 });
+
+              await worker.setParameters({
+                tessedit_char_whitelist: '0123456789',
+                tessedit_pageseg_mode: '7',
+              });
+              const scoreRes = await worker.recognize(scoreCanvas);
+              const sm = String(scoreRes?.data?.text || '').match(/\d{1,3}/);
+              if (sm) {
+                const n = Number(sm[0]);
+                if (n >= 1 && n <= 100) result.score = n;
+              }
+              break;
+            }
+          }
+
+          return result;
+        }
+
+        // 他アプリ用フォールバック解析
         function parseSleepMetricsFromOcr(rawText) {
+          // 「2026年12月23日」等の日付が時間として誤検出されるのを防ぐ
           const text = String(rawText || '')
             .replace(/[０-９]/g, (ch) => String.fromCharCode(ch.charCodeAt(0) - 0xfee0))
             .replace(/：/g, ':')
-            .replace(/．/g, '.');
+            .replace(/．/g, '.')
+            .replace(/20\d{2}\D{1,3}\d{1,2}\D{1,3}\d{1,2}/g, ' ');
 
           let hours = null;
           let mins = null;
           let score = null;
+          let sleepStart = null;
 
-          // 1. 「7h 30m」「7H30M」形式
           const hmMatch = text.match(/\b(\d{1,2})\s*[hH]\s*([0-5]?\d)\s*[mM]?\b/);
           if (hmMatch) {
             const h = Number(hmMatch[1]);
@@ -2943,7 +3293,6 @@
             }
           }
 
-          // 2. 「7.5h」形式
           if (hours === null) {
             const decH = text.match(/\b(\d{1,2}\.\d{1,2})\s*[hH]\b/);
             if (decH) {
@@ -2955,23 +3304,21 @@
             }
           }
 
-          // 3. 「7:30」形式（就寝・起床時刻より睡眠時間らしい 1〜14時間台を優先）
-          if (hours === null) {
-            const colonRegex = /\b(\d{1,2})\s*:\s*([0-5]\d)\b/g;
-            let mRes = colonRegex.exec(text);
-            while (mRes) {
-              const h = Number(mRes[1]);
-              const m = Number(mRes[2]);
-              if (h >= 1 && h <= 14) {
-                hours = h;
-                mins = m;
-                break;
-              }
-              mRes = colonRegex.exec(text);
+          // 時刻形式（20:00〜05:59 は入眠時刻候補として分離）
+          const colonRegex = /\b(\d{1,2})\s*:\s*([0-5]\d)\b/g;
+          let mRes = colonRegex.exec(text);
+          while (mRes) {
+            const h = Number(mRes[1]);
+            const m = Number(mRes[2]);
+            if (sleepStart === null && (h >= 20 || h <= 5)) {
+              sleepStart = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+            } else if (hours === null && h >= 1 && h <= 14) {
+              hours = h;
+              mins = m;
             }
+            mRes = colonRegex.exec(text);
           }
 
-          // 4. 日本語「7時間30分」が英数OCRで「7  30」になったケースのフォールバック
           if (hours === null) {
             const jpFallback = text.match(/\b([1-9]|1[0-4])\s+([0-5]\d)\b/);
             if (jpFallback) {
@@ -2980,27 +3327,23 @@
             }
           }
 
-          // スコア抽出（例：85% や 40〜100 の単独数値）
-          const pctMatch = text.match(/\b(100|[3-9]\d)\s*%/);
-          if (pctMatch) {
-            score = Number(pctMatch[1]);
-          } else {
-            const nums = text.match(/\b(100|[4-9]\d)\b/g) || [];
-            for (let i = 0; i < nums.length; i += 1) {
-              const n = Number(nums[i]);
-              if (n !== hours && n !== mins) {
-                score = n;
-                break;
-              }
+          // スコアは % 無しの単独数値（10〜100）を優先
+          const bareNums = text.match(/(^|\s)(100|[3-9]\d)(?=\s|$)/g) || [];
+          for (let i = 0; i < bareNums.length; i += 1) {
+            const n = Number(bareNums[i].trim());
+            if (n !== hours && n !== mins) {
+              score = n;
+              break;
             }
           }
 
-          return { hours, mins, score };
+          return { hours, mins, score, sleepStart };
         }
 
         async function analyzeSleepScreenshot(file) {
           if (!file || !file.type.startsWith('image/')) return;
-          sleepAiStatus.textContent = 'スクショから睡眠時間とスコアを読み取り中...';
+          sleepAiStatus.textContent = 'スクショから睡眠時間・入眠時刻・スコアを読み取り中...';
+          let worker = null;
           try {
             const dataUrl = await new Promise((resolve, reject) => {
               const reader = new FileReader();
@@ -3018,23 +3361,30 @@
               el.src = dataUrl;
             });
 
-            const worker = await ensureTesseractWorker();
-            // 上部のサマリー領域（最上端の時刻バーを除外）を優先スキャン
-            const topCanvas = buildPreprocessedSleepCanvas(img, 0.08, 0.58);
-            const topRes = await worker.recognize(topCanvas);
-            let parsed = parseSleepMetricsFromOcr(topRes?.data?.text || '');
+            worker = await ensureTesseractWorker();
+            const isDark = detectIsDarkSleepImage(img);
 
-            // 見つからなければ全体（最上端の時計のみ除外）を追加スキャン
-            if (parsed.hours === null || parsed.score === null) {
-              const fullCanvas = buildPreprocessedSleepCanvas(img, 0.08, 0.96);
-              const fullRes = await worker.recognize(fullCanvas);
-              const fullParsed = parseSleepMetricsFromOcr(fullRes?.data?.text || '');
-              if (parsed.hours === null) {
-                parsed.hours = fullParsed.hours;
-                parsed.mins = fullParsed.mins;
+            // 1. Xiaomi Smart Band 9 / Mi Fitness 専用レイアウト解析を優先
+            const parsed = await tryReadMiFitnessSleep(img, worker, isDark);
+
+            // 2. 不足項目がある場合のみ汎用フォールバック解析を実行
+            if (parsed.hours === null || parsed.score === null || parsed.sleepStart === null) {
+              await worker.setParameters({
+                tessedit_char_whitelist: '0123456789.:,/kKmMhH% ',
+                tessedit_pageseg_mode: '3',
+              });
+              const topCanvas = buildPreprocessedSleepCanvas(img, 0.14, 0.62, isDark);
+              const topRes = await worker.recognize(topCanvas);
+              const fb = parseSleepMetricsFromOcr(topRes?.data?.text || '');
+              if (parsed.hours === null && fb.hours !== null) {
+                parsed.hours = fb.hours;
+                parsed.mins = fb.mins;
               }
-              if (parsed.score === null) {
-                parsed.score = fullParsed.score;
+              if (parsed.score === null && fb.score !== null) {
+                parsed.score = fb.score;
+              }
+              if (parsed.sleepStart === null && fb.sleepStart !== null) {
+                parsed.sleepStart = fb.sleepStart;
               }
             }
 
@@ -3042,20 +3392,34 @@
               sleepHoursInput.value = String(parsed.hours);
               sleepMinsInput.value = String(parsed.mins || 0);
             }
+            if (sleepStartInput && parsed.sleepStart !== null) {
+              sleepStartInput.value = parsed.sleepStart;
+            }
             if (parsed.score !== null) {
               sleepScoreInput.value = String(parsed.score);
             }
 
-            if (parsed.hours !== null || parsed.score !== null) {
+            if (parsed.hours !== null || parsed.sleepStart !== null || parsed.score !== null) {
               const parts = [];
               if (parsed.hours !== null) parts.push(`${parsed.hours}時間${parsed.mins || 0}分`);
+              if (parsed.sleepStart !== null) parts.push(`入眠 ${parsed.sleepStart}`);
               if (parsed.score !== null) parts.push(`スコア ${parsed.score}`);
               sleepAiStatus.textContent = `読取完了：${parts.join(' / ')}。確認して「保存する」を押してください`;
             } else {
-              sleepAiStatus.textContent = '数値を見つけられませんでした。時間と分を手入力してください';
+              sleepAiStatus.textContent = '数値を見つけられませんでした。手入力で保存してください';
             }
           } catch (_err) {
-            sleepAiStatus.textContent = '自動読取に失敗しました。時間と分を手入力してください';
+            sleepAiStatus.textContent = '自動読取に失敗しました。手入力で保存してください';
+          } finally {
+            // ランニングOCR用の設定へ必ず復元
+            if (worker) {
+              try {
+                await worker.setParameters({
+                  tessedit_char_whitelist: '0123456789.:,/kKmMhH% ',
+                  tessedit_pageseg_mode: '3',
+                });
+              } catch (_e) {}
+            }
           }
         }
 
@@ -3092,6 +3456,7 @@
           clearSleepBtn.addEventListener('click', () => {
             sleepHoursInput.value = '';
             sleepMinsInput.value = '';
+            if (sleepStartInput) sleepStartInput.value = '';
             sleepScoreInput.value = '';
           });
         }
@@ -3100,14 +3465,24 @@
             const h = Math.max(0, Math.min(24, Math.round(Number(sleepHoursInput.value) || 0)));
             const m = Math.max(0, Math.min(59, Math.round(Number(sleepMinsInput.value) || 0)));
             const totalMin = h * 60 + m;
+            const sleepStart = sleepStartInput && /^\d{2}:\d{2}$/.test(sleepStartInput.value)
+              ? sleepStartInput.value
+              : '';
             const score = Math.max(0, Math.min(100, Math.round(Number(sleepScoreInput.value) || 0)));
-            updateBoardDay(activeDateKey, (cur) => ({ ...cur, sleepMin: totalMin, sleepScore: score }));
+            updateBoardDay(activeDateKey, (cur) => ({
+              ...cur,
+              sleepMin: totalMin,
+              sleepStart,
+              sleepScore: score,
+            }));
             closeSleepModal();
             renderTodayBoard();
-            showToast(totalMin > 0 ? `😴 睡眠 ${formatDurationMin(totalMin)} を保存しました` : '睡眠記録をクリアしました');
+            const toastParts = [];
+            if (totalMin > 0) toastParts.push(formatDurationMin(totalMin));
+            if (sleepStart) toastParts.push(`入眠 ${sleepStart}`);
+            showToast(toastParts.length > 0 ? `😴 睡眠 ${toastParts.join(' / ')} を保存しました` : '睡眠記録をクリアしました');
           });
         }
-
         // ✨ Geminiコーチング用レポート出力（日次／週次）
         const copyDailyCoachBtn = document.getElementById('board-copyDailyCoachBtn');
         const copyWeeklyCoachBtn = document.getElementById('board-copyWeeklyCoachBtn');
@@ -3161,10 +3536,11 @@
               : `超過 ${formatYen(Math.abs(rem))}`;
           }
 
-          // 直近7日間の流れ＋睡眠平均
+          // 直近7日間の流れ＋睡眠平均・平均入眠
           const trendLines = [];
           let sleepSum7 = 0;
           let sleepDays7 = 0;
+          const bedtimes7 = [];
           for (let i = 0; i < 7; i += 1) {
             const c = new Date(dt.getFullYear(), dt.getMonth(), dt.getDate() - i);
             const k = toDateKey(c);
@@ -3173,11 +3549,16 @@
               sleepSum7 += d.sleepMin;
               sleepDays7 += 1;
             }
+            if (d.sleepStart) bedtimes7.push(d.sleepStart);
             const mMin = allMed
               .filter((m) => m && m.dateKey === k)
               .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
             const moodStr = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji}${MOOD_META[d.mood].label}` : '未記録';
-            const sleepStr = d.sleepMin > 0 ? `😴${formatDurationMin(d.sleepMin)}${d.sleepScore > 0 ? `(${d.sleepScore})` : ''}` : '😴未';
+            const sleepParts = [];
+            if (d.sleepMin > 0) sleepParts.push(formatDurationMin(d.sleepMin));
+            if (d.sleepStart) sleepParts.push(`入眠${d.sleepStart}`);
+            if (d.sleepScore > 0) sleepParts.push(`(${d.sleepScore})`);
+            const sleepStr = sleepParts.length > 0 ? `😴${sleepParts.join(' ')}` : '😴未';
             const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
             const marks = buildHabitMarks(d, mMin);
             const note = d.journal && d.journal.trim() ? `「${d.journal.trim().slice(0, 40)}」` : '';
@@ -3185,10 +3566,19 @@
           }
 
           const moodLabel = day.mood && MOOD_META[day.mood] ? `${MOOD_META[day.mood].emoji} ${MOOD_META[day.mood].label}` : '未選択';
-          const sleepAvgStr = sleepDays7 > 0 ? `直近7日平均 ${formatDurationMin(Math.round(sleepSum7 / sleepDays7))}` : '直近記録なし';
+          const avgBedStr7 = calcAvgBedtime(bedtimes7);
+          const sleepAvgStr = sleepDays7 > 0
+            ? `直近7日平均 ${formatDurationMin(Math.round(sleepSum7 / sleepDays7))}${avgBedStr7 ? `（平均入眠 ${avgBedStr7}）` : ''}`
+            : (avgBedStr7 ? `直近7日平均入眠 ${avgBedStr7}` : '直近記録なし');
+          const daySleepDetails = [];
+          if (day.sleepStart) {
+            const wakeEst = day.sleepMin > 0 ? formatWakeTimeFromBedtime(day.sleepStart, day.sleepMin) : '';
+            daySleepDetails.push(wakeEst ? `入眠 ${day.sleepStart} → 起床目安 ${wakeEst}` : `入眠 ${day.sleepStart}`);
+          }
+          if (day.sleepScore > 0) daySleepDetails.push(`スコア ${day.sleepScore}`);
           const sleepLine = day.sleepMin > 0
-            ? `${formatDurationMin(day.sleepMin)}${day.sleepScore > 0 ? `（スコア ${day.sleepScore}）` : ''} ／ ${sleepAvgStr}`
-            : `未記録 ／ ${sleepAvgStr}`;
+            ? `${formatDurationMin(day.sleepMin)}${daySleepDetails.length > 0 ? `（${daySleepDetails.join(' / ')}）` : ''} ／ ${sleepAvgStr}`
+            : (daySleepDetails.length > 0 ? `${daySleepDetails.join(' / ')} ／ ${sleepAvgStr}` : `未記録 ／ ${sleepAvgStr}`);
           const tagsLine = day.tags && day.tags.length > 0 ? day.tags.join('・') : 'なし';
 
           return [
@@ -3232,7 +3622,8 @@
           let wFocusSec = 0;
           let wExpSum = 0;
           let wSleepMin = 0;
-          let wSleepDays = 0;
+        let wSleepDays = 0;
+          const wBedtimes = [];
           const rows = [];
 
           for (let i = 0; i < 7; i += 1) {
@@ -3256,9 +3647,14 @@
               wSleepMin += d.sleepMin;
               wSleepDays += 1;
             }
+            if (d.sleepStart) wBedtimes.push(d.sleepStart);
 
             const moodStr = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji}${MOOD_META[d.mood].label}` : '未記録';
-            const sleepStr = d.sleepMin > 0 ? `😴${formatDurationMin(d.sleepMin)}${d.sleepScore > 0 ? `(${d.sleepScore})` : ''}` : '😴未';
+            const sleepParts = [];
+            if (d.sleepMin > 0) sleepParts.push(formatDurationMin(d.sleepMin));
+            if (d.sleepStart) sleepParts.push(`入眠${d.sleepStart}`);
+            if (d.sleepScore > 0) sleepParts.push(`(${d.sleepScore})`);
+            const sleepStr = sleepParts.length > 0 ? `😴${sleepParts.join(' ')}` : '😴未';
             const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
             const note = d.journal && d.journal.trim() ? ` / ひとこと「${d.journal.trim()}」` : '';
             rows.push(
@@ -3266,7 +3662,10 @@
             );
           }
 
-          const avgSleepStr = wSleepDays > 0 ? `${formatDurationMin(Math.round(wSleepMin / wSleepDays))}（${wSleepDays}日記録）` : '未記録';
+          const wAvgBed = calcAvgBedtime(wBedtimes);
+          const avgSleepStr = wSleepDays > 0
+            ? `${formatDurationMin(Math.round(wSleepMin / wSleepDays))}（${wSleepDays}日記録${wAvgBed ? ` / 平均入眠 ${wAvgBed}` : ''}）`
+            : (wAvgBed ? `平均入眠 ${wAvgBed}（${wBedtimes.length}日記録）` : '未記録');
 
           return [
             'あなたは私の専属の生活習慣＆コンディションコーチです。',
