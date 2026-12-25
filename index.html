@@ -1130,7 +1130,61 @@
           </button>
         </div>
       </section>
+<!-- ワークアウト＆休憩タイマー＋BGM（自重トレ用・自動累計） -->
+      <section class="flex flex-col gap-2.5 rounded-3xl bg-white/10 p-3.5 ring-1 ring-white/15">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-extrabold text-rose-100">🔥 ワークアウトタイマー</span>
+          <span id="abs-intPhaseBadge" class="rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-200 ring-1 ring-white/20">待機中</span>
+        </div>
 
+        <div class="flex items-baseline justify-between rounded-2xl bg-slate-950/60 px-3.5 py-2.5 ring-1 ring-white/10">
+          <div id="abs-intDisplay" class="text-4xl font-extrabold tracking-wider text-white tabular-nums">00:45</div>
+          <div id="abs-intSetsLabel" class="text-xs font-bold text-rose-200/80 tabular-nums">0セット完了</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center justify-between rounded-xl bg-slate-950/50 px-2.5 py-1.5 text-[11px] font-bold text-rose-100 ring-1 ring-white/10">
+            <span>稼働(秒)</span>
+            <input id="abs-intWorkSec" type="number" inputmode="numeric" min="5" max="3600" value="45" class="w-16 rounded-lg bg-white/10 px-2 py-0.5 text-right text-xs font-extrabold text-white outline-none tabular-nums" />
+          </label>
+          <label class="flex items-center justify-between rounded-xl bg-slate-950/50 px-2.5 py-1.5 text-[11px] font-bold text-sky-100 ring-1 ring-white/10">
+            <span>休憩(秒)</span>
+            <input id="abs-intRestSec" type="number" inputmode="numeric" min="5" max="3600" value="15" class="w-16 rounded-lg bg-white/10 px-2 py-0.5 text-right text-xs font-extrabold text-white outline-none tabular-nums" />
+          </label>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button id="abs-intStartPauseBtn" type="button" class="col-span-2 min-h-[42px] rounded-2xl bg-rose-400 px-3 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-95">
+            スタート
+          </button>
+          <button id="abs-intResetBtn" type="button" class="col-span-1 min-h-[42px] rounded-2xl bg-white/10 px-2 text-xs font-bold text-rose-100 ring-1 ring-white/15 transition active:scale-95">
+            ﾘｾｯﾄ
+          </button>
+        </div>
+
+        <div class="flex flex-col gap-2 border-t border-white/10 pt-2.5">
+          <div class="flex items-center justify-between gap-1.5">
+            <input id="abs-intBgmFileInput" type="file" accept="audio/*" multiple class="hidden" />
+            <button id="abs-intSelectBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-rose-500/35 px-2.5 text-[11px] font-extrabold text-rose-50 ring-1 ring-rose-300/40 active:scale-95">
+              ＋曲
+            </button>
+            <select id="abs-intBgmSelect" aria-label="筋トレBGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-rose-200/20 bg-slate-900/90 px-2 text-[11px] font-bold text-rose-100 outline-none focus:border-rose-300">
+              <option value="none">音楽なし</option>
+            </select>
+            <button id="abs-intClearBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">
+              削除
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between gap-2">
+            <button id="abs-intBgmToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[76px] shrink-0 rounded-xl bg-rose-500/35 px-2 text-[11px] font-extrabold text-rose-50 ring-1 ring-rose-300/50 transition active:scale-95">
+              BGM ON
+            </button>
+            <input id="abs-intBgmVolSlider" type="range" min="0" max="100" step="1" value="50" aria-label="筋トレBGM音量" class="h-2 w-full cursor-pointer accent-rose-400" />
+            <span id="abs-intBgmVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-rose-100 tabular-nums">50%</span>
+          </div>
+        </div>
+      </section>
       <!-- 動画再生エリア -->
       <section class="relative overflow-hidden rounded-3xl bg-black/80 ring-1 ring-white/15">
         <video
@@ -4449,6 +4503,13 @@
             nextDayBtnGuard.classList.toggle('opacity-30', isFutureBlocked);
             nextDayBtnGuard.classList.toggle('pointer-events-none', isFutureBlocked);
           }
+          if (jumpTodayBtn) {
+            const diffDays = Math.max(0, Math.round((parseDateKey(todayKey) - parseDateKey(activeDateKey)) / 86400000));
+            jumpTodayBtn.textContent = diffDays === 0 ? '今日' : `${diffDays}日前`;
+            jumpTodayBtn.className = diffDays === 0
+              ? 'min-h-[30px] rounded-xl bg-white/15 px-2.5 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25'
+              : 'min-h-[30px] rounded-xl bg-amber-400 px-2.5 text-xs font-extrabold text-slate-950 transition active:scale-95 hover:bg-amber-300';
+          }
         }
 
         if (nextDayBtnGuard) {
@@ -7064,6 +7125,333 @@
             await activateAbsVideo(selectedAbsVideoId);
           }
         })();
+
+       // --- ワークアウト＆休憩タイマー＋BGM（経過時間を自動累計） ---
+        const ABS_INT_SETTINGS_KEY = 'abs_interval_settings_v1';
+        const ABS_BGM_META_KEY = 'abs_bgm_playlist_meta_v1';
+
+        const intPhaseBadge = document.getElementById('abs-intPhaseBadge');
+        const intDisplay = document.getElementById('abs-intDisplay');
+        const intSetsLabel = document.getElementById('abs-intSetsLabel');
+        const intWorkInput = document.getElementById('abs-intWorkSec');
+        const intRestInput = document.getElementById('abs-intRestSec');
+        const intStartPauseBtn = document.getElementById('abs-intStartPauseBtn');
+        const intResetBtn = document.getElementById('abs-intResetBtn');
+
+        const intBgmFileInput = document.getElementById('abs-intBgmFileInput');
+        const intSelectBgmBtn = document.getElementById('abs-intSelectBgmBtn');
+        const intBgmSelect = document.getElementById('abs-intBgmSelect');
+        const intClearBgmBtn = document.getElementById('abs-intClearBgmBtn');
+        const intBgmToggleBtn = document.getElementById('abs-intBgmToggleBtn');
+        const intBgmVolSlider = document.getElementById('abs-intBgmVolSlider');
+        const intBgmVolLabel = document.getElementById('abs-intBgmVolLabel');
+
+        const savedInt = readJsonStorage(ABS_INT_SETTINGS_KEY, {
+          workSec: 45,
+          restSec: 15,
+          bgmOn: true,
+          bgmVol: 50,
+          selectedBgm: 'none',
+        });
+        let intWorkSec = Math.max(5, Number(savedInt.workSec) || 45);
+        let intRestSec = Math.max(5, Number(savedInt.restSec) || 15);
+        let intBgmOn = savedInt.bgmOn !== false;
+        let intBgmVol = Math.min(100, Math.max(0, Number(savedInt.bgmVol) ?? 50));
+        let intSelectedBgm = String(savedInt.selectedBgm || 'none');
+
+        let absBgmList = readJsonStorage(ABS_BGM_META_KEY, []);
+        if (!Array.isArray(absBgmList)) absBgmList = [];
+
+        let intPhase = 'work'; // 'work' | 'rest'
+        let intRemSec = intWorkSec;
+        let intSetsDone = 0;
+        let intRunning = false;
+        let intLastTickMs = 0;
+        let intTickId = null;
+
+        let intBgmAudio = null;
+        let intBgmUrl = null;
+        let intBeepAudio = null;
+        let intSwitchAudio = null;
+
+        function persistIntSettings() {
+          writeJsonStorage(ABS_INT_SETTINGS_KEY, {
+            workSec: intWorkSec,
+            restSec: intRestSec,
+            bgmOn: intBgmOn,
+            bgmVol: intBgmVol,
+            selectedBgm: intSelectedBgm,
+          });
+        }
+
+        function ensureIntSfx() {
+          const sr = 22050;
+          if (!intBeepAudio) {
+            const samples = new Float32Array(Math.floor(sr * 0.14));
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              samples[i] = Math.sin(2 * Math.PI * 660 * t) * Math.exp(-t * 20) * 0.35;
+            }
+            intBeepAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          }
+          if (!intSwitchAudio) {
+            const samples = new Float32Array(Math.floor(sr * 0.5));
+            for (let i = 0; i < samples.length; i += 1) {
+              const t = i / sr;
+              const f = t < 0.18 ? 784 : 1046.5;
+              samples[i] = Math.sin(2 * Math.PI * f * t) * Math.exp(-t * 5.5) * 0.4;
+            }
+            intSwitchAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+          }
+        }
+
+        function playIntSfx(audio) {
+          if (!audio) return;
+          audio.volume = 0.8;
+          try { audio.currentTime = 0; } catch (_e) {}
+          audio.play().catch(() => {});
+        }
+
+        function syncIntBgmPlayback() {
+          if (!intBgmAudio) return;
+          const level = (intBgmVol / 100) * (intBgmVol / 100);
+          intBgmAudio.volume = Math.min(1, level);
+          intBgmAudio.muted = !intBgmOn || intBgmVol <= 0;
+          if (intRunning && intBgmOn && intBgmVol > 0) {
+            intBgmAudio.play().catch(() => {});
+          } else {
+            intBgmAudio.pause();
+          }
+        }
+
+        function renderIntBgmOptions() {
+          if (!intBgmSelect) return;
+          intBgmSelect.innerHTML = '';
+          const noneOpt = document.createElement('option');
+          noneOpt.value = 'none';
+          noneOpt.textContent = '音楽なし';
+          intBgmSelect.appendChild(noneOpt);
+
+          absBgmList.forEach((item) => {
+            const opt = document.createElement('option');
+            opt.value = `custom:${item.id}`;
+            opt.textContent = `🎵 ${item.name}`;
+            intBgmSelect.appendChild(opt);
+          });
+
+          const valid = intSelectedBgm === 'none' || absBgmList.some((m) => `custom:${m.id}` === intSelectedBgm);
+          if (!valid) intSelectedBgm = 'none';
+          intBgmSelect.value = intSelectedBgm;
+          if (intClearBgmBtn) {
+            intClearBgmBtn.classList.toggle('hidden', !intSelectedBgm.startsWith('custom:'));
+          }
+        }
+
+        async function activateIntBgm(selKey) {
+          intSelectedBgm = selKey || 'none';
+          persistIntSettings();
+          renderIntBgmOptions();
+
+          if (intBgmAudio) { intBgmAudio.pause(); intBgmAudio.src = ''; intBgmAudio = null; }
+          if (intBgmUrl) { URL.revokeObjectURL(intBgmUrl); intBgmUrl = null; }
+
+          if (intSelectedBgm.startsWith('custom:')) {
+            const id = intSelectedBgm.slice('custom:'.length);
+            const rec = await loadMediaFile(`abs_bgm_track_${id}`);
+            if (rec && rec.blob) {
+              intBgmUrl = URL.createObjectURL(rec.blob);
+              intBgmAudio = new Audio(intBgmUrl);
+              intBgmAudio.loop = true;
+              syncIntBgmPlayback();
+            }
+          }
+        }
+
+        function renderIntUi() {
+          if (!intDisplay) return;
+          const m = Math.floor(Math.max(0, intRemSec) / 60);
+          const s = Math.floor(Math.max(0, intRemSec) % 60);
+          intDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          if (intSetsLabel) intSetsLabel.textContent = `${intSetsDone}セット完了`;
+
+          if (intPhaseBadge) {
+            if (!intRunning && intSetsDone === 0 && intPhase === 'work' && intRemSec === intWorkSec) {
+              intPhaseBadge.textContent = '待機中';
+              intPhaseBadge.className = 'rounded-full bg-white/10 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-200 ring-1 ring-white/20';
+            } else if (intPhase === 'work') {
+              intPhaseBadge.textContent = '🔥 ワークアウト';
+              intPhaseBadge.className = 'rounded-full bg-rose-500/35 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-100 ring-1 ring-rose-300/50';
+            } else {
+              intPhaseBadge.textContent = '💧 休憩';
+              intPhaseBadge.className = 'rounded-full bg-sky-500/35 px-2.5 py-0.5 text-[10px] font-extrabold text-sky-100 ring-1 ring-sky-300/50';
+            }
+          }
+
+          if (intStartPauseBtn) {
+            intStartPauseBtn.textContent = intRunning ? '一時停止' : 'スタート';
+            intStartPauseBtn.className = intRunning
+              ? 'col-span-2 min-h-[42px] rounded-2xl bg-amber-400 px-3 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-95'
+              : 'col-span-2 min-h-[42px] rounded-2xl bg-rose-400 px-3 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-95';
+          }
+          if (intWorkInput && document.activeElement !== intWorkInput) intWorkInput.value = String(intWorkSec);
+          if (intRestInput && document.activeElement !== intRestInput) intRestInput.value = String(intRestSec);
+          if (intBgmToggleBtn) {
+            intBgmToggleBtn.textContent = intBgmOn ? 'BGM ON' : 'BGM OFF';
+            intBgmToggleBtn.className = intBgmOn
+              ? 'min-h-[34px] w-[76px] shrink-0 rounded-xl bg-rose-500/35 px-2 text-[11px] font-extrabold text-rose-50 ring-1 ring-rose-300/50 transition active:scale-95'
+              : 'min-h-[34px] w-[76px] shrink-0 rounded-xl bg-slate-800 px-2 text-[11px] font-bold text-slate-400 ring-1 ring-slate-700 transition active:scale-95';
+          }
+          if (intBgmVolSlider) intBgmVolSlider.value = String(intBgmVol);
+          if (intBgmVolLabel) intBgmVolLabel.textContent = `${intBgmVol}%`;
+        }
+
+        function stepIntervalTimer() {
+          if (!intRunning) return;
+          const nowMs = Date.now();
+          let deltaSec = Math.floor((nowMs - intLastTickMs) / 1000);
+          if (deltaSec <= 0) return;
+          intLastTickMs += deltaSec * 1000;
+
+          // 経過した秒数を今日の筋トレ累計（absSeconds）へ自動加算
+          updateBoardDay(toDateKey(new Date()), (cur) => ({
+            ...cur,
+            absDone: true,
+            absSeconds: (Number(cur.absSeconds) || 0) + deltaSec,
+          }));
+
+          while (deltaSec > 0) {
+            const use = Math.min(deltaSec, intRemSec);
+            intRemSec -= use;
+            deltaSec -= use;
+            if (intRemSec <= 0) {
+              playIntSfx(intSwitchAudio);
+              if (intPhase === 'work') {
+                intSetsDone += 1;
+                intPhase = 'rest';
+                intRemSec = intRestSec;
+              } else {
+                intPhase = 'work';
+                intRemSec = intWorkSec;
+              }
+            } else if (intRemSec <= 3 && deltaSec === 0) {
+              playIntSfx(intBeepAudio);
+            }
+          }
+          renderAbsStats();
+          renderIntUi();
+        }
+
+        if (intWorkInput) {
+          intWorkInput.addEventListener('change', () => {
+            intWorkSec = Math.max(5, Math.min(3600, Math.round(Number(intWorkInput.value) || 45)));
+            if (!intRunning && intPhase === 'work') intRemSec = intWorkSec;
+            persistIntSettings();
+            renderIntUi();
+          });
+        }
+        if (intRestInput) {
+          intRestInput.addEventListener('change', () => {
+            intRestSec = Math.max(5, Math.min(3600, Math.round(Number(intRestInput.value) || 15)));
+            if (!intRunning && intPhase === 'rest') intRemSec = intRestSec;
+            persistIntSettings();
+            renderIntUi();
+          });
+        }
+
+        if (intStartPauseBtn) {
+          intStartPauseBtn.addEventListener('click', () => {
+            ensureIntSfx();
+            if (intRunning) {
+              stepIntervalTimer();
+              intRunning = false;
+              if (intTickId !== null) { window.clearInterval(intTickId); intTickId = null; }
+              syncIntBgmPlayback();
+              renderIntUi();
+              return;
+            }
+            intRunning = true;
+            intLastTickMs = Date.now();
+            syncIntBgmPlayback();
+            renderIntUi();
+            if (intTickId !== null) window.clearInterval(intTickId);
+            intTickId = window.setInterval(stepIntervalTimer, 300);
+          });
+        }
+
+        if (intResetBtn) {
+          intResetBtn.addEventListener('click', () => {
+            if (intRunning) stepIntervalTimer();
+            intRunning = false;
+            if (intTickId !== null) { window.clearInterval(intTickId); intTickId = null; }
+            intPhase = 'work';
+            intRemSec = intWorkSec;
+            intSetsDone = 0;
+            syncIntBgmPlayback();
+            renderIntUi();
+          });
+        }
+
+        if (intBgmSelect) {
+          intBgmSelect.addEventListener('change', () => activateIntBgm(intBgmSelect.value));
+        }
+        if (intSelectBgmBtn && intBgmFileInput) {
+          intSelectBgmBtn.addEventListener('click', () => {
+            intBgmFileInput.value = '';
+            intBgmFileInput.click();
+          });
+          intBgmFileInput.addEventListener('change', async (e) => {
+            const files = Array.from((e.target && e.target.files) || []);
+            if (files.length === 0) return;
+            let lastKey = null;
+            for (let i = 0; i < files.length; i += 1) {
+              const f = files[i];
+              const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+              const cleanName = f.name.replace(/\.[^/.]+$/, '');
+              await saveMediaFile(`abs_bgm_track_${id}`, f, cleanName);
+              absBgmList.push({ id, name: cleanName });
+              lastKey = `custom:${id}`;
+            }
+            writeJsonStorage(ABS_BGM_META_KEY, absBgmList);
+            if (lastKey) await activateIntBgm(lastKey);
+            showToast(`${files.length}曲を筋トレBGMに追加しました`);
+          });
+        }
+        if (intClearBgmBtn) {
+          intClearBgmBtn.addEventListener('click', async () => {
+            if (!intSelectedBgm.startsWith('custom:')) return;
+            const id = intSelectedBgm.slice('custom:'.length);
+            absBgmList = absBgmList.filter((m) => m.id !== id);
+            writeJsonStorage(ABS_BGM_META_KEY, absBgmList);
+            await deleteMediaFile(`abs_bgm_track_${id}`);
+            await activateIntBgm('none');
+            showToast('筋トレBGMを削除しました');
+          });
+        }
+        if (intBgmToggleBtn) {
+          intBgmToggleBtn.addEventListener('click', () => {
+            intBgmOn = !intBgmOn;
+            persistIntSettings();
+            syncIntBgmPlayback();
+            renderIntUi();
+          });
+        }
+        if (intBgmVolSlider) {
+          intBgmVolSlider.addEventListener('input', () => {
+            intBgmVol = Number(intBgmVolSlider.value) || 0;
+            persistIntSettings();
+            syncIntBgmPlayback();
+            renderIntUi();
+          });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible' && intRunning) {
+            stepIntervalTimer();
+          }
+        });
+
+        activateIntBgm(intSelectedBgm);
+        renderIntUi();
 
         viewLeaveHooks.abs = () => {
           stopAbsPlayback();
