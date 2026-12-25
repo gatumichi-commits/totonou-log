@@ -542,7 +542,14 @@
         <button id="exp-tabListBtn" type="button" class="min-h-[34px] rounded-xl px-3 text-xs font-bold text-slate-600 transition">日別一覧</button>
       </div>
     </header>
-
+<!-- 今月の支出合計カード -->
+    <section class="flex items-center justify-between rounded-3xl bg-white px-4 py-3 shadow-sm ring-1 ring-slate-200/90">
+      <div>
+        <div class="text-[11px] font-bold text-slate-500">今月の支出合計</div>
+        <div id="exp-topMonthCountDisplay" class="text-[10px] font-semibold text-slate-400 tabular-nums">0件</div>
+      </div>
+      <div id="exp-topMonthSpentDisplay" class="text-2xl font-extrabold tracking-tight text-slate-900 tabular-nums">¥0</div>
+    </section>
     <!-- 月間予算＆1日上限パネル -->
     <section class="rounded-3xl bg-slate-900 p-4 text-white shadow-md">
       <div class="flex items-center justify-between gap-2">
@@ -1112,24 +1119,7 @@
         </div>
       </section>
 
-      <!-- 筋トレ時間計測ストップウォッチ -->
-      <section class="flex items-center justify-between gap-2 rounded-3xl bg-white/10 px-3.5 py-2.5 ring-1 ring-white/15">
-        <div class="min-w-0">
-          <div class="text-[10px] font-bold text-rose-200/80">⏱ 筋トレ時間計測</div>
-          <div id="abs-swDisplay" class="text-2xl font-extrabold tracking-wider text-white tabular-nums">00:00</div>
-        </div>
-        <div class="flex shrink-0 items-center gap-1.5">
-          <button id="abs-swStartPauseBtn" type="button" class="min-h-[38px] rounded-2xl bg-rose-500/35 px-3 text-xs font-extrabold text-rose-50 ring-1 ring-rose-300/40 transition active:scale-95">
-            開始
-          </button>
-          <button id="abs-swRecordBtn" type="button" class="min-h-[38px] rounded-2xl bg-emerald-500 px-3 text-xs font-extrabold text-slate-950 shadow-sm transition active:scale-95 hover:bg-emerald-400">
-            記録
-          </button>
-          <button id="abs-swResetBtn" type="button" class="min-h-[38px] rounded-2xl bg-white/10 px-2.5 text-xs font-bold text-rose-200/80 ring-1 ring-white/15 transition active:scale-95 hover:bg-white/20">
-            ﾘｾｯﾄ
-          </button>
-        </div>
-      </section>
+     
 <!-- ワークアウト＆休憩タイマー＋BGM（自重トレ用・自動累計） -->
       <section class="flex flex-col gap-2.5 rounded-3xl bg-white/10 p-3.5 ring-1 ring-white/15">
         <div class="flex items-center justify-between gap-2">
@@ -4640,8 +4630,11 @@
             if (el) el.textContent = formatYen(miniTotals[method]);
           });
 
-          monthSpentSub.textContent = `今月支出 ${formatYen(spent)}`;
-
+         monthSpentSub.textContent = `今月支出 ${formatYen(spent)}`;
+          const topMonthSpentEl = document.getElementById('exp-topMonthSpentDisplay');
+          const topMonthCountEl = document.getElementById('exp-topMonthCountDisplay');
+          if (topMonthSpentEl) topMonthSpentEl.textContent = formatYen(spent);
+          if (topMonthCountEl) topMonthCountEl.textContent = `${monthEntries.length}件`;
           if (budget <= 0) {
             remainingBudgetDisplay.textContent = '未設定';
             remainingBudgetDisplay.className = 'mt-0.5 text-xl font-extrabold text-slate-300 tabular-nums';
@@ -6665,17 +6658,20 @@
 
        let absVideoPlayStartedAt = 0;
 
-        function flushAbsVideoElapsed() {
+        function flushAbsVideoElapsed(keepRunning = false) {
           if (!absVideoPlayStartedAt) return;
-          const sec = Math.floor((Date.now() - absVideoPlayStartedAt) / 1000);
-          absVideoPlayStartedAt = 0;
+          const nowMs = Date.now();
+          const sec = Math.floor((nowMs - absVideoPlayStartedAt) / 1000);
           if (sec > 0) {
+            absVideoPlayStartedAt = keepRunning ? absVideoPlayStartedAt + sec * 1000 : 0;
             updateBoardDay(toDateKey(new Date()), (cur) => ({
               ...cur,
               absDone: true,
               absSeconds: (Number(cur.absSeconds) || 0) + sec,
             }));
             renderAbsStats();
+          } else if (!keepRunning) {
+            absVideoPlayStartedAt = 0;
           }
         }
 
@@ -6960,6 +6956,9 @@
         });
 
         window.setInterval(() => {
+          if (wantsPlayback && absVideoPlayStartedAt) {
+            flushAbsVideoElapsed(true);
+          }
           if (
             document.visibilityState === 'visible' &&
             currentView === 'abs' &&
