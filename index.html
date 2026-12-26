@@ -284,10 +284,22 @@
       </button>
     </section>
     <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
-      <div class="flex items-center justify-between">
-        <h2 class="text-xs font-extrabold text-slate-700">今日の気分＆ひとこと</h2>
-        <span id="board-journalStatus" class="text-[11px] font-bold text-emerald-600"></span>
-      </div>
+     <div class="flex items-center justify-between">
+    <h2 class="text-xs font-extrabold text-slate-700">今日の気分＆ひとこと</h2>
+    <span id="board-journalStatus" class="text-[11px] font-bold text-emerald-600"></span>
+  </div>
+
+  <!-- 22時リマインド通知バー -->
+  <div class="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-1.5 ring-1 ring-slate-200/80">
+    <div class="min-w-0">
+      <div class="text-[11px] font-extrabold text-slate-700">🔔 22時リマインド通知</div>
+      <div id="board-pushStatusText" class="truncate text-[10px] font-semibold text-slate-500">未設定</div>
+    </div>
+    <div class="flex shrink-0 items-center gap-1.5">
+      <button id="board-pushTestBtn" type="button" class="hidden min-h-[30px] rounded-xl bg-white px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 transition active:scale-95">テスト</button>
+      <button id="board-pushToggleBtn" type="button" class="min-h-[30px] rounded-xl bg-emerald-600 px-3 text-[11px] font-extrabold text-white shadow-sm transition active:scale-95">ONにする</button>
+    </div>
+  </div>
 
       <div id="board-moodGroup" class="mt-2.5 grid grid-cols-5 gap-1.5">
         <button type="button" data-mood="great" class="flex min-h-[52px] flex-col items-center justify-center rounded-2xl bg-slate-50 p-1 text-slate-600 ring-1 ring-slate-200 transition active:scale-95">
@@ -2862,8 +2874,159 @@
             closed: true,
           }));
           renderTodayBoard();
-          showToast('今日の記録を保存しました');
+         showToast('今日の記録を保存しました');
         });
+
+        // 🔔 22時リマインド Web Push（Cloudflare Workers 連携）
+        const PUSH_WORKER_URL = 'https://totonou-push.gatumichi.workers.dev';
+        const pushStatusText = document.getElementById('board-pushStatusText');
+        const pushToggleBtn = document.getElementById('board-pushToggleBtn');
+        const pushTestBtn = document.getElementById('board-pushTestBtn');
+        let pushSubscribed = false;
+
+        function urlBase64ToUint8Array(base64String) {
+          const clean = String(base64String || '').trim();
+          const padding = '='.repeat((4 - (clean.length % 4)) % 4);
+          const base64 = (clean + padding).replace(/-/g, '+').replace(/_/g, '/');
+          const rawData = window.atob(base64);
+          const outputArray = new Uint8Array(rawData.length);
+          for (let i = 0; i < rawData.length; i += 1) {
+            outputArray[i] = rawData.charCodeAt(i);
+          }
+          return outputArray;
+        }
+
+        function notifyPushDone(dateKey) {
+          if (!dateKey) return;
+          fetch(`${PUSH_WORKER_URL}/mark-done`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dateKey }),
+            keepalive: true,
+          }).catch(() => {});
+        }
+
+        async function refreshPushUI() {
+          if (!pushStatusText || !pushToggleBtn || !pushTestBtn) return;
+          const supported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+          if (!supported) {
+            pushStatusText.textContent = 'このブラウザは非対応';
+            pushToggleBtn.disabled = true;
+            pushToggleBtn.classList.add('opacity-40');
+            return;
+          }
+          try {
+            const reg = await navigator.serviceWorker.ready;
+            const sub = await reg.pushManager.getSubscription();
+            pushSubscribed = Boolean(sub);
+            if (pushSubscribed) {
+              pushStatusText.textContent = 'ON（未記入なら22時から15分おき）';
+              pushStatusText.className = 'truncate text-[10px] font-bold text-emerald-700';
+              pushToggleBtn.textContent = 'OFFにする';
+              pushToggleBtn.className = 'min-h-[30px] rounded-xl bg-slate-200 px-3 text-[11px] font-extrabold text-slate-700 transition active:scale-95';
+              pushTestBtn.classList.remove('hidden');
+
+              // すでに今日が保存済みならサーバー側も念のため同期
+              const todayKey = toDateKey(new Date());
+              if (getBoardDay(todayKey).closed) {
+                notifyPushDone(todayKey);
+              }
+            } else {
+              pushStatusText.textContent = 'OFF（タップして有効化）';
+              pushStatusText.className = 'truncate text-[10px] font-semibold text-slate-500';
+              pushToggleBtn.textContent = 'ONにする';
+              pushToggleBtn.className = 'min-h-[30px] rounded-xl bg-emerald-600 px-3 text-[11px] font-extrabold text-white shadow-sm transition active:scale-95';
+              pushTestBtn.classList.add('hidden');
+            }
+          } catch (_err) {
+            pushStatusText.textContent = '状態確認に失敗';
+          }
+        }
+
+        async function togglePushReminder() {
+          if (!pushToggleBtn) return;
+          pushToggleBtn.disabled = true;
+          try {
+            const reg = await navigator.serviceWorker.ready;
+            if (pushSubscribed) {
+              const sub = await reg.pushManager.getSubscription();
+              if (sub) await sub.unsubscribe();
+              await fetch(`${PUSH_WORKER_URL}/unsubscribe`, { method: 'POST' }).catch(() => {});
+              showToast('22時リマインド通知をOFFにしました');
+            } else {
+              const perm = await Notification.requestPermission();
+              if (perm !== 'granted') {
+                showToast('通知が許可されていません。端末の通知設定を確認してください');
+                return;
+              }
+              const keyRes = await fetch(`${PUSH_WORKER_URL}/vapid-public-key`, { cache: 'no-store' });
+              const keyJson = await keyRes.json();
+              if (!keyJson || !keyJson.publicKey) {
+                throw new Error('公開鍵の取得に失敗しました');
+              }
+              let sub = await reg.pushManager.getSubscription();
+              if (!sub) {
+                sub = await reg.pushManager.subscribe({
+                  userVisibleOnly: true,
+                  applicationServerKey: urlBase64ToUint8Array(keyJson.publicKey),
+                });
+              }
+              const saveRes = await fetch(`${PUSH_WORKER_URL}/subscribe`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ subscription: sub }),
+              });
+              if (!saveRes.ok) throw new Error('サーバー登録に失敗しました');
+
+              const todayKey = toDateKey(new Date());
+              if (getBoardDay(todayKey).closed) {
+                notifyPushDone(todayKey);
+              }
+              showToast('🔔 22時リマインド通知をONにしました！');
+            }
+          } catch (err) {
+            showToast(`通知設定エラー: ${err && err.message ? err.message : '通信に失敗しました'}`);
+          } finally {
+            pushToggleBtn.disabled = false;
+            refreshPushUI();
+          }
+        }
+
+        if (pushToggleBtn) {
+          pushToggleBtn.addEventListener('click', togglePushReminder);
+        }
+
+        if (pushTestBtn) {
+          pushTestBtn.addEventListener('click', async () => {
+            pushTestBtn.disabled = true;
+            try {
+              const res = await fetch(`${PUSH_WORKER_URL}/test-push`, { method: 'POST' });
+              const data = await res.json().catch(() => ({}));
+              if (res.ok && data.ok) {
+                showToast('テスト通知を送信しました（数秒で届きます）');
+              } else {
+                showToast(`テスト送信失敗 (${data.status || res.status || 'エラー'})`);
+              }
+            } catch (_err) {
+              showToast('テスト通知の通信に失敗しました');
+            } finally {
+              pushTestBtn.disabled = false;
+            }
+          });
+        }
+
+        // 「今日の記録を保存する」「コーチ用にコピー」押下時に完了をサーバーへ通知
+        saveJournalBtn.addEventListener('click', () => {
+          notifyPushDone(activeDateKey);
+        });
+        const pushCoachDoneBtn = document.getElementById('board-copyDailyCoachBtn');
+        if (pushCoachDoneBtn) {
+          pushCoachDoneBtn.addEventListener('click', () => {
+            notifyPushDone(activeDateKey);
+          });
+        }
+
+        refreshPushUI();
 
         // 高知の天気キャッシュ（コーチング出力に自動添付）
         const kochiWeatherByDate = {};
