@@ -4488,68 +4488,7 @@
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') saveBackupToCloud(true);
         });
-        // ☁️ フェーズ4：クラウド自動バックアップ同期（スマホ⇔PC）
-        const cloudSaveBtn = document.getElementById('board-cloudSaveBtn');
-        const cloudLoadBtn = document.getElementById('board-cloudLoadBtn');
-        const cloudSyncStatus = document.getElementById('board-cloudSyncStatus');
-
-        async function saveBackupToCloud(silent = false) {
-          try {
-            const payload = buildBackupPayload();
-            const shopRaw = window.localStorage.getItem(SHOPPING_LISTS_KEY);
-            if (shopRaw !== null) payload.storage[SHOPPING_LISTS_KEY] = shopRaw;
-
-            const res = await fetch(`${PUSH_WORKER_URL}/backup-save`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(payload),
-              keepalive: true,
-            });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const t = new Date();
-            const hm = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`;
-            if (cloudSyncStatus) cloudSyncStatus.textContent = `☁️ 最終クラウド保存：${hm}`;
-            if (!silent) showToast('☁️ クラウドへ全データを保存しました');
-          } catch (_err) {
-            if (!silent) showToast('クラウド保存に失敗しました');
-          }
-        }
-
-        async function loadBackupFromCloud() {
-          try {
-            if (cloudLoadBtn) cloudLoadBtn.disabled = true;
-            const res = await fetch(`${PUSH_WORKER_URL}/backup-load`, { cache: 'no-store' });
-            if (!res.ok) {
-              showToast('クラウドにバックアップがまだありません');
-              return;
-            }
-            const rawText = await res.text();
-            restoreFromRawText(rawText);
-            // 買い物リストもあれば復元
-            try {
-              const parsed = JSON.parse(rawText);
-              const shopVal = parsed?.storage?.[SHOPPING_LISTS_KEY];
-              if (shopVal) {
-                window.localStorage.setItem(SHOPPING_LISTS_KEY, typeof shopVal === 'string' ? shopVal : JSON.stringify(shopVal));
-                if (typeof viewRefreshHooks.shopping === 'function') viewRefreshHooks.shopping();
-              }
-            } catch (_e) {}
-            if (cloudSyncStatus) cloudSyncStatus.textContent = '☁️ クラウドから最新データを復元しました';
-          } catch (_err) {
-            showToast('クラウドからの復元に失敗しました');
-          } finally {
-            if (cloudLoadBtn) cloudLoadBtn.disabled = false;
-          }
-        }
-
-        if (cloudSaveBtn) cloudSaveBtn.addEventListener('click', () => saveBackupToCloud(false));
-        if (cloudLoadBtn) cloudLoadBtn.addEventListener('click', loadBackupFromCloud);
-
-        // 「今日の記録を保存する」押下時に裏で自動クラウドバックアップ
-        saveJournalBtn.addEventListener('click', () => {
-          saveBackupToCloud(true);
-        });
-
+   
        // 「今日」ページ専用の下引っ張り更新（裏で動いているタイマーや動画は止めない）
         const todayViewEl = document.getElementById('view-today');
         const pullIndicator = document.getElementById('board-pullIndicator');
