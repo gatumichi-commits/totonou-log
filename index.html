@@ -378,7 +378,7 @@
     </section>
 
     <!-- ジャーナルAIコーチ -->
-    <section class="rounded-3xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-4 shadow-sm ring-1 ring-emerald-200/80">
+    <section class="hidden rounded-3xl bg-gradient-to-br from-emerald-50 via-teal-50/70 to-white p-4 shadow-sm ring-1 ring-emerald-200/80">
       <div class="flex items-center justify-between gap-2">
         <span class="text-xs font-extrabold text-emerald-900">✨ ジャーナルAIコーチ</span>
         <div class="flex gap-1.5">
@@ -3865,7 +3865,7 @@
               : `超過 ${formatYen(Math.abs(rem))}`;
           }
 
-          // 直近7日間の流れ＋睡眠平均・平均入眠
+          // 直近7日間の流れ（詳細版）＋睡眠平均・平均入眠
           const trendLines = [];
           let sleepSum7 = 0;
           let sleepDays7 = 0;
@@ -3882,6 +3882,9 @@
             const mMin = allMed
               .filter((m) => m && m.dateKey === k)
               .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
+            const eSum = allExpenses
+              .filter((e) => e && e.date === k)
+              .reduce((s, e) => s + (Number(e.amount) || 0), 0);
             const moodStr = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji}${MOOD_META[d.mood].label}` : '未記録';
             const sleepParts = [];
             if (d.sleepMin > 0) sleepParts.push(formatDurationMin(d.sleepMin));
@@ -3889,9 +3892,11 @@
             if (d.sleepScore > 0) sleepParts.push(`(${d.sleepScore})`);
             const sleepStr = sleepParts.length > 0 ? `😴${sleepParts.join(' ')}` : '😴未';
             const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
-            const marks = buildHabitMarks(d, mMin);
-            const note = d.journal && d.journal.trim() ? `「${d.journal.trim().slice(0, 40)}」` : '';
-            trendLines.push(`- ${k}（${WEEKDAYS[c.getDay()]}）: ${sleepStr} / 気分:${moodStr}${tagsStr} / 実施:${marks}${note ? ` / ${note}` : ''}`);
+            const runStr = `🏃${d.runKm.toFixed(1)}km(${formatDurationMin(d.runMin)})`;
+            const absStr = d.absDone || d.absSeconds > 0 ? `💪済(${formatDurationSec(d.absSeconds)})` : '💪未';
+            const detailStr = `${runStr} ${absStr} 🕯️${mMin}分 🧘${d.stretchSets}set(${formatDurationSec(d.stretchSeconds)}) 🔥${formatDurationSec(d.focusSeconds)} 💴${formatYen(eSum)}`;
+            const note = d.journal && d.journal.trim() ? `「${d.journal.trim()}」` : '';
+            trendLines.push(`- ${k}（${WEEKDAYS[c.getDay()]}）: ${sleepStr} / 気分:${moodStr}${tagsStr} / ${detailStr}${note ? ` / ${note}` : ''}`);
           }
 
           const moodLabel = day.mood && MOOD_META[day.mood] ? `${MOOD_META[day.mood].emoji} ${MOOD_META[day.mood].label}` : '未選択';
