@@ -3028,6 +3028,65 @@
 
         refreshPushUI();
 
+        // 🔄 フェーズ2：買い物リスト＆連続記録（ストリーク）を執事へ自動同期
+        let phase2SyncTimer = null;
+        function syncPhase2StatusToWorker() {
+          try {
+            const todayKey = toDateKey(new Date());
+            const shopRaw = window.localStorage.getItem('totonouShoppingListsV1');
+            const shopObj = shopRaw ? JSON.parse(shopRaw) : {};
+            const shoppingToday = Array.isArray(shopObj.today) ? shopObj.today.map(String).filter(Boolean) : [];
+
+            const days = typeof loadBoardDays === 'function' ? loadBoardDays() : {};
+            const todayRec = days[todayKey] || {};
+          const medDateSet = new Set(
+              (typeof loadMeditationRecords === 'function' ? loadMeditationRecords() : [])
+                .map((m) => m && m.dateKey)
+                .filter(Boolean)
+            );
+            const habitCheckers = [
+              { name: 'ランニング', done: (k) => Boolean(days[k] && (Number(days[k].runKm) > 0 || Number(days[k].runMin) > 0)) },
+              { name: '筋トレ', done: (k) => Boolean(days[k] && (days[k].absDone || Number(days[k].absSeconds) > 0)) },
+              { name: '砂音瞑想', done: (k) => medDateSet.has(k) },
+              { name: 'ストレッチ', done: (k) => Boolean(days[k] && (Number(days[k].stretchSets) > 0 || Number(days[k].stretchSeconds) > 0)) },
+            ];
+
+            const atRiskStreaks = [];
+            habitCheckers.forEach((h) => {
+              if (h.done(todayKey)) return; // 今日はすでに達成済み
+              let streak = 0;
+              const cur = new Date();
+              cur.setDate(cur.getDate() - 1); // 昨日から遡る
+              while (h.done(toDateKey(cur))) {
+                streak += 1;
+                cur.setDate(cur.getDate() - 1);
+              }
+              if (streak >= 1) {
+                atRiskStreaks.push({ name: h.name, streak });
+              }
+            });
+
+            fetch(`${PUSH_WORKER_URL}/sync-status`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ dateKey: todayKey, shoppingToday, atRiskStreaks }),
+              keepalive: true,
+            }).catch(() => {});
+          } catch (_err) {}
+        }
+
+        function schedulePhase2Sync() {
+          window.clearTimeout(phase2SyncTimer);
+          phase2SyncTimer = window.setTimeout(syncPhase2StatusToWorker, 1200);
+        }
+
+        document.addEventListener('click', schedulePhase2Sync);
+        document.addEventListener('change', schedulePhase2Sync);
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') syncPhase2StatusToWorker();
+        });
+        syncPhase2StatusToWorker();
+
         // 高知の天気キャッシュ（コーチング出力に自動添付）
         const kochiWeatherByDate = {};
 

@@ -1,5 +1,5 @@
 // ととのうログ PWA用 Service Worker（ネットワーク優先・自動アップデート対応）
-const CACHE_NAME = 'totonou-log-pwa-v2';
+const CACHE_NAME = 'totonou-log-pwa-v3';
 const CORE_ASSETS = ['./', './index.html', './manifest.json', './icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -42,20 +42,42 @@ self.addEventListener('fetch', (event) => {
       .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
   );
 });
-// 22時リマインド Web Push 受信
+// 執事（Cloudflare Worker）からの多機能 Web Push 受信
+const WORKER_URL = 'https://totonou-push.gatumichi.workers.dev';
+
 self.addEventListener('push', (event) => {
-  const title = '📝 ととのうログ（22時の振り返り）';
-  const options = {
-    body: '今日の気分とひとことがまだ記録されていません。保存すると通知が止まります。',
-    icon: './icon.svg',
-    badge: './icon.svg',
-    tag: 'totonou-22-reminder',
-    renotify: true,
-    requireInteraction: true,
-    vibrate: [300, 150, 300],
-    data: { url: './' },
-  };
-  event.waitUntil(self.registration.showNotification(title, options));
+  event.waitUntil(
+    (async () => {
+      let title = '📝 ととのうログ';
+      let body = '新しいお知らせがあります。';
+      let tag = 'totonou-general';
+
+      try {
+        const res = await fetch(`${WORKER_URL}/latest-push`, { cache: 'no-store' });
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.title) title = data.title;
+          if (data && data.body) body = data.body;
+          if (data && data.tag) tag = data.tag;
+        }
+      } catch (_e) {
+        // 通信失敗時のフォールバック
+        title = '📝 ととのうログ（22時の振り返り）';
+        body = '今日の気分とひとことがまだ記録されていません。保存すると通知が止まります。';
+      }
+
+      return self.registration.showNotification(title, {
+        body,
+        icon: './icon.svg',
+        badge: './icon.svg',
+        tag,
+        renotify: true,
+        requireInteraction: true,
+        vibrate: [300, 150, 300],
+        data: { url: './' },
+      });
+    })()
+  );
 });
 
 // 通知タップで「ととのうログ」を開く
