@@ -7978,6 +7978,28 @@
 
         if (warn5mCheckboxEl) warn5mCheckboxEl.checked = warn5mEnabled;
 
+        const BREAK_PUSH_WORKER_URL = 'https://totonou-push.gatumichi.workers.dev';
+
+        function syncTimerScheduleToWorker() {
+          try {
+            const now = Date.now();
+            const payload = {
+              break60At: running && !alarm60Fired ? startEpoch + ALARM_60_MS : 0,
+              break85At: running && warn5mEnabled && !warn85Fired ? startEpoch + WARN_5M_MS : 0,
+              break90At: running && !done90Fired ? startEpoch + TOTAL_MS : 0,
+              napEndAt: napRunning && !napDoneFired ? napStartEpoch + getNapTotalMs() : 0,
+              napMin: napPresetMin,
+              updatedAt: now,
+            };
+            fetch(`${BREAK_PUSH_WORKER_URL}/sync-timers`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+              keepalive: true,
+            }).catch(() => {});
+          } catch (_err) {}
+        }
+
         function persist() {
           writeJsonStorage(STORAGE_KEY, {
             running,
@@ -7989,6 +8011,7 @@
             done90Fired,
             warn5mEnabled,
           });
+          syncTimerScheduleToWorker();
         }
 
         function persistNap() {
@@ -7999,6 +8022,7 @@
             startEpoch: napStartEpoch,
             doneFired: napDoneFired,
           });
+          syncTimerScheduleToWorker();
         }
 
         function getElapsedMs() {
