@@ -99,7 +99,11 @@
       <div class="flex shrink-0 items-center gap-1">
         <button id="board-prevDayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/10 px-2.5 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20">◀</button>
         <button id="board-jumpTodayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/15 px-2.5 text-xs font-extrabold text-white transition active:scale-95 hover:bg-white/25">今日</button>
-        <button id="board-nextDayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/10 px-2.5 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20">▶</button>
+      <button id="board-nextDayBtn" type="button" class="min-h-[30px] rounded-xl bg-white/10 px-2.5 text-xs font-bold text-slate-100 transition active:scale-95 hover:bg-white/20">▶</button>
+        <button id="board-notifBellBtn" type="button" aria-label="通知履歴を開く" class="relative ml-0.5 flex min-h-[30px] min-w-[32px] items-center justify-center rounded-xl bg-white/15 px-2 text-sm transition active:scale-95 hover:bg-white/25">
+          <span>🔔</span>
+          <span id="board-notifBadge" class="absolute -top-1.5 -right-1.5 hidden min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white shadow-sm tabular-nums">0</span>
+        </button>
       </div>
     </header>
 
@@ -635,9 +639,31 @@
             <label for="exp-dateInput" class="block text-[11px] font-bold text-slate-500">日付</label>
             <input id="exp-dateInput" type="date" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white" />
           </div>
-          <div>
+        <div>
             <label for="exp-memoInput" class="block text-[11px] font-bold text-slate-500">メモ（任意）</label>
             <input id="exp-memoInput" type="text" maxlength="40" placeholder="例: コンビニ" class="mt-1 min-h-[44px] w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500 focus:bg-white" />
+          </div>
+        </div>
+
+        <!-- 定型メモ（ジャンル）ワンタップ選択 ＆ 定型＋ -->
+        <div class="mt-2.5 rounded-2xl bg-slate-50 p-2.5 ring-1 ring-slate-200/70">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-bold text-slate-500">定型から選ぶ（タップでメモ入力）</span>
+            <div class="flex items-center gap-1">
+              <button id="exp-memoClearBtn" type="button" class="rounded-xl bg-white px-2 py-1 text-[10px] font-bold text-slate-500 ring-1 ring-slate-200 transition active:scale-95">手入力</button>
+              <button id="exp-presetManageToggleBtn" type="button" class="shrink-0 rounded-xl bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition active:scale-95">定型＋</button>
+            </div>
+          </div>
+          <div id="exp-presetChipList" class="mt-2 flex flex-wrap gap-1.5"></div>
+          <div id="exp-presetManageBox" class="mt-2 hidden items-center gap-1.5 border-t border-slate-200 pt-2">
+            <input
+              id="exp-presetNewInput"
+              type="text"
+              maxlength="20"
+              placeholder="新しい定型名（例: ガソリン）"
+              class="min-h-[34px] min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500"
+            />
+            <button id="exp-presetAddBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-emerald-600 px-3 text-xs font-extrabold text-white transition active:scale-95">追加</button>
           </div>
         </div>
 
@@ -811,7 +837,33 @@
           <span id="med-bgmVolumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-stone-300 tabular-nums">22%</span>
         </div>
       </section>
-
+<!-- 瞑想の評価レベル（1〜5）＆一言メモ -->
+      <section id="med-reviewCard" class="flex flex-col gap-2 rounded-3xl bg-stone-900/85 p-3.5 ring-1 ring-stone-800 transition">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold text-amber-200">✨ 瞑想の評価＆ひとこと</span>
+          <span id="med-reviewPromptBadge" class="hidden rounded-full bg-amber-300 px-2 py-0.5 text-[10px] font-extrabold text-stone-950">完了！記録しよう</span>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5" role="group" aria-label="瞑想の評価レベル">
+          <button type="button" data-med-level="1" class="min-h-[34px] rounded-xl bg-stone-800 text-xs font-bold text-stone-300 ring-1 ring-stone-700 transition active:scale-95">1</button>
+          <button type="button" data-med-level="2" class="min-h-[34px] rounded-xl bg-stone-800 text-xs font-bold text-stone-300 ring-1 ring-stone-700 transition active:scale-95">2</button>
+          <button type="button" data-med-level="3" class="min-h-[34px] rounded-xl bg-stone-800 text-xs font-bold text-stone-300 ring-1 ring-stone-700 transition active:scale-95">3</button>
+          <button type="button" data-med-level="4" class="min-h-[34px] rounded-xl bg-stone-800 text-xs font-bold text-stone-300 ring-1 ring-stone-700 transition active:scale-95">4</button>
+          <button type="button" data-med-level="5" class="min-h-[34px] rounded-xl bg-stone-800 text-xs font-bold text-stone-300 ring-1 ring-stone-700 transition active:scale-95">5</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <input
+            id="med-reviewNoteInput"
+            type="text"
+            maxlength="120"
+            placeholder="ひとこと（例：呼吸に集中できた、雑念が多め）"
+            class="min-h-[38px] min-w-0 flex-1 rounded-xl border border-stone-700 bg-stone-950/70 px-3 text-xs font-medium text-stone-100 placeholder-stone-500 outline-none focus:border-amber-300"
+          />
+          <button id="med-reviewSaveBtn" type="button" class="min-h-[38px] shrink-0 rounded-xl bg-amber-300 px-3 text-xs font-extrabold text-stone-950 transition active:scale-95">
+            保存
+          </button>
+        </div>
+        <div id="med-reviewTodaySummary" class="text-[10px] font-semibold text-stone-400">今日の評価：まだ未記録</div>
+      </section>
       <!-- 操作ボタン -->
       <footer class="grid grid-cols-3 gap-2.5">
         <button id="med-startPauseBtn" type="button" class="col-span-2 flex min-h-[54px] items-center justify-center rounded-3xl bg-amber-300 px-5 text-base font-extrabold text-stone-950 shadow-lg transition active:scale-[0.98] hover:bg-amber-200">
@@ -1756,6 +1808,8 @@
        ABS_SETTINGS_KEY,
         AI_ADVICE_KEY,
         'totonouPomoMetacogV1',
+        'totonouExpMemoPresetsV1',
+        'totonouMedReviewsV1',
       ];
 
       // 旧バージョン（version 1）キーから最新キーへの自動変換マップ
@@ -4003,6 +4057,15 @@
             `- 💪 筋トレ：${day.absDone || day.absSeconds > 0 ? '達成' : '未達成'}${day.absSeconds > 0 ? `（${formatDurationSec(day.absSeconds)}）` : ''}（連続 ${calcAbsStreak()}日・今月 ${stats.absDays}日 / ${formatDurationSec(stats.absSeconds)}）`,
             `- 🕯️ 砂音瞑想：${dayMedMin}分 / ${dayMedList.length}回（連続 ${calcMeditationStreak()}日・今月 ${stats.medDays}日 / ${formatDurationMin(stats.medMin)}）`,
             `- 🧘 ストレッチ：${day.stretchSets}セット / ${formatDurationSec(day.stretchSeconds)}（今月 ${stats.stretchDays}日 / ${formatDurationSec(stats.stretchSeconds)}）`,
+            ...(() => {
+              const mrMap = readJsonStorage('totonouMedReviewsV1', {});
+              const mrList = mrMap && typeof mrMap === 'object' && Array.isArray(mrMap[targetKey]) ? mrMap[targetKey] : [];
+              if (mrList.length === 0) return [];
+              const items = mrList
+                .map((r) => `Lv${Number(r.level) || 3}/5${r.note && r.note.trim() ? `「${r.note.trim()}」` : ''}`)
+                .join(' / ');
+              return [`- 🕯️ 瞑想ふりかえり（${mrList.length}件）：${items}`];
+            })(),
             `- 🔥 集中時間：${formatDurationSec(day.focusSeconds)} / ${day.focusSets}セット（今月 ${formatDurationSec(stats.focusSeconds)}）`,
             ...(() => {
               const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
@@ -4097,6 +4160,26 @@
             `- 💪 筋トレ達成：${wAbsDays}/7日（今月 ${stats.absDays}日）`,
             `- 🕯️ 砂音瞑想計：${formatDurationMin(wMedMin)}（今月 ${stats.medDays}日）`,
             `- 🧘 ストレッチ計：${formatDurationSec(wStretchSec)}（今月 ${stats.stretchDays}日）`,
+            ...(() => {
+              const mrMap = readJsonStorage('totonouMedReviewsV1', {});
+              if (!mrMap || typeof mrMap !== 'object' || Array.isArray(mrMap)) return [];
+              const all = [];
+              for (let i = 0; i < 7; i += 1) {
+                const c = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+                const k = toDateKey(c);
+                if (Array.isArray(mrMap[k])) {
+                  mrMap[k].forEach((r) => all.push({ k, ...r }));
+                }
+              }
+              if (all.length === 0) return [];
+              const avgLv = (all.reduce((s, r) => s + (Number(r.level) || 0), 0) / all.length).toFixed(1);
+              const notes = all
+                .filter((r) => r.note && r.note.trim())
+                .slice(0, 5)
+                .map((r) => `Lv${r.level}「${r.note.trim()}」`)
+                .join(' / ');
+              return [`- 🕯️ 瞑想ふりかえり（${all.length}件）：平均Lv ${avgLv}/5${notes ? ` ／ ${notes}` : ''}`];
+            })(),
             `- 🔥 集中時間計：${formatDurationSec(wFocusSec)}`,
             ...(() => {
               const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
@@ -9434,6 +9517,429 @@
         initBreak90Module();
         switchView('today');
       };
+    })();
+  </script>
+  <!-- =========================================================
+       🔔 アプリ内 通知センターモーダル
+       ========================================================= -->
+  <div id="notif-modalBackdrop" class="fixed inset-0 z-50 hidden items-end justify-center bg-slate-950/60 p-3 backdrop-blur-xs sm:items-center">
+    <div class="flex max-h-[82dvh] w-full max-w-md flex-col overflow-hidden rounded-3xl bg-white shadow-2xl ring-1 ring-slate-200">
+      <div class="flex items-center justify-between border-b border-slate-100 px-4 py-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">🔔 通知履歴</h2>
+          <p id="notif-modalSub" class="text-[10px] font-semibold text-slate-500">執事から届いた最新50件を表示</p>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="notif-refreshBtn" type="button" class="min-h-[32px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 transition active:scale-95">↻ 更新</button>
+          <button id="notif-closeBtn" type="button" class="flex h-8 w-8 items-center justify-center rounded-xl bg-slate-900 text-xs font-extrabold text-white transition active:scale-95">×</button>
+        </div>
+      </div>
+      <div id="notif-listContainer" class="flex flex-1 flex-col gap-2 overflow-y-auto p-3.5">
+        <div class="py-8 text-center text-xs font-semibold text-slate-400">読み込み中...</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const NOTIF_WORKER_URL = 'https://totonou-push.gatumichi.workers.dev';
+      const NOTIF_READ_AT_KEY = 'totonouNotifReadAtV1';
+      const EXP_PRESETS_KEY = 'totonouExpMemoPresetsV1';
+      const MED_REVIEWS_KEY = 'totonouMedReviewsV1';
+      const DEFAULT_EXP_PRESETS = ['コンビニ', 'スーパー', 'カフェ', 'ドラッグストア', '外食'];
+
+      function safeReadJson(key, fallback) {
+        try {
+          const raw = window.localStorage.getItem(key);
+          if (!raw) return fallback;
+          const parsed = JSON.parse(raw);
+          return parsed ?? fallback;
+        } catch (_e) {
+          return fallback;
+        }
+      }
+
+      function safeWriteJson(key, val) {
+        try {
+          window.localStorage.setItem(key, JSON.stringify(val));
+        } catch (_e) {}
+      }
+
+      function localDateKey(d = new Date()) {
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+      }
+
+     let localToastTimer = null;
+      function toastMsg(msg) {
+        const el = document.getElementById('app-toast');
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.remove('opacity-0');
+        el.classList.add('opacity-100');
+        window.clearTimeout(localToastTimer);
+        localToastTimer = window.setTimeout(() => {
+          el.classList.remove('opacity-100');
+          el.classList.add('opacity-0');
+        }, 2200);
+      }
+
+      // ---------------------------------------------------------
+      // ① 支出：定型メモ（ジャンル）登録＆ワンタップ選択
+      // ---------------------------------------------------------
+      function initExpMemoPresets() {
+        const memoInput = document.getElementById('exp-memoInput');
+        const chipList = document.getElementById('exp-presetChipList');
+        const toggleManageBtn = document.getElementById('exp-presetManageToggleBtn');
+        const manageBox = document.getElementById('exp-presetManageBox');
+        const newInput = document.getElementById('exp-presetNewInput');
+        const addBtn = document.getElementById('exp-presetAddBtn');
+        const clearMemoBtn = document.getElementById('exp-memoClearBtn');
+        if (!memoInput || !chipList) return;
+
+        let editMode = false;
+
+        function loadPresets() {
+          const saved = safeReadJson(EXP_PRESETS_KEY, null);
+          if (!Array.isArray(saved)) {
+            safeWriteJson(EXP_PRESETS_KEY, DEFAULT_EXP_PRESETS);
+            return [...DEFAULT_EXP_PRESETS];
+          }
+          return saved.map((s) => String(s || '').trim()).filter(Boolean);
+        }
+
+        function renderChips() {
+          const presets = loadPresets();
+          chipList.innerHTML = '';
+          const curVal = memoInput.value.trim();
+
+          if (presets.length === 0) {
+            const empty = document.createElement('span');
+            empty.className = 'text-[11px] font-semibold text-slate-400';
+            empty.textContent = '定型なし（「定型＋」から追加）';
+            chipList.appendChild(empty);
+            return;
+          }
+
+          presets.forEach((label) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = !editMode && curVal === label;
+            btn.className = editMode
+              ? 'inline-flex items-center gap-1 rounded-xl bg-rose-50 px-2.5 py-1 text-[11px] font-extrabold text-rose-700 ring-1 ring-rose-200 transition active:scale-95'
+              : active
+                ? 'inline-flex items-center rounded-xl bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white shadow-xs transition active:scale-95'
+                : 'inline-flex items-center rounded-xl bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-700 ring-1 ring-slate-200 transition active:scale-95 hover:bg-emerald-50';
+            btn.textContent = editMode ? `${label} ×` : label;
+
+            btn.addEventListener('click', () => {
+              if (editMode) {
+                const next = loadPresets().filter((p) => p !== label);
+                safeWriteJson(EXP_PRESETS_KEY, next);
+                renderChips();
+                toastMsg(`定型「${label}」を削除しました`);
+              } else {
+                memoInput.value = curVal === label ? '' : label;
+                renderChips();
+              }
+            });
+            chipList.appendChild(btn);
+          });
+        }
+
+        if (toggleManageBtn && manageBox) {
+          toggleManageBtn.addEventListener('click', () => {
+            editMode = !editMode;
+            manageBox.classList.toggle('hidden', !editMode);
+            manageBox.classList.toggle('flex', editMode);
+            toggleManageBtn.textContent = editMode ? '完了' : '定型＋';
+            toggleManageBtn.className = editMode
+              ? 'shrink-0 rounded-xl bg-slate-900 px-2.5 py-1 text-[10px] font-extrabold text-white transition active:scale-95'
+              : 'shrink-0 rounded-xl bg-emerald-50 px-2.5 py-1 text-[10px] font-extrabold text-emerald-700 ring-1 ring-emerald-200 transition active:scale-95';
+            renderChips();
+            if (editMode && newInput) newInput.focus();
+          });
+        }
+
+        const addPreset = () => {
+          if (!newInput) return;
+          const val = newInput.value.trim().slice(0, 20);
+          if (!val) return;
+          const list = loadPresets();
+          if (!list.includes(val)) {
+            list.push(val);
+            safeWriteJson(EXP_PRESETS_KEY, list);
+            toastMsg(`定型「${val}」を追加しました`);
+          }
+          newInput.value = '';
+          renderChips();
+        };
+
+        if (addBtn) addBtn.addEventListener('click', addPreset);
+        if (newInput) {
+          newInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addPreset();
+            }
+          });
+        }
+        if (clearMemoBtn) {
+          clearMemoBtn.addEventListener('click', () => {
+            memoInput.value = '';
+            memoInput.focus();
+            renderChips();
+          });
+        }
+        memoInput.addEventListener('input', renderChips);
+
+        const expAddBtn = document.getElementById('exp-addBtn');
+        if (expAddBtn) {
+          expAddBtn.addEventListener('click', () => window.setTimeout(renderChips, 80));
+        }
+
+        renderChips();
+      }
+
+      // ---------------------------------------------------------
+      // ② 瞑想：評価レベル（1〜5）＋一言メモ（AIジャーナリング連動）
+      // ---------------------------------------------------------
+      function initMeditationReview() {
+        const card = document.getElementById('med-reviewCard');
+        const levelBtns = document.querySelectorAll('[data-med-level]');
+        const noteInput = document.getElementById('med-reviewNoteInput');
+        const saveBtn = document.getElementById('med-reviewSaveBtn');
+        const summaryEl = document.getElementById('med-reviewTodaySummary');
+        const badgeEl = document.getElementById('med-reviewPromptBadge');
+        const statusEl = document.getElementById('med-statusText');
+        if (!card || !saveBtn || levelBtns.length === 0) return;
+
+        let selectedLevel = 0;
+
+        function renderLevelButtons() {
+          levelBtns.forEach((btn) => {
+            const lv = Number(btn.dataset.medLevel) || 0;
+            const on = lv === selectedLevel;
+            btn.className = on
+              ? 'min-h-[34px] rounded-xl bg-amber-300 text-xs font-extrabold text-stone-950 shadow-sm transition active:scale-95'
+              : 'min-h-[34px] rounded-xl bg-stone-800 text-xs font-bold text-stone-300 ring-1 ring-stone-700 transition active:scale-95';
+          });
+        }
+
+        function renderTodayReviews() {
+          if (!summaryEl) return;
+          const map = safeReadJson(MED_REVIEWS_KEY, {});
+          const list = Array.isArray(map[localDateKey()]) ? map[localDateKey()] : [];
+          if (list.length === 0) {
+            summaryEl.textContent = '今日の評価：まだ未記録';
+            return;
+          }
+          const last = list[list.length - 1];
+          const notePart = last.note ? `「${last.note}」` : '';
+          summaryEl.textContent = `今日 ${list.length}件（最新：Lv${last.level}/5 ${notePart}）`;
+        }
+
+        levelBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const lv = Number(btn.dataset.medLevel) || 0;
+            selectedLevel = selectedLevel === lv ? 0 : lv;
+            renderLevelButtons();
+          });
+        });
+
+        saveBtn.addEventListener('click', () => {
+          const note = noteInput ? noteInput.value.trim().slice(0, 120) : '';
+          if (selectedLevel === 0 && !note) {
+            toastMsg('評価レベル（1〜5）か一言を入力してください');
+            return;
+          }
+          const key = localDateKey();
+          const map = safeReadJson(MED_REVIEWS_KEY, {});
+          if (!map || typeof map !== 'object' || Array.isArray(map)) return;
+          const list = Array.isArray(map[key]) ? map[key] : [];
+          list.push({
+            level: selectedLevel || 3,
+            note,
+            at: Date.now(),
+          });
+          map[key] = list;
+          safeWriteJson(MED_REVIEWS_KEY, map);
+
+          selectedLevel = 0;
+          if (noteInput) noteInput.value = '';
+          if (badgeEl) badgeEl.classList.add('hidden');
+          card.classList.remove('ring-2', 'ring-amber-300');
+          renderLevelButtons();
+          renderTodayReviews();
+          toastMsg('🕯️ 瞑想の評価と一言を保存しました');
+        });
+
+        // 瞑想完了時に自動で評価カードをハイライト
+        if (statusEl && typeof MutationObserver !== 'undefined') {
+          const obs = new MutationObserver(() => {
+            const txt = statusEl.textContent || '';
+           if (txt.includes('おつかれ')) {
+              if (badgeEl) badgeEl.classList.remove('hidden');
+              card.classList.add('ring-2', 'ring-amber-300');
+            }
+          });
+          obs.observe(statusEl, { childList: true, characterData: true, subtree: true });
+        }
+
+        renderLevelButtons();
+        renderTodayReviews();
+      }
+
+      // ---------------------------------------------------------
+      // ③ アプリ内「🔔 通知センター」（未読バッジ＋既読で消去）
+      // ---------------------------------------------------------
+      function initNotificationCenter() {
+        const bellBtn = document.getElementById('board-notifBellBtn');
+        const badgeEl = document.getElementById('board-notifBadge');
+        const backdrop = document.getElementById('notif-modalBackdrop');
+        const closeBtn = document.getElementById('notif-closeBtn');
+        const refreshBtn = document.getElementById('notif-refreshBtn');
+        const listEl = document.getElementById('notif-listContainer');
+        const subEl = document.getElementById('notif-modalSub');
+        if (!bellBtn || !badgeEl || !backdrop || !listEl) return;
+
+        let cachedItems = [];
+
+        function getReadAt() {
+          return Number(window.localStorage.getItem(NOTIF_READ_AT_KEY) || '0') || 0;
+        }
+
+        function setReadAt(ts) {
+          window.localStorage.setItem(NOTIF_READ_AT_KEY, String(ts));
+        }
+
+        function formatSentAt(ms) {
+          const d = new Date(Number(ms) || Date.now());
+          const m = d.getMonth() + 1;
+          const day = d.getDate();
+          const hh = String(d.getHours()).padStart(2, '0');
+          const mm = String(d.getMinutes()).padStart(2, '0');
+          return `${m}/${day} ${hh}:${mm}`;
+        }
+
+        function updateBadge() {
+          const readAt = getReadAt();
+          const unread = cachedItems.filter((it) => Number(it && it.sentAt) > readAt).length;
+          if (unread > 0) {
+            badgeEl.textContent = unread > 99 ? '99+' : String(unread);
+            badgeEl.classList.remove('hidden');
+            badgeEl.classList.add('flex');
+          } else {
+            badgeEl.classList.add('hidden');
+            badgeEl.classList.remove('flex');
+          }
+        }
+
+        function renderList(prevReadAt) {
+          listEl.innerHTML = '';
+          if (cachedItems.length === 0) {
+            listEl.innerHTML = '<div class="py-10 text-center text-xs font-semibold text-slate-400">まだ通知履歴がありません</div>';
+            return;
+          }
+          cachedItems.forEach((it) => {
+            const isNew = Number(it.sentAt) > prevReadAt;
+            const row = document.createElement('div');
+            row.className = isNew
+              ? 'rounded-2xl bg-emerald-50/80 p-3 ring-1 ring-emerald-200'
+              : 'rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200/80';
+
+            const top = document.createElement('div');
+            top.className = 'flex items-center justify-between gap-2';
+
+            const title = document.createElement('div');
+            title.className = 'min-w-0 flex-1 text-xs font-extrabold text-slate-900';
+            title.textContent = it.title || '通知';
+
+            const right = document.createElement('div');
+            right.className = 'flex shrink-0 items-center gap-1.5';
+            if (isNew) {
+              const tag = document.createElement('span');
+              tag.className = 'rounded-full bg-rose-500 px-1.5 py-0.5 text-[9px] font-extrabold text-white';
+              tag.textContent = 'NEW';
+              right.appendChild(tag);
+            }
+            const time = document.createElement('span');
+            time.className = 'text-[10px] font-bold text-slate-400 tabular-nums';
+            time.textContent = formatSentAt(it.sentAt);
+            right.appendChild(time);
+
+            top.appendChild(title);
+            top.appendChild(right);
+
+            const body = document.createElement('p');
+            body.className = 'mt-1 whitespace-pre-wrap text-xs font-medium leading-relaxed text-slate-700';
+            body.textContent = it.body || '';
+
+            row.appendChild(top);
+            row.appendChild(body);
+            listEl.appendChild(row);
+          });
+        }
+
+        async function fetchHistory(markReadOnFinish = false) {
+          const prevReadAt = getReadAt();
+          try {
+            const res = await fetch(`${NOTIF_WORKER_URL}/push-history`, { cache: 'no-store' });
+            if (!res.ok) throw new Error('fetch_failed');
+            const data = await res.json();
+            cachedItems = Array.isArray(data) ? data : [];
+            if (subEl) subEl.textContent = `最新 ${cachedItems.length}件（開くと既読になります）`;
+          } catch (_e) {
+            if (subEl) subEl.textContent = '取得できませんでした（通信を確認してください）';
+          }
+
+          if (markReadOnFinish) {
+            renderList(prevReadAt);
+            const newest = cachedItems.reduce((mx, it) => Math.max(mx, Number(it && it.sentAt) || 0), Date.now());
+            setReadAt(newest);
+          }
+          updateBadge();
+        }
+
+        function closeModal() {
+          backdrop.classList.add('hidden');
+          backdrop.classList.remove('flex');
+        }
+
+        bellBtn.addEventListener('click', () => {
+          backdrop.classList.remove('hidden');
+          backdrop.classList.add('flex');
+          fetchHistory(true);
+        });
+
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        backdrop.addEventListener('click', (e) => {
+          if (e.target === backdrop) closeModal();
+        });
+        if (refreshBtn) refreshBtn.addEventListener('click', () => fetchHistory(true));
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') fetchHistory(false);
+        });
+
+        const testBtn = document.getElementById('board-pushTestBtn');
+        if (testBtn) {
+          testBtn.addEventListener('click', () => window.setTimeout(() => fetchHistory(false), 1800));
+        }
+
+        fetchHistory(false);
+      }
+
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+          initExpMemoPresets();
+          initMeditationReview();
+          initNotificationCenter();
+        });
+      } else {
+        initExpMemoPresets();
+        initMeditationReview();
+        initNotificationCenter();
+      }
     })();
   </script>
 </body>
