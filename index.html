@@ -1095,7 +1095,48 @@
             5分＆刻み ON
           </button>
           <input id="pomo-elapsedVolSlider" type="range" min="0" max="100" step="1" value="80" aria-label="5分経過と1秒刻みの音量" class="h-2 w-full cursor-pointer accent-emerald-300" />
-          <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+        <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+        </div>
+      </section>
+
+      <!-- 集中メタ認知（開始前の見立て ＆ 終了後のズレ確認） -->
+      <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[10px] font-bold text-amber-200/80">🧠 集中メタ認知（予測 → 検証）</span>
+          <span id="pomo-mcTodayCount" class="text-[10px] font-bold text-amber-300 tabular-nums">今日 0回</span>
+        </div>
+
+        <!-- 開始前の見立て（1〜5） -->
+        <div class="flex items-center justify-between gap-2">
+          <span class="shrink-0 text-[11px] font-bold text-amber-100/90">開始前の見立て</span>
+          <div id="pomo-mcPreGroup" class="grid flex-1 grid-cols-5 gap-1">
+            <button type="button" data-mc-pre="1" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">1</button>
+            <button type="button" data-mc-pre="2" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">2</button>
+            <button type="button" data-mc-pre="3" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">3</button>
+            <button type="button" data-mc-pre="4" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">4</button>
+            <button type="button" data-mc-pre="5" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">5</button>
+          </div>
+        </div>
+
+        <!-- 通常時：直近結果＆手動振り返りボタン -->
+        <div id="pomo-mcIdleRow" class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
+          <span id="pomo-mcLastText" class="min-w-0 flex-1 truncate text-[11px] font-semibold text-amber-200/75">直近の記録：なし</span>
+          <button id="pomo-mcManualBtn" type="button" class="shrink-0 rounded-xl bg-amber-950/90 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 ring-1 ring-amber-200/25 transition active:scale-95">
+            ＋振り返り
+          </button>
+        </div>
+
+        <!-- 終了後（または手動オープン時）：ズレ確認3択 -->
+        <div id="pomo-mcReviewBox" class="hidden flex-col gap-1.5 rounded-2xl bg-orange-500/20 p-2.5 ring-1 ring-orange-300/45">
+          <div class="flex items-center justify-between gap-2">
+            <span id="pomo-mcReviewTitle" class="text-[11px] font-extrabold text-amber-100">✅ 25分完了！実際どうだった？</span>
+            <button id="pomo-mcDismissBtn" type="button" class="rounded-lg bg-amber-950/70 px-2 py-0.5 text-[10px] font-bold text-amber-200/80 active:scale-95">×</button>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button type="button" data-mc-result="予想通り" class="min-h-[36px] rounded-xl bg-emerald-500/30 px-1 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">予想通り</button>
+            <button type="button" data-mc-result="予想以上" class="min-h-[36px] rounded-xl bg-amber-400/30 px-1 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-300/50 transition active:scale-95">予想以上</button>
+            <button type="button" data-mc-result="気が散った" class="min-h-[36px] rounded-xl bg-rose-500/30 px-1 text-[11px] font-extrabold text-rose-100 ring-1 ring-rose-300/40 transition active:scale-95">気が散った</button>
+          </div>
         </div>
       </section>
 
@@ -1712,8 +1753,9 @@
         MEDITATION_VOLUMES_KEY,
         STRETCH_VOLUMES_KEY,
         POMODORO_SETTINGS_KEY,
-        ABS_SETTINGS_KEY,
+       ABS_SETTINGS_KEY,
         AI_ADVICE_KEY,
+        'totonouPomoMetacogV1',
       ];
 
       // 旧バージョン（version 1）キーから最新キーへの自動変換マップ
@@ -3941,12 +3983,13 @@
 
           return [
             'あなたは私の専属の生活習慣＆コンディションコーチです。',
-            '甘やかしすぎず、でも事実ベースで温かく伴走してください。以下の記録（睡眠・気分・状況タグ・天気・習慣・支出）と直近7日間の流れを分析し、次の4点に絞って簡潔にフィードバックしてください。',
+          '甘やかしすぎず、でも事実ベースで温かく伴走してください。以下の記録（睡眠・気分・状況タグ・天気・習慣・支出）と直近7日間の流れを分析し、次の5点に絞って簡潔にフィードバックしてください。',
             '',
             '1. 【承認】数字や継続から見えた今日の積み上げ・良かった点',
             '2. 【分析】睡眠・天気（寒暖差）・状況タグ・気分・行動・支出の相関から見える心身のパターンや疲労サイン',
-            '3. 【明日の最小アクション】負荷を上げすぎない現実的な1手（睡眠不足や疲れが見えたら戦略的休養の提案もOK）',
-            '4. 【問いかけ】私の気づきを引き出す短い質問を1つだけ',
+            '3. 【メタ認知】今日のひとことや行動・支出から「客観的な事実」と「私の解釈（無意識の前提・思い込み）」を切り分け、別の視点を1つだけ提示',
+            '4. 【明日の最小アクション】負荷を上げすぎない現実的な1手（睡眠不足や疲れが見えたら戦略的休養の提案もOK）',
+            '5. 【問いかけ】私の気づきを引き出す短い質問を1つだけ',
             '',
             `## 対象日：${formatDateJp(targetKey)}`,
             `- 🌤 高知の天気：${formatWeatherLine(targetKey)}`,
@@ -3961,6 +4004,13 @@
             `- 🕯️ 砂音瞑想：${dayMedMin}分 / ${dayMedList.length}回（連続 ${calcMeditationStreak()}日・今月 ${stats.medDays}日 / ${formatDurationMin(stats.medMin)}）`,
             `- 🧘 ストレッチ：${day.stretchSets}セット / ${formatDurationSec(day.stretchSeconds)}（今月 ${stats.stretchDays}日 / ${formatDurationSec(stats.stretchSeconds)}）`,
             `- 🔥 集中時間：${formatDurationSec(day.focusSeconds)} / ${day.focusSets}セット（今月 ${formatDurationSec(stats.focusSeconds)}）`,
+            ...(() => {
+              const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
+              const mcList = mcMap && typeof mcMap === 'object' && Array.isArray(mcMap[targetKey]) ? mcMap[targetKey] : [];
+              if (mcList.length === 0) return [];
+              const items = mcList.map((r) => `${r.pre ? `見立て${r.pre}/5` : '見立て未'}→${r.result}`).join(' / ');
+              return [`- 🧠 集中メタ認知（${mcList.length}回）：${items}`];
+            })(),
             `- 💴 支出：${formatYen(dayExpSum)}（${dayExpList.length}件${expDetails ? `：${expDetails}` : ''}）／ 今月合計 ${formatYen(stats.expSum)}・${budgetLine}`,
             '',
             '### 直近7日間の流れ（新しい順）',
@@ -4032,12 +4082,13 @@
 
           return [
             'あなたは私の専属の生活習慣＆コンディションコーチです。',
-            '直近7日間の記録をもとに、週次レビューとして次の4点を簡潔にフィードバックしてください。',
+            '直近7日間の記録をもとに、週次レビューとして次の5点を簡潔にフィードバックしてください。',
             '',
             '1. 【今週のハイライト】一番うまく回っていた習慣と良かった流れ',
             '2. 【傾向とボトルネック】睡眠・状況タグ・気分・疲れ・支出の相関や崩れやすい条件の分析',
-            '3. 【来週の調整案】無理なく継続するための具体的な工夫（1〜2点）',
-            '4. 【問いかけ】来週に向けて私が考えておくとよい質問を1つ',
+            '3. 【メタ認知（思考のクセ）】この1週間のひとことや行動・支出に共通する「無意識の前提・思い込み」と、一段引いた客観的な視点を1つ提示',
+            '4. 【来週の調整案】無理なく継続するための具体的な工夫（1〜2点）',
+            '5. 【問いかけ】来週に向けて私が考えておくとよい質問を1つ',
             '',
             `## 直近7日間サマリー（${toDateKey(base)} まで）`,
             `- 🌤 高知の天気（今日）：${formatWeatherLine(toDateKey(base))}`,
@@ -4047,6 +4098,28 @@
             `- 🕯️ 砂音瞑想計：${formatDurationMin(wMedMin)}（今月 ${stats.medDays}日）`,
             `- 🧘 ストレッチ計：${formatDurationSec(wStretchSec)}（今月 ${stats.stretchDays}日）`,
             `- 🔥 集中時間計：${formatDurationSec(wFocusSec)}`,
+            ...(() => {
+              const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
+              if (!mcMap || typeof mcMap !== 'object' || Array.isArray(mcMap)) return [];
+              const all = [];
+              for (let i = 0; i < 7; i += 1) {
+                const c = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+                const k = toDateKey(c);
+                if (Array.isArray(mcMap[k])) {
+                  mcMap[k].forEach((r) => all.push(r));
+                }
+              }
+              if (all.length === 0) return [];
+              const cnt = { 予想通り: 0, 予想以上: 0, 気が散った: 0 };
+              all.forEach((r) => {
+                if (r && r.result in cnt) cnt[r.result] += 1;
+              });
+              const scored = all.filter((r) => Number(r && r.pre) > 0);
+              const avgPre = scored.length > 0
+                ? (scored.reduce((s, r) => s + Number(r.pre), 0) / scored.length).toFixed(1)
+                : '--';
+              return [`- 🧠 集中メタ認知（${all.length}回）：平均見立て ${avgPre}/5 ／ 予想通り ${cnt['予想通り']}・予想以上 ${cnt['予想以上']}・気が散った ${cnt['気が散った']}`];
+            })(),
             `- 💴 支出計：${formatYen(wExpSum)}（今月 ${formatYen(stats.expSum)}）`,
             '',
             '### 日別ログ（新しい順）',
@@ -6525,6 +6598,7 @@
           if (phase === 'work') {
             if (completedWork) {
               updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, focusSets: cur.focusSets + 1 }));
+              if (typeof openMetacogReview === 'function') openMetacogReview();
               renderPomoStats();
             }
             phase = 'break';
@@ -7148,7 +7222,152 @@
         if (focusAudioTickId !== null) window.clearInterval(focusAudioTickId);
         focusAudioTickId = window.setInterval(tickFocusAudioModes, 200);
 
-        viewRefreshHooks.pomodoro = renderPomoStats;
+        // =========================================================
+        // 集中メタ認知：開始前の見立て（1〜5）＆終了後のズレ確認
+        // =========================================================
+        const METACOG_LOG_KEY = 'totonouPomoMetacogV1';
+        const METACOG_STATE_KEY = 'totonouPomoMetacogStateV1';
+
+        const mcTodayCountEl = document.getElementById('pomo-mcTodayCount');
+        const mcPreBtns = Array.from(document.querySelectorAll('#pomo-mcPreGroup [data-mc-pre]'));
+        const mcIdleRowEl = document.getElementById('pomo-mcIdleRow');
+        const mcLastTextEl = document.getElementById('pomo-mcLastText');
+        const mcManualBtnEl = document.getElementById('pomo-mcManualBtn');
+        const mcReviewBoxEl = document.getElementById('pomo-mcReviewBox');
+        const mcReviewTitleEl = document.getElementById('pomo-mcReviewTitle');
+        const mcDismissBtnEl = document.getElementById('pomo-mcDismissBtn');
+        const mcResultBtns = Array.from(document.querySelectorAll('#pomo-mcReviewBox [data-mc-result]'));
+
+        const metacogState = Object.assign(
+          { preScore: 0, pendingReview: false, pendingPreScore: 0 },
+          readJsonStorage(METACOG_STATE_KEY, {})
+        );
+        let manualReviewOpen = false;
+
+        function saveMetacogState() {
+          writeJsonStorage(METACOG_STATE_KEY, metacogState);
+        }
+
+        function loadMetacogLogs() {
+          const obj = readJsonStorage(METACOG_LOG_KEY, {});
+          return obj && typeof obj === 'object' && !Array.isArray(obj) ? obj : {};
+        }
+
+        function renderMetacogUi() {
+          const todayKey = toDateKey(new Date());
+          const allLogs = loadMetacogLogs();
+          const dayList = Array.isArray(allLogs[todayKey]) ? allLogs[todayKey] : [];
+
+          if (mcTodayCountEl) {
+            mcTodayCountEl.textContent = `今日 ${dayList.length}回`;
+          }
+
+          mcPreBtns.forEach((btn) => {
+            const score = Number(btn.getAttribute('data-mc-pre')) || 0;
+            const active = score === Number(metacogState.preScore);
+            btn.className = active
+              ? 'min-h-[32px] rounded-xl bg-amber-400 text-xs font-extrabold text-stone-950 shadow-sm ring-2 ring-amber-200 transition active:scale-95'
+              : 'min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+          });
+
+          if (mcLastTextEl) {
+            if (dayList.length > 0) {
+              const last = dayList[dayList.length - 1];
+              const preTxt = Number(last.pre) > 0 ? `見立て${last.pre}/5` : '見立て未';
+              mcLastTextEl.textContent = `直近：${preTxt} → ${last.result}`;
+            } else {
+              mcLastTextEl.textContent = '直近の記録：なし';
+            }
+          }
+
+          const showReview = Boolean(metacogState.pendingReview || manualReviewOpen);
+          if (mcReviewBoxEl) {
+            mcReviewBoxEl.classList.toggle('hidden', !showReview);
+            mcReviewBoxEl.classList.toggle('flex', showReview);
+          }
+          if (mcIdleRowEl) {
+            mcIdleRowEl.classList.toggle('hidden', showReview);
+          }
+          if (mcReviewTitleEl) {
+            const refPre = metacogState.pendingReview
+              ? Number(metacogState.pendingPreScore) || 0
+              : Number(metacogState.preScore) || 0;
+            const preHint = refPre > 0 ? `（見立て ${refPre}/5）` : '';
+            mcReviewTitleEl.textContent = metacogState.pendingReview
+              ? `✅ 25分完了！実際どうだった？${preHint}`
+              : `📝 今の集中はどうだった？${preHint}`;
+          }
+        }
+
+        function openMetacogReview() {
+          metacogState.pendingReview = true;
+          metacogState.pendingPreScore = Number(metacogState.preScore) || 0;
+          saveMetacogState();
+          renderMetacogUi();
+        }
+
+        function saveMetacogResult(resultLabel) {
+          const todayKey = toDateKey(new Date());
+          const allLogs = loadMetacogLogs();
+          const dayList = Array.isArray(allLogs[todayKey]) ? allLogs[todayKey] : [];
+          const usedPre = metacogState.pendingReview
+            ? Number(metacogState.pendingPreScore) || 0
+            : Number(metacogState.preScore) || 0;
+
+          dayList.push({
+            pre: usedPre,
+            result: resultLabel,
+            at: Date.now(),
+          });
+          allLogs[todayKey] = dayList;
+          writeJsonStorage(METACOG_LOG_KEY, allLogs);
+
+          if (!metacogState.pendingReview || Number(metacogState.preScore) === usedPre) {
+            metacogState.preScore = 0;
+          }
+          metacogState.pendingReview = false;
+          metacogState.pendingPreScore = 0;
+          manualReviewOpen = false;
+          saveMetacogState();
+          renderMetacogUi();
+          showToast(`🧠 記録：${usedPre > 0 ? `見立て${usedPre}/5` : '見立て未'} → ${resultLabel}`);
+        }
+
+        mcPreBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const val = Number(btn.getAttribute('data-mc-pre')) || 0;
+            metacogState.preScore = Number(metacogState.preScore) === val ? 0 : val;
+            saveMetacogState();
+            renderMetacogUi();
+          });
+        });
+
+        mcResultBtns.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const label = btn.getAttribute('data-mc-result') || '';
+            if (label) saveMetacogResult(label);
+          });
+        });
+
+        mcManualBtnEl?.addEventListener('click', () => {
+          manualReviewOpen = true;
+          renderMetacogUi();
+        });
+
+        mcDismissBtnEl?.addEventListener('click', () => {
+          metacogState.pendingReview = false;
+          metacogState.pendingPreScore = 0;
+          manualReviewOpen = false;
+          saveMetacogState();
+          renderMetacogUi();
+        });
+
+        renderMetacogUi();
+
+        viewRefreshHooks.pomodoro = () => {
+          renderPomoStats();
+          renderMetacogUi();
+        };
         renderPomoStats();
       }
 
