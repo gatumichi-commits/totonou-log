@@ -1046,7 +1046,35 @@
           <div id="pomo-todayFocusSets" class="mt-0.5 text-xl font-extrabold text-orange-300 tabular-nums">0セット</div>
         </div>
       </section>
+<!-- 今の作業ジャンル選択（定型＋）＆行動ログリザルトへ -->
+      <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-[11px] font-extrabold text-amber-200">🎯 今の作業ジャンル</span>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-open-view="worklog" class="rounded-xl bg-orange-500/25 px-2.5 py-1 text-[10px] font-extrabold text-orange-100 ring-1 ring-orange-300/40 transition active:scale-95">
+              📊 行動ログ →
+            </button>
+            <button id="pomo-workManageToggleBtn" type="button" class="shrink-0 rounded-xl bg-amber-400/20 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 ring-1 ring-amber-300/40 transition active:scale-95">
+              定型＋
+            </button>
+          </div>
+        </div>
 
+        <div id="pomo-workChipList" class="flex flex-wrap gap-1.5"></div>
+
+        <div id="pomo-workManageBox" class="hidden items-center gap-1.5 border-t border-amber-200/15 pt-2">
+          <input
+            id="pomo-workNewGenreInput"
+            type="text"
+            maxlength="20"
+            placeholder="新しい作業名（例: 経理、企画）"
+            class="min-h-[34px] min-w-0 flex-1 rounded-xl border border-amber-200/25 bg-amber-950/90 px-2.5 text-xs font-bold text-amber-50 placeholder-amber-200/45 outline-none focus:border-amber-300"
+          />
+          <button id="pomo-workAddGenreBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-amber-300 px-3 text-xs font-extrabold text-stone-950 transition active:scale-95">追加</button>
+        </div>
+
+        <div id="pomo-workActiveBanner" class="text-[11px] font-semibold text-amber-200/75">選択中：仕事（スタートで計測開始）</div>
+      </section>
       <!-- 暖炉イラスト＆タイマー表示 -->
       <section class="flex flex-col items-center justify-center rounded-3xl bg-amber-950/55 p-4 ring-1 ring-amber-200/20">
         <!-- 暖炉SVG -->
@@ -1576,7 +1604,51 @@
     </div>
   </div>
 
-   
+   <!-- =========================================================
+       ビュー10: 行動ログ＆作業時間リザルト専用ページ
+       ========================================================= -->
+  <div id="view-worklog" class="wood-cabin-bg hidden min-h-[100dvh] w-full text-amber-50">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <div class="flex items-center justify-between gap-2">
+        <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-amber-950/85 px-3 text-xs font-extrabold text-amber-100 ring-1 ring-amber-200/25 transition active:scale-95">
+          ← 集中へ戻る
+        </button>
+        <span class="text-[11px] font-bold text-amber-200/75">AIジャーナル連動</span>
+      </div>
+
+      <header>
+        <h1 class="text-lg font-extrabold tracking-tight text-amber-100">📊 行動ログ＆時間リザルト</h1>
+        <p class="text-xs text-amber-200/75">何時に何をどれくらい行ったかを振り返る</p>
+      </header>
+
+      <!-- 日付切替バー -->
+      <section class="flex items-center justify-between gap-2 rounded-3xl bg-amber-950/75 p-3 ring-1 ring-amber-200/20">
+        <button id="worklog-prevDayBtn" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-900/70 text-xs font-extrabold text-amber-100 active:scale-95">◀</button>
+        <div class="text-center">
+          <div id="worklog-dateLabel" class="text-sm font-extrabold text-amber-50">----年--月--日（-）</div>
+          <div class="mt-0.5 text-xs font-bold text-amber-300 tabular-nums">
+            合計 <span id="worklog-totalTime">0秒</span>（<span id="worklog-totalCount">0件</span>）
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="worklog-todayBtn" type="button" class="h-9 rounded-xl bg-amber-400/20 px-2.5 text-[11px] font-extrabold text-amber-200 ring-1 ring-amber-300/35 active:scale-95">今日</button>
+          <button id="worklog-nextDayBtn" type="button" class="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-900/70 text-xs font-extrabold text-amber-100 active:scale-95">▶</button>
+        </div>
+      </section>
+
+      <!-- ジャンル別 合計時間＆割合 -->
+      <section class="rounded-3xl bg-amber-950/65 p-4 ring-1 ring-amber-200/15">
+        <h2 class="mb-3 text-xs font-extrabold text-amber-200">🎯 作業ジャンル別の時間</h2>
+        <div id="worklog-genreSummary" class="flex flex-col gap-3"></div>
+      </section>
+
+      <!-- タイムライン（開始〜終了時刻・所要時間） -->
+      <section class="rounded-3xl bg-amber-950/65 p-4 ring-1 ring-amber-200/15">
+        <h2 class="mb-3 text-xs font-extrabold text-amber-200">🕒 行動タイムライン</h2>
+        <div id="worklog-timeline" class="flex flex-col gap-2"></div>
+      </section>
+    </div>
+  </div>
   <!-- =========================================================
        下部固定ナビゲーションドック（全ビュー共通・7タブ）
        ========================================================= -->
@@ -1809,7 +1881,9 @@
         AI_ADVICE_KEY,
         'totonouPomoMetacogV1',
         'totonouExpMemoPresetsV1',
-        'totonouMedReviewsV1',
+       'totonouMedReviewsV1',
+        'totonouWorkGenresV1',
+        'totonouWorkLogsV1',
       ];
 
       // 旧バージョン（version 1）キーから最新キーへの自動変換マップ
@@ -2374,7 +2448,8 @@
         abs: document.getElementById('view-abs'),
         pomodoro: document.getElementById('view-pomodoro'),
         shopping: document.getElementById('view-shopping'),
-        break90: document.getElementById('view-break90'),
+       break90: document.getElementById('view-break90'),
+        worklog: document.getElementById('view-worklog'),
       };
       const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
       const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
@@ -4068,6 +4143,34 @@
             })(),
             `- 🔥 集中時間：${formatDurationSec(day.focusSeconds)} / ${day.focusSets}セット（今月 ${formatDurationSec(stats.focusSeconds)}）`,
             ...(() => {
+              const wLogs = readJsonStorage('totonouWorkLogsV1', []);
+              if (!Array.isArray(wLogs)) return [];
+              const dayLogs = wLogs
+                .filter((it) => it && it.dateKey === targetKey)
+                .sort((a, b) => (Number(a.startAt) || 0) - (Number(b.startAt) || 0));
+              if (dayLogs.length === 0) return [];
+              const fmtT = (ms) => {
+                const d = new Date(Number(ms) || 0);
+                return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+              };
+              const byGenre = {};
+              dayLogs.forEach((it) => {
+                const g = it.genre || '作業';
+                byGenre[g] = (byGenre[g] || 0) + (Number(it.durationSec) || 0);
+              });
+              const genreLine = Object.entries(byGenre)
+                .sort((a, b) => b[1] - a[1])
+                .map(([g, s]) => `${g} ${formatDurationSec(s)}`)
+                .join(' / ');
+              const timelineLine = dayLogs
+                .map((it) => `${fmtT(it.startAt)}-${fmtT(it.endAt)} ${it.genre}(${formatDurationSec(it.durationSec)})`)
+                .join(' / ');
+              return [
+                `- 🎯 作業ジャンル別（${dayLogs.length}件）：${genreLine}`,
+                `- 🕒 行動タイムライン：${timelineLine}`,
+              ];
+            })(),
+            ...(() => {
               const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
               const mcList = mcMap && typeof mcMap === 'object' && Array.isArray(mcMap[targetKey]) ? mcMap[targetKey] : [];
               if (mcList.length === 0) return [];
@@ -4181,6 +4284,27 @@
               return [`- 🕯️ 瞑想ふりかえり（${all.length}件）：平均Lv ${avgLv}/5${notes ? ` ／ ${notes}` : ''}`];
             })(),
             `- 🔥 集中時間計：${formatDurationSec(wFocusSec)}`,
+            ...(() => {
+              const wLogs = readJsonStorage('totonouWorkLogsV1', []);
+              if (!Array.isArray(wLogs) || wLogs.length === 0) return [];
+              const dateSet = new Set();
+              for (let i = 0; i < 7; i += 1) {
+                const c = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
+                dateSet.add(toDateKey(c));
+              }
+              const byGenre = {};
+              let count = 0;
+              wLogs.forEach((it) => {
+                if (!it || !dateSet.has(it.dateKey)) return;
+                const g = it.genre || '作業';
+                byGenre[g] = (byGenre[g] || 0) + (Number(it.durationSec) || 0);
+                count += 1;
+              });
+              const entries = Object.entries(byGenre).sort((a, b) => b[1] - a[1]);
+              if (entries.length === 0) return [];
+              const summary = entries.map(([g, s]) => `${g} ${formatDurationSec(s)}`).join(' / ');
+              return [`- 🎯 作業ジャンル別（${count}件）：${summary}`];
+            })(),
             ...(() => {
               const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
               if (!mcMap || typeof mcMap !== 'object' || Array.isArray(mcMap)) return [];
@@ -6673,7 +6797,10 @@
             ? 'min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95'
             : 'min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-950 px-2 text-xs font-bold text-amber-300/50 ring-1 ring-amber-200/15 active:scale-95';
           volumeSlider.value = String(vol);
-          volumeLabel.textContent = `${vol}%`;
+        volumeLabel.textContent = `${vol}%`;
+          if (typeof window.__syncWorkLogTracker === 'function') {
+            window.__syncWorkLogTracker(isRunning && phase === 'work');
+          }
         }
 
         function advancePhase(completedWork) {
@@ -9502,6 +9629,340 @@
         }
         render();
       }
+    // =========================================================
+      // モジュール8: 集中・行動ログ＆リザルト（作業ジャンル別計測）
+      // =========================================================
+      function initWorkLogModule() {
+        const GENRES_KEY = 'totonouWorkGenresV1';
+        const LOGS_KEY = 'totonouWorkLogsV1';
+        const SELECTED_KEY = 'totonouWorkSelectedGenreV1';
+        const DEFAULT_GENRES = ['仕事', '勉強', 'アプリ開発', '事務・片付け', '読書'];
+
+        const chipList = document.getElementById('pomo-workChipList');
+        const manageToggleBtn = document.getElementById('pomo-workManageToggleBtn');
+        const manageBox = document.getElementById('pomo-workManageBox');
+        const newGenreInput = document.getElementById('pomo-workNewGenreInput');
+        const addGenreBtn = document.getElementById('pomo-workAddGenreBtn');
+        const activeBanner = document.getElementById('pomo-workActiveBanner');
+
+        const wlDateLabel = document.getElementById('worklog-dateLabel');
+        const wlPrevBtn = document.getElementById('worklog-prevDayBtn');
+        const wlTodayBtn = document.getElementById('worklog-todayBtn');
+        const wlNextBtn = document.getElementById('worklog-nextDayBtn');
+        const wlTotalTime = document.getElementById('worklog-totalTime');
+        const wlTotalCount = document.getElementById('worklog-totalCount');
+        const wlGenreSummary = document.getElementById('worklog-genreSummary');
+        const wlTimeline = document.getElementById('worklog-timeline');
+
+        let editMode = false;
+        let selectedGenre = window.localStorage.getItem(SELECTED_KEY) || '';
+        let activeSession = null; // { genre, startAt }
+        let viewDateKey = toDateKey(new Date());
+
+        function loadGenres() {
+          const saved = readJsonStorage(GENRES_KEY, null);
+          if (!Array.isArray(saved)) {
+            writeJsonStorage(GENRES_KEY, DEFAULT_GENRES);
+            return [...DEFAULT_GENRES];
+          }
+          return saved.map((s) => String(s || '').trim()).filter(Boolean);
+        }
+
+        function loadLogs() {
+          const saved = readJsonStorage(LOGS_KEY, []);
+          return Array.isArray(saved) ? saved : [];
+        }
+
+        function saveLogs(list) {
+          writeJsonStorage(LOGS_KEY, list);
+        }
+
+        function fmtHM(ms) {
+          const d = new Date(Number(ms) || Date.now());
+          return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+        }
+
+        function ensureSelectedGenre() {
+          const list = loadGenres();
+          if (!selectedGenre || !list.includes(selectedGenre)) {
+            selectedGenre = list[0] || '作業';
+            window.localStorage.setItem(SELECTED_KEY, selectedGenre);
+          }
+          return selectedGenre;
+        }
+
+        function updateActiveBanner() {
+          if (!activeBanner) return;
+          if (activeSession) {
+            activeBanner.textContent = `🔴 計測中：${activeSession.genre}（${fmtHM(activeSession.startAt)}〜）`;
+            activeBanner.className = 'text-[11px] font-extrabold text-emerald-300';
+          } else {
+            activeBanner.textContent = `選択中：${ensureSelectedGenre()}（スタートで計測開始）`;
+            activeBanner.className = 'text-[11px] font-semibold text-amber-200/75';
+          }
+        }
+
+        function finishActiveSession(showNotice = true) {
+          if (!activeSession) return;
+          const endAt = Date.now();
+          const sec = Math.floor((endAt - activeSession.startAt) / 1000);
+          const finished = activeSession;
+          activeSession = null;
+
+          if (sec >= 5) {
+            const logs = loadLogs();
+            logs.unshift({
+              id: `${endAt}_${Math.random().toString(36).slice(2, 7)}`,
+              dateKey: toDateKey(new Date(finished.startAt)),
+              genre: finished.genre,
+              startAt: finished.startAt,
+              endAt,
+              durationSec: sec,
+            });
+            saveLogs(logs.slice(0, 1000));
+            if (showNotice) {
+              showToast(`📝 ${finished.genre}（${fmtHM(finished.startAt)}〜${fmtHM(endAt)} / ${formatDurationSec(sec)}）を記録`);
+            }
+          } else if (showNotice) {
+            showToast('5秒未満のため行動ログは記録しませんでした');
+          }
+          updateActiveBanner();
+          if (currentView === 'worklog') renderWorkLogView();
+        }
+
+        // ポモドーロ稼働状態（work稼働中か否か）と自動連動
+        window.__syncWorkLogTracker = (isWorkingNow) => {
+          if (isWorkingNow) {
+            if (!activeSession) {
+              activeSession = { genre: ensureSelectedGenre(), startAt: Date.now() };
+              updateActiveBanner();
+            }
+          } else if (activeSession) {
+            finishActiveSession(true);
+          }
+        };
+
+        function renderGenreChips() {
+          if (!chipList) return;
+          const genres = loadGenres();
+          ensureSelectedGenre();
+          chipList.innerHTML = '';
+
+          if (genres.length === 0) {
+            const empty = document.createElement('span');
+            empty.className = 'text-[11px] font-semibold text-amber-200/60';
+            empty.textContent = 'ジャンルなし（「定型＋」から追加）';
+            chipList.appendChild(empty);
+            return;
+          }
+
+          genres.forEach((label) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isSel = !editMode && selectedGenre === label;
+            btn.className = editMode
+              ? 'inline-flex items-center rounded-xl bg-rose-500/25 px-2.5 py-1 text-[11px] font-extrabold text-rose-200 ring-1 ring-rose-300/40 transition active:scale-95'
+              : isSel
+                ? 'inline-flex items-center rounded-xl bg-amber-300 px-2.5 py-1 text-[11px] font-extrabold text-stone-950 shadow-sm transition active:scale-95'
+                : 'inline-flex items-center rounded-xl bg-amber-950/90 px-2.5 py-1 text-[11px] font-bold text-amber-100/85 ring-1 ring-amber-200/20 transition active:scale-95 hover:bg-amber-900';
+            btn.textContent = editMode ? `${label} ×` : label;
+
+            btn.addEventListener('click', () => {
+              if (editMode) {
+                const next = loadGenres().filter((g) => g !== label);
+                writeJsonStorage(GENRES_KEY, next);
+                if (selectedGenre === label) selectedGenre = next[0] || '';
+                window.localStorage.setItem(SELECTED_KEY, selectedGenre);
+                renderGenreChips();
+                updateActiveBanner();
+                showToast(`ジャンル「${label}」を削除しました`);
+              } else {
+                const changed = selectedGenre !== label;
+                selectedGenre = label;
+                window.localStorage.setItem(SELECTED_KEY, selectedGenre);
+                // 計測中にジャンルを切り替えた場合は前の作業を締めて新しい作業を開始
+                if (changed && activeSession) {
+                  finishActiveSession(true);
+                  activeSession = { genre: selectedGenre, startAt: Date.now() };
+                }
+                renderGenreChips();
+                updateActiveBanner();
+              }
+            });
+            chipList.appendChild(btn);
+          });
+          updateActiveBanner();
+        }
+
+        if (manageToggleBtn && manageBox) {
+          manageToggleBtn.addEventListener('click', () => {
+            editMode = !editMode;
+            manageBox.classList.toggle('hidden', !editMode);
+            manageBox.classList.toggle('flex', editMode);
+            manageToggleBtn.textContent = editMode ? '完了' : '定型＋';
+            manageToggleBtn.className = editMode
+              ? 'shrink-0 rounded-xl bg-amber-300 px-2.5 py-1 text-[10px] font-extrabold text-stone-950 transition active:scale-95'
+              : 'shrink-0 rounded-xl bg-amber-400/20 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 ring-1 ring-amber-300/40 transition active:scale-95';
+            renderGenreChips();
+            if (editMode && newGenreInput) newGenreInput.focus();
+          });
+        }
+
+        const addGenre = () => {
+          if (!newGenreInput) return;
+          const val = newGenreInput.value.trim().slice(0, 20);
+          if (!val) return;
+          const list = loadGenres();
+          if (!list.includes(val)) {
+            list.push(val);
+            writeJsonStorage(GENRES_KEY, list);
+            selectedGenre = val;
+            window.localStorage.setItem(SELECTED_KEY, selectedGenre);
+            showToast(`ジャンル「${val}」を追加しました`);
+          }
+          newGenreInput.value = '';
+          renderGenreChips();
+        };
+
+        if (addGenreBtn) addGenreBtn.addEventListener('click', addGenre);
+        if (newGenreInput) {
+          newGenreInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              addGenre();
+            }
+          });
+        }
+
+        function renderWorkLogView() {
+          if (!wlDateLabel || !wlGenreSummary || !wlTimeline) return;
+          const todayKey = toDateKey(new Date());
+          if (viewDateKey > todayKey) viewDateKey = todayKey;
+
+          wlDateLabel.textContent = formatDateJp(viewDateKey);
+          if (wlNextBtn) {
+            const isToday = viewDateKey >= todayKey;
+            wlNextBtn.disabled = isToday;
+            wlNextBtn.classList.toggle('opacity-30', isToday);
+          }
+
+          const dayLogs = loadLogs()
+            .filter((it) => it && it.dateKey === viewDateKey)
+            .sort((a, b) => (Number(a.startAt) || 0) - (Number(b.startAt) || 0));
+
+          const totalSec = dayLogs.reduce((s, it) => s + (Number(it.durationSec) || 0), 0);
+          if (wlTotalTime) wlTotalTime.textContent = formatDurationSec(totalSec);
+          if (wlTotalCount) wlTotalCount.textContent = `${dayLogs.length}件`;
+
+          // ジャンル別集計
+          wlGenreSummary.innerHTML = '';
+          if (dayLogs.length === 0) {
+            wlGenreSummary.innerHTML = '<div class="py-4 text-center text-xs font-semibold text-amber-200/60">この日の行動ログはまだありません</div>';
+          } else {
+            const totals = {};
+            dayLogs.forEach((it) => {
+              const g = it.genre || '作業';
+              totals[g] = (totals[g] || 0) + (Number(it.durationSec) || 0);
+            });
+            Object.entries(totals)
+              .sort((a, b) => b[1] - a[1])
+              .forEach(([genre, sec]) => {
+                const pct = totalSec > 0 ? Math.round((sec / totalSec) * 100) : 0;
+                const row = document.createElement('div');
+                row.className = 'flex flex-col gap-1';
+                row.innerHTML =
+                  `<div class="flex items-center justify-between text-xs font-extrabold">` +
+                  `  <span class="truncate text-amber-100">${genre}</span>` +
+                  `  <span class="shrink-0 text-amber-300 tabular-nums">${formatDurationSec(sec)}（${pct}%）</span>` +
+                  `</div>` +
+                  `<div class="h-2 w-full overflow-hidden rounded-full bg-amber-950/90">` +
+                  `  <div class="h-full rounded-full bg-gradient-to-r from-amber-300 to-orange-400" style="width:${Math.max(4, pct)}%"></div>` +
+                  `</div>`;
+                wlGenreSummary.appendChild(row);
+              });
+          }
+
+          // タイムライン一覧
+          wlTimeline.innerHTML = '';
+          if (dayLogs.length === 0) {
+            wlTimeline.innerHTML = '<div class="py-4 text-center text-xs font-semibold text-amber-200/60">集中タイマーをスタート＆停止すると自動でここに並びます</div>';
+            return;
+          }
+
+          dayLogs.forEach((it) => {
+            const card = document.createElement('div');
+            card.className = 'flex items-center justify-between gap-2 rounded-2xl bg-amber-950/75 px-3 py-2.5 ring-1 ring-amber-200/15';
+
+            const left = document.createElement('div');
+            left.className = 'min-w-0 flex-1';
+            const timeLine = document.createElement('div');
+            timeLine.className = 'text-[11px] font-bold text-amber-300 tabular-nums';
+            timeLine.textContent = `${fmtHM(it.startAt)} 〜 ${fmtHM(it.endAt)}`;
+            const genreLine = document.createElement('div');
+            genreLine.className = 'mt-0.5 truncate text-xs font-extrabold text-amber-50';
+            genreLine.textContent = it.genre || '作業';
+            left.appendChild(timeLine);
+            left.appendChild(genreLine);
+
+            const right = document.createElement('div');
+            right.className = 'flex shrink-0 items-center gap-2';
+            const dur = document.createElement('span');
+            dur.className = 'rounded-xl bg-orange-500/25 px-2.5 py-1 text-xs font-extrabold text-orange-200 tabular-nums';
+            dur.textContent = formatDurationSec(it.durationSec);
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'flex h-7 w-7 items-center justify-center rounded-xl bg-amber-950 text-xs font-bold text-amber-200/70 ring-1 ring-amber-200/20 active:scale-95';
+            delBtn.textContent = '×';
+            delBtn.addEventListener('click', () => {
+              const next = loadLogs().filter((x) => x && x.id !== it.id);
+              saveLogs(next);
+              renderWorkLogView();
+              showToast('行動ログを1件削除しました');
+            });
+
+            right.appendChild(dur);
+            right.appendChild(delBtn);
+            card.appendChild(left);
+            card.appendChild(right);
+            wlTimeline.appendChild(card);
+          });
+        }
+
+        if (wlPrevBtn) {
+          wlPrevBtn.addEventListener('click', () => {
+            const dt = parseDateKey(viewDateKey);
+            dt.setDate(dt.getDate() - 1);
+            viewDateKey = toDateKey(dt);
+            renderWorkLogView();
+          });
+        }
+        if (wlTodayBtn) {
+          wlTodayBtn.addEventListener('click', () => {
+            viewDateKey = toDateKey(new Date());
+            renderWorkLogView();
+          });
+        }
+        if (wlNextBtn) {
+          wlNextBtn.addEventListener('click', () => {
+            const dt = parseDateKey(viewDateKey);
+            dt.setDate(dt.getDate() + 1);
+            const nextKey = toDateKey(dt);
+            if (nextKey <= toDateKey(new Date())) {
+              viewDateKey = nextKey;
+              renderWorkLogView();
+            }
+          });
+        }
+
+        window.addEventListener('beforeunload', () => {
+          if (activeSession) finishActiveSession(false);
+        });
+
+        viewRefreshHooks.worklog = renderWorkLogView;
+        renderGenreChips();
+        renderWorkLogView();
+      }
+
       // =========================================================
       // アプリ初期化
       // =========================================================
@@ -9515,6 +9976,7 @@
         initAbsModule();
         initShoppingModule();
         initBreak90Module();
+        initWorkLogModule();
         switchView('today');
       };
     })();
