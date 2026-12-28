@@ -6799,7 +6799,7 @@
           volumeSlider.value = String(vol);
         volumeLabel.textContent = `${vol}%`;
           if (typeof window.__syncWorkLogTracker === 'function') {
-            window.__syncWorkLogTracker(isRunning && phase === 'work');
+            window.__syncWorkLogTracker(isRunning);
           }
         }
 
@@ -9782,8 +9782,11 @@
                 window.localStorage.setItem(SELECTED_KEY, selectedGenre);
                 // 計測中にジャンルを切り替えた場合は前の作業を締めて新しい作業を開始
                 if (changed && activeSession) {
-                  finishActiveSession(true);
-                  activeSession = { genre: selectedGenre, startAt: Date.now() };
+                  const prevGenre = activeSession.genre;
+                  finishActiveSession(false);
+                  const now = Date.now();
+                  activeSession = { genre: selectedGenre, startAt: now };
+                  showToast(`📝 ${prevGenre}を記録 → ▶ ${selectedGenre}（${fmtHM(now)}〜）開始`);
                 }
                 renderGenreChips();
                 updateActiveBanner();
