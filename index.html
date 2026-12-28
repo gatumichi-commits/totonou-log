@@ -3868,9 +3868,8 @@
 
           const dayExpList = allExpenses.filter((e) => e && e.date === targetKey);
           const dayExpSum = dayExpList.reduce((s, e) => s + (Number(e.amount) || 0), 0);
-          const expDetails = dayExpList
-            .slice(0, 6)
-            .map((e) => `${e.method} ${formatYen(e.amount)}${e.memo ? `(${e.memo})` : ''}`)
+         const expDetails = dayExpList
+            .map((e) => `${(e.memo && e.memo.trim()) || 'メモなし'} ${formatYen(e.amount)}(${e.method})`)
             .join(' / ');
 
           const dayMedList = allMed.filter((m) => m && m.dateKey === targetKey);
@@ -3904,9 +3903,12 @@
             const mMin = allMed
               .filter((m) => m && m.dateKey === k)
               .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
-            const eSum = allExpenses
-              .filter((e) => e && e.date === k)
-              .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const dayExpItems = allExpenses.filter((e) => e && e.date === k);
+            const eSum = dayExpItems.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const eDetail = dayExpItems
+              .map((e) => `${(e.memo && e.memo.trim()) || 'メモなし'}${formatYen(e.amount)}`)
+              .join(' / ');
+            const eStr = eDetail ? `💴${formatYen(eSum)}[${eDetail}]` : `💴${formatYen(eSum)}`;
             const moodStr = d.mood && MOOD_META[d.mood] ? `${MOOD_META[d.mood].emoji}${MOOD_META[d.mood].label}` : '未記録';
             const sleepParts = [];
             if (d.sleepMin > 0) sleepParts.push(formatDurationMin(d.sleepMin));
@@ -3916,7 +3918,7 @@
             const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
             const runStr = `🏃${d.runKm.toFixed(1)}km(${formatDurationMin(d.runMin)})`;
             const absStr = d.absDone || d.absSeconds > 0 ? `💪済(${formatDurationSec(d.absSeconds)})` : '💪未';
-            const detailStr = `${runStr} ${absStr} 🕯️${mMin}分 🧘${d.stretchSets}set(${formatDurationSec(d.stretchSeconds)}) 🔥${formatDurationSec(d.focusSeconds)} 💴${formatYen(eSum)}`;
+            const detailStr = `${runStr} ${absStr} 🕯️${mMin}分 🧘${d.stretchSets}set(${formatDurationSec(d.stretchSeconds)}) 🔥${formatDurationSec(d.focusSeconds)} ${eStr}`;
             const note = d.journal && d.journal.trim() ? `「${d.journal.trim()}」` : '';
             trendLines.push(`- ${k}（${WEEKDAYS[c.getDay()]}）: ${sleepStr} / 気分:${moodStr}${tagsStr} / ${detailStr}${note ? ` / ${note}` : ''}`);
           }
@@ -3989,9 +3991,14 @@
             const mMin = allMed
               .filter((m) => m && m.dateKey === k)
               .reduce((s, m) => s + (Number(m.minutes) || 0), 0);
-            const eSum = allExpenses
-              .filter((e) => e && e.date === k)
-              .reduce((s, e) => s + (Number(e.amount) || 0), 0);
+          
+
+           const dayExpItems = allExpenses.filter((e) => e && e.date === k);
+            const eSum = dayExpItems.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+            const eDetail = dayExpItems
+              .map((e) => `${(e.memo && e.memo.trim()) || 'メモなし'}${formatYen(e.amount)}`)
+              .join(' / ');
+            const eStr = eDetail ? `💴${formatYen(eSum)}[${eDetail}]` : `💴${formatYen(eSum)}`;
 
             wRunKm += d.runKm;
             wMedMin += mMin;
@@ -4014,7 +4021,7 @@
             const tagsStr = d.tags && d.tags.length > 0 ? ` [${d.tags.join('/')}]` : '';
             const note = d.journal && d.journal.trim() ? ` / ひとこと「${d.journal.trim()}」` : '';
             rows.push(
-              `- ${formatDateJp(k)} | ${sleepStr} | 気分:${moodStr}${tagsStr} | 🏃${d.runKm.toFixed(1)}km 💪${d.absDone || d.absSeconds > 0 ? '済' : '未'} 🕯️${mMin}分 🧘${d.stretchSets}set 🔥${formatDurationSec(d.focusSeconds)} 💴${formatYen(eSum)}${note}`
+              `- ${formatDateJp(k)} | ${sleepStr} | 気分:${moodStr}${tagsStr} | 🏃${d.runKm.toFixed(1)}km 💪${d.absDone || d.absSeconds > 0 ? '済' : '未'} 🕯️${mMin}分 🧘${d.stretchSets}set 🔥${formatDurationSec(d.focusSeconds)} ${eStr}${note}`
             );
           }
 
@@ -6960,12 +6967,33 @@
           } catch (_err) {}
         }
 
-        // 日本語音声読み上げ（画面が閉じている間のキュー詰まりを防止）
+      // バックグラウンド維持用の無音オーディオ（BGM OFFでも裏でタイマー＆時報を止めない）
+        let pomoKeepAliveAudio = null;
+        function syncPomoKeepAlive() {
+          const needKeepAlive = isRunning && (focusAudioCfg.chimeEnabled || focusAudioCfg.elapsedEnabled);
+          if (!needKeepAlive) {
+            if (pomoKeepAliveAudio && !pomoKeepAliveAudio.paused) pomoKeepAliveAudio.pause();
+            return;
+          }
+          try {
+            if (!pomoKeepAliveAudio) {
+              const sr = 8000;
+              const samples = new Float32Array(sr * 2);
+              pomoKeepAliveAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
+              pomoKeepAliveAudio.loop = true;
+              pomoKeepAliveAudio.volume = 0.01;
+            }
+            if (pomoKeepAliveAudio.paused) pomoKeepAliveAudio.play().catch(() => {});
+          } catch (_err) {}
+        }
+
+        // 日本語音声読み上げ（画面オフ中も発声を実行・古いキュー詰まりを防止）
         function speakFocusJapanese(text, volPct) {
           const vol = Math.max(0, Math.min(100, Number(volPct) || 0)) / 100;
-          if (vol <= 0 || document.hidden) return;
+          if (vol <= 0 || !text) return;
           try {
             if (!('speechSynthesis' in window)) return;
+            window.speechSynthesis.cancel();
             if (window.speechSynthesis.paused) window.speechSynthesis.resume();
             const utter = new SpeechSynthesisUtterance(text);
             utter.lang = 'ja-JP';
@@ -6976,10 +7004,14 @@
         }
 
         function tickFocusAudioModes() {
+          syncPomoKeepAlive();
           if (!isRunning) {
             lastChimeSecKey = '';
             return;
           }
+
+          const speakParts = [];
+          let speakVol = 0;
 
           // ① 時報モード（30秒おき読み上げ＋3秒前から音変化）
           if (focusAudioCfg.chimeEnabled) {
@@ -6993,7 +7025,8 @@
                 const label = sec === 0
                   ? `${now.getHours()}時${now.getMinutes()}分`
                   : `${now.getHours()}時${now.getMinutes()}分30秒`;
-                speakFocusJapanese(label, focusAudioCfg.chimeVol);
+                speakParts.push(label);
+                speakVol = Math.max(speakVol, focusAudioCfg.chimeVol);
               } else if ((sec >= 27 && sec <= 29) || (sec >= 57 && sec <= 59)) {
                 playPreWarningTick(focusAudioCfg.chimeVol, 'chime');
               } else {
@@ -7022,7 +7055,8 @@
 
               if (reachedMin > 0) {
                 playElapsedMilestoneChime(focusAudioCfg.elapsedVol, reachedMin);
-                speakFocusJapanese(`${reachedMin}分経過`, focusAudioCfg.elapsedVol);
+                speakParts.push(`${reachedMin}分経過`);
+                speakVol = Math.max(speakVol, focusAudioCfg.elapsedVol);
               } else {
                 const isPre3Sec = milestones.some((m) => {
                   const target = m * 60;
@@ -7035,6 +7069,10 @@
                 }
               }
             }
+          }
+
+          if (speakParts.length > 0) {
+            speakFocusJapanese(speakParts.join('。'), speakVol);
           }
         }
 
