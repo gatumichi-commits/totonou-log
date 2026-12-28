@@ -1076,6 +1076,37 @@
           <span id="pomo-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">45%</span>
         </div>
       </section>
+      <!-- 集中サウンド補助（時報 / 5分おき経過 / 瞑想1秒刻み） -->
+  <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
+    <div class="text-[10px] font-bold text-amber-200/75">🔔 集中リズム・音声ガイド（稼働中のみ）</div>
+
+    <!-- ① 時報モード -->
+    <div class="flex items-center justify-between gap-2">
+      <button id="pomo-chimeToggleBtn" type="button" aria-pressed="false" class="min-h-[34px] w-[96px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">
+        時報 OFF
+      </button>
+      <input id="pomo-chimeVolSlider" type="range" min="0" max="100" step="1" value="70" aria-label="時報の音量" class="h-2 w-full cursor-pointer accent-amber-300" />
+      <span id="pomo-chimeVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">70%</span>
+    </div>
+
+    <!-- ② 5分おき経過読み上げ（5・10・15・20分） -->
+    <div class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
+      <button id="pomo-elapsedToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[96px] shrink-0 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
+        5分経過 ON
+      </button>
+      <input id="pomo-elapsedVolSlider" type="range" min="0" max="100" step="1" value="80" aria-label="5分経過読み上げの音量" class="h-2 w-full cursor-pointer accent-emerald-300" />
+      <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+    </div>
+
+    <!-- ③ 瞑想1秒刻み -->
+    <div class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
+      <button id="pomo-medTickToggleBtn" type="button" aria-pressed="false" class="min-h-[34px] w-[96px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">
+        1秒刻み OFF
+      </button>
+      <input id="pomo-medTickVolSlider" type="range" min="0" max="100" step="1" value="45" aria-label="瞑想1秒刻みの音量" class="h-2 w-full cursor-pointer accent-orange-300" />
+      <span id="pomo-medTickVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">45%</span>
+    </div>
+  </section>
 
       <!-- 操作ボタン -->
       <footer class="grid grid-cols-4 gap-2">
@@ -6789,6 +6820,295 @@
 
         ensureStopwatchTicker();
         renderStopwatch();
+        // =========================================================
+        // 集中サウンド補助：時報 / 5分おき経過読み上げ / 瞑想1秒刻み
+        // =========================================================
+        const FOCUS_AUDIO_KEY = 'totonou_pomo_audio_modes_v1';
+        const focusAudioCfg = Object.assign(
+          {
+            chimeEnabled: false,
+            chimeVol: 70,
+            elapsedEnabled: true,
+            elapsedVol: 80,
+            medTickEnabled: false,
+            medTickVol: 45,
+          },
+          readJsonStorage(FOCUS_AUDIO_KEY, {})
+        );
+
+        const chimeToggleBtn = document.getElementById('pomo-chimeToggleBtn');
+        const chimeVolSlider = document.getElementById('pomo-chimeVolSlider');
+        const chimeVolLabel = document.getElementById('pomo-chimeVolLabel');
+
+        const elapsedToggleBtn = document.getElementById('pomo-elapsedToggleBtn');
+        const elapsedVolSlider = document.getElementById('pomo-elapsedVolSlider');
+        const elapsedVolLabel = document.getElementById('pomo-elapsedVolLabel');
+
+        const medTickToggleBtn = document.getElementById('pomo-medTickToggleBtn');
+        const medTickVolSlider = document.getElementById('pomo-medTickVolSlider');
+        const medTickVolLabel = document.getElementById('pomo-medTickVolLabel');
+
+        const pomoStartBtnRef = document.getElementById('pomo-startPauseBtn');
+        const pomoResetBtnRef = document.getElementById('pomo-resetBtn');
+        const pomoSkipBtnRef = document.getElementById('pomo-skipBtn');
+        const pomoTimerDispRef = document.getElementById('pomo-timerDisplay');
+        const pomoPhaseBadgeRef = document.getElementById('pomo-phaseBadge');
+
+        let focusAudioCtx = null;
+        let focusNoiseBuffer = null;
+        let focusAudioTickId = null;
+        let lastFocusSecKey = '';
+        let lastChimeMinuteKey = '';
+        const announcedElapsedMins = new Set();
+
+        function persistFocusAudioCfg() {
+          writeJsonStorage(FOCUS_AUDIO_KEY, focusAudioCfg);
+        }
+
+        function ensureFocusAudioCtx() {
+          try {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return null;
+            if (!focusAudioCtx) focusAudioCtx = new Ctx();
+            if (focusAudioCtx.state === 'suspended') focusAudioCtx.resume().catch(() => {});
+            return focusAudioCtx;
+          } catch (_err) {
+            return null;
+          }
+        }
+
+        function volToGain(volPct, maxGain) {
+          const v = Math.max(0, Math.min(100, Number(volPct) || 0)) / 100;
+          if (v <= 0) return 0;
+          // 小音量域も細かく調整できるカーブ
+          return Math.pow(v, 1.6) * maxGain;
+        }
+
+        // ① 時報：1秒ごとに軽快な「ぴんぴん」
+        function playChimePinPin() {
+          const peak = volToGain(focusAudioCfg.chimeVol, 0.24);
+          if (peak <= 0) return;
+          const ctx = ensureFocusAudioCtx();
+          if (!ctx) return;
+          try {
+            const base = ctx.currentTime;
+            [
+              { freq: 1174.66, delay: 0, dur: 0.085 },
+              { freq: 1567.98, delay: 0.11, dur: 0.1 },
+            ].forEach(({ freq, delay, dur }) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, base + delay);
+              gain.gain.setValueAtTime(0.0001, base + delay);
+              gain.gain.exponentialRampToValueAtTime(peak, base + delay + 0.012);
+              gain.gain.exponentialRampToValueAtTime(0.0001, base + delay + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(base + delay);
+              osc.stop(base + delay + dur + 0.02);
+            });
+          } catch (_err) {}
+        }
+
+        // ③ 瞑想風：1秒ごとにやさしい砂音の刻み
+        function playMeditationSandTick() {
+          const peak = volToGain(focusAudioCfg.medTickVol, 0.28);
+          if (peak <= 0) return;
+          const ctx = ensureFocusAudioCtx();
+          if (!ctx) return;
+          try {
+            if (!focusNoiseBuffer) {
+              const len = Math.floor(ctx.sampleRate * 0.08);
+              const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+              const data = buf.getChannelData(0);
+              for (let i = 0; i < len; i += 1) {
+                const env = Math.sin((Math.PI * i) / len);
+                data[i] = (Math.random() * 2 - 1) * env;
+              }
+              focusNoiseBuffer = buf;
+            }
+            const now = ctx.currentTime;
+            const src = ctx.createBufferSource();
+            src.buffer = focusNoiseBuffer;
+
+            const filter = ctx.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(1850, now);
+            filter.Q.setValueAtTime(1.4, now);
+
+            const gain = ctx.createGain();
+            gain.gain.setValueAtTime(0.0001, now);
+            gain.gain.exponentialRampToValueAtTime(peak, now + 0.015);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.075);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(ctx.destination);
+            src.start(now);
+            src.stop(now + 0.085);
+          } catch (_err) {}
+        }
+
+        // 日本語音声読み上げ（重なった場合は順番に発声）
+        function speakFocusJapanese(text, volPct) {
+          const vol = Math.max(0, Math.min(100, Number(volPct) || 0)) / 100;
+          if (vol <= 0) return;
+          try {
+            if (!('speechSynthesis' in window)) return;
+            const utter = new SpeechSynthesisUtterance(text);
+            utter.lang = 'ja-JP';
+            utter.rate = 1.05;
+            utter.volume = Math.min(1, vol);
+            window.speechSynthesis.speak(utter);
+          } catch (_err) {}
+        }
+
+        function isPomoTimerRunning() {
+          if (typeof isRunning !== 'undefined') return Boolean(isRunning);
+          return Boolean(pomoStartBtnRef && /一時停止|停止|pause/i.test(pomoStartBtnRef.textContent || ''));
+        }
+
+        function isPomoWorkPhase() {
+          if (!pomoPhaseBadgeRef) return true;
+          return !/休憩/.test(pomoPhaseBadgeRef.textContent || '');
+        }
+
+        function getPomoElapsedSec() {
+          if (!pomoTimerDispRef) return 0;
+          const mMatch = (pomoTimerDispRef.textContent || '').trim().match(/^(\d{1,2}):(\d{2})$/);
+          if (!mMatch) return 0;
+          const remSec = Number(mMatch[1]) * 60 + Number(mMatch[2]);
+          return Math.max(0, 25 * 60 - remSec);
+        }
+
+        function tickFocusAudioModes() {
+          if (!isPomoTimerRunning()) {
+            lastFocusSecKey = '';
+            return;
+          }
+
+          const now = new Date();
+          const secKey = `${now.getHours()}-${now.getMinutes()}-${now.getSeconds()}`;
+          if (secKey === lastFocusSecKey) return;
+          lastFocusSecKey = secKey;
+
+          // ③ 瞑想1秒刻み
+          if (focusAudioCfg.medTickEnabled) {
+            playMeditationSandTick();
+          }
+
+          // ① 時報モード（1秒ごと「ぴんぴん」＋毎分00秒に現在時刻読み上げ）
+          if (focusAudioCfg.chimeEnabled) {
+            playChimePinPin();
+            const minKey = `${now.getHours()}:${now.getMinutes()}`;
+            if (now.getSeconds() === 0 && minKey !== lastChimeMinuteKey) {
+              lastChimeMinuteKey = minKey;
+              speakFocusJapanese(`${now.getHours()}時${now.getMinutes()}分`, focusAudioCfg.chimeVol);
+            }
+          }
+
+          // ② 5分おき経過読み上げ（25分稼働セットのみ：5・10・15・20分で終了）
+          if (focusAudioCfg.elapsedEnabled && isPomoWorkPhase()) {
+            const elapsedSec = getPomoElapsedSec();
+            if (elapsedSec < 290 && announcedElapsedMins.size > 0) {
+              announcedElapsedMins.clear();
+            }
+            const milestones = [5, 10, 15, 20];
+            milestones.forEach((m) => {
+              const targetSec = m * 60;
+              if (elapsedSec >= targetSec && elapsedSec < targetSec + 5 && !announcedElapsedMins.has(m)) {
+                announcedElapsedMins.add(m);
+                speakFocusJapanese(`${m}分経過`, focusAudioCfg.elapsedVol);
+              }
+            });
+          }
+        }
+
+        function renderFocusAudioUi() {
+          if (chimeToggleBtn) {
+            chimeToggleBtn.setAttribute('aria-pressed', String(focusAudioCfg.chimeEnabled));
+            chimeToggleBtn.textContent = focusAudioCfg.chimeEnabled ? '時報 ON' : '時報 OFF';
+            chimeToggleBtn.className = focusAudioCfg.chimeEnabled
+              ? 'min-h-[34px] w-[96px] shrink-0 rounded-xl bg-amber-400/30 px-2 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-300/50 transition active:scale-95'
+              : 'min-h-[34px] w-[96px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+          }
+          if (chimeVolSlider) chimeVolSlider.value = String(focusAudioCfg.chimeVol);
+          if (chimeVolLabel) chimeVolLabel.textContent = `${focusAudioCfg.chimeVol}%`;
+
+          if (elapsedToggleBtn) {
+            elapsedToggleBtn.setAttribute('aria-pressed', String(focusAudioCfg.elapsedEnabled));
+            elapsedToggleBtn.textContent = focusAudioCfg.elapsedEnabled ? '5分経過 ON' : '5分経過 OFF';
+            elapsedToggleBtn.className = focusAudioCfg.elapsedEnabled
+              ? 'min-h-[34px] w-[96px] shrink-0 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95'
+              : 'min-h-[34px] w-[96px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+          }
+          if (elapsedVolSlider) elapsedVolSlider.value = String(focusAudioCfg.elapsedVol);
+          if (elapsedVolLabel) elapsedVolLabel.textContent = `${focusAudioCfg.elapsedVol}%`;
+
+          if (medTickToggleBtn) {
+            medTickToggleBtn.setAttribute('aria-pressed', String(focusAudioCfg.medTickEnabled));
+            medTickToggleBtn.textContent = focusAudioCfg.medTickEnabled ? '1秒刻み ON' : '1秒刻み OFF';
+            medTickToggleBtn.className = focusAudioCfg.medTickEnabled
+              ? 'min-h-[34px] w-[96px] shrink-0 rounded-xl bg-orange-500/35 px-2 text-[11px] font-extrabold text-orange-100 ring-1 ring-orange-300/50 transition active:scale-95'
+              : 'min-h-[34px] w-[96px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+          }
+          if (medTickVolSlider) medTickVolSlider.value = String(focusAudioCfg.medTickVol);
+          if (medTickVolLabel) medTickVolLabel.textContent = `${focusAudioCfg.medTickVol}%`;
+        }
+
+        chimeToggleBtn?.addEventListener('click', () => {
+          focusAudioCfg.chimeEnabled = !focusAudioCfg.chimeEnabled;
+          if (focusAudioCfg.chimeEnabled) ensureFocusAudioCtx();
+          persistFocusAudioCfg();
+          renderFocusAudioUi();
+        });
+        chimeVolSlider?.addEventListener('input', () => {
+          focusAudioCfg.chimeVol = Number(chimeVolSlider.value) || 0;
+          persistFocusAudioCfg();
+          renderFocusAudioUi();
+        });
+
+        elapsedToggleBtn?.addEventListener('click', () => {
+          focusAudioCfg.elapsedEnabled = !focusAudioCfg.elapsedEnabled;
+          if (focusAudioCfg.elapsedEnabled) ensureFocusAudioCtx();
+          persistFocusAudioCfg();
+          renderFocusAudioUi();
+        });
+        elapsedVolSlider?.addEventListener('input', () => {
+          focusAudioCfg.elapsedVol = Number(elapsedVolSlider.value) || 0;
+          persistFocusAudioCfg();
+          renderFocusAudioUi();
+        });
+
+        medTickToggleBtn?.addEventListener('click', () => {
+          focusAudioCfg.medTickEnabled = !focusAudioCfg.medTickEnabled;
+          if (focusAudioCfg.medTickEnabled) ensureFocusAudioCtx();
+          persistFocusAudioCfg();
+          renderFocusAudioUi();
+        });
+        medTickVolSlider?.addEventListener('input', () => {
+          focusAudioCfg.medTickVol = Number(medTickVolSlider.value) || 0;
+          persistFocusAudioCfg();
+          renderFocusAudioUi();
+        });
+
+        // スタート時にAudioContextを確実に解放／リセット・次へで経過フラグを初期化
+        pomoStartBtnRef?.addEventListener('click', () => {
+          ensureFocusAudioCtx();
+        });
+        pomoResetBtnRef?.addEventListener('click', () => {
+          announcedElapsedMins.clear();
+          lastFocusSecKey = '';
+        });
+        pomoSkipBtnRef?.addEventListener('click', () => {
+          announcedElapsedMins.clear();
+          lastFocusSecKey = '';
+        });
+
+        renderFocusAudioUi();
+        if (focusAudioTickId !== null) window.clearInterval(focusAudioTickId);
+        focusAudioTickId = window.setInterval(tickFocusAudioModes, 250);
 
         viewRefreshHooks.pomodoro = renderPomoStats;
         renderPomoStats();
