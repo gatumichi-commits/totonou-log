@@ -80,6 +80,19 @@
     .nap-wheel::-webkit-scrollbar {
       display: none;
     }
+    /* 音量スライダーの誤タップ防止（丸いツマミだけドラッグ可能にする） */
+      input[type="range"] {
+        pointer-events: none;
+        touch-action: none;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        pointer-events: auto;
+        cursor: pointer;
+      }
+      input[type="range"]::-moz-range-thumb {
+        pointer-events: auto;
+        cursor: pointer;
+      }
   </style>
 </head>
 <body class="min-h-[100dvh] bg-slate-100 text-slate-900 antialiased selection:bg-emerald-200/70">
@@ -1046,6 +1059,24 @@
           <div id="pomo-todayFocusSets" class="mt-0.5 text-xl font-extrabold text-orange-300 tabular-nums">0セット</div>
         </div>
       </section>
+      <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
+      <div class="flex items-center gap-2">
+        <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
+          🔊 全音 ON
+        </button>
+        <button id="pomo-screenLockBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-stone-900/90 px-2.5 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-200/30 transition active:scale-95">
+          🌙 暗画面ロック
+        </button>
+      </div>
+
+      <!-- 暗画面ロック用オーバーレイ（長押しで解除） -->
+      <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
+        <div class="mt-8 text-xs font-bold text-stone-700">🔒 タップ無効中（音声・タイマー稼働中）</div>
+        <button id="pomo-darkUnlockBtn" type="button" class="relative mb-6 w-full max-w-xs overflow-hidden rounded-3xl bg-stone-950 px-5 py-4 text-xs font-extrabold text-stone-500 ring-1 ring-stone-800">
+          <span id="pomo-darkUnlockBar" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-amber-400/25"></span>
+          <span class="relative z-10">🔓 ここを1.5秒長押しで解除</span>
+        </button>
+      </div>
 <!-- 今の作業ジャンル選択（定型＋）＆行動ログリザルトへ -->
       <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
         <div class="flex items-center justify-between gap-2">
@@ -1632,6 +1663,26 @@
       <section class="rounded-3xl bg-amber-950/65 p-4 ring-1 ring-amber-200/15">
         <h2 class="mb-3 text-xs font-extrabold text-amber-200">🕒 行動タイムライン</h2>
         <div id="worklog-timeline" class="flex flex-col gap-2"></div>
+      </section>
+      <!-- 手動で行動ログを追加（クラッシュ時の補完用） -->
+      <section class="rounded-3xl bg-amber-950/65 p-4 ring-1 ring-amber-200/15">
+        <h2 class="mb-2.5 text-xs font-extrabold text-amber-200">✏️ 手動で記録を追加</h2>
+        <div class="flex flex-col gap-2">
+          <select id="worklog-manualGenre" aria-label="作業ジャンル" class="min-h-[38px] w-full rounded-xl border border-amber-200/25 bg-amber-950/90 px-2.5 text-xs font-bold text-amber-50 outline-none focus:border-amber-300"></select>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="flex flex-col gap-1 text-[10px] font-bold text-amber-200/80">
+              <span>開始時刻</span>
+              <input id="worklog-manualStart" type="time" class="min-h-[38px] rounded-xl border border-amber-200/25 bg-amber-950/90 px-2.5 text-xs font-bold text-amber-50 outline-none focus:border-amber-300" />
+            </label>
+            <label class="flex flex-col gap-1 text-[10px] font-bold text-amber-200/80">
+              <span>終了時刻</span>
+              <input id="worklog-manualEnd" type="time" class="min-h-[38px] rounded-xl border border-amber-200/25 bg-amber-950/90 px-2.5 text-xs font-bold text-amber-50 outline-none focus:border-amber-300" />
+            </label>
+          </div>
+          <button id="worklog-manualAddBtn" type="button" class="mt-1 min-h-[40px] w-full rounded-2xl bg-amber-300 px-3 text-xs font-extrabold text-stone-950 shadow-sm transition active:scale-95">
+            この内容でログを追加
+          </button>
+        </div>
       </section>
     </div>
   </div>
@@ -9887,12 +9938,205 @@
         window.addEventListener('beforeunload', () => {
           if (activeSession) finishActiveSession(false);
         });
+// 手動で行動ログを追加（クラッシュ時の補完用）
+        const manualGenreSel = document.getElementById('worklog-manualGenre');
+        const manualStartInput = document.getElementById('worklog-manualStart');
+        const manualEndInput = document.getElementById('worklog-manualEnd');
+        const manualAddBtn = document.getElementById('worklog-manualAddBtn');
 
+        function syncManualGenreOptions() {
+          if (!manualGenreSel) return;
+          const genres = loadGenres();
+          const prev = manualGenreSel.value;
+          manualGenreSel.innerHTML = '';
+          (genres.length ? genres : ['作業']).forEach((g) => {
+            const opt = document.createElement('option');
+            opt.value = g;
+            opt.textContent = g;
+            manualGenreSel.appendChild(opt);
+          });
+          if (prev && genres.includes(prev)) manualGenreSel.value = prev;
+        }
+
+        if (manualAddBtn) {
+          manualAddBtn.addEventListener('click', () => {
+            const genre = (manualGenreSel && manualGenreSel.value) || '作業';
+            const sVal = manualStartInput ? manualStartInput.value : '';
+            const eVal = manualEndInput ? manualEndInput.value : '';
+            if (!sVal || !eVal) {
+              showToast('開始時刻と終了時刻を入力してください');
+              return;
+            }
+            const [sh, sm] = sVal.split(':').map(Number);
+            const [eh, em] = eVal.split(':').map(Number);
+            const baseDate = parseDateKey(viewDateKey);
+            const startAt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), sh, sm, 0).getTime();
+            let endAt = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate(), eh, em, 0).getTime();
+            if (endAt <= startAt) {
+              showToast('終了時刻は開始時刻より後にしてください');
+              return;
+            }
+            const sec = Math.floor((endAt - startAt) / 1000);
+            const logs = loadLogs();
+            logs.unshift({
+              id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+              dateKey: viewDateKey,
+              genre,
+              startAt,
+              endAt,
+              durationSec: sec,
+            });
+            saveLogs(logs.slice(0, 1000));
+            renderWorkLogView();
+            showToast(`📝 ${genre}（${sVal}〜${eVal}）を手動追加しました`);
+          });
+        }
+
+        const _origRenderWorkLogView = renderWorkLogView;
+        renderWorkLogView = function () {
+          syncManualGenreOptions();
+          _origRenderWorkLogView();
+        };
         viewRefreshHooks.worklog = renderWorkLogView;
         renderGenreChips();
         renderWorkLogView();
       }
+// =========================================================
+      // 集中画面UX補助：全音一括ON/OFF・暗画面ロック・BGM自動復帰
+      // =========================================================
+      function initPomoUxHelpers() {
+        // ① BGM・時報・5分刻みの一括ON/OFF
+        const masterBtn = document.getElementById('pomo-masterAudioToggleBtn');
+        const targetIds = ['pomo-bgmToggleBtn', 'pomo-chimeToggleBtn', 'pomo-elapsedToggleBtn'];
+        let savedStates = null;
 
+        function getSoundBtns() {
+          return targetIds.map((id) => document.getElementById(id)).filter(Boolean);
+        }
+
+        function isBtnOn(btn) {
+          if (!btn) return false;
+          if (btn.id === 'pomo-bgmToggleBtn') return /ON/.test(btn.textContent || '');
+          return btn.getAttribute('aria-pressed') === 'true';
+        }
+
+        function updateMasterBtnUi() {
+          if (!masterBtn) return;
+          const anyOn = getSoundBtns().some(isBtnOn);
+          masterBtn.textContent = anyOn ? '🔊 全音 ON' : '🔇 全音 OFF';
+          masterBtn.className = anyOn
+            ? 'min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95'
+            : 'min-h-[34px] flex-1 rounded-xl bg-amber-950/90 px-2.5 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+        }
+
+        if (masterBtn) {
+          masterBtn.addEventListener('click', () => {
+            const btns = getSoundBtns();
+            const anyOn = btns.some(isBtnOn);
+            if (anyOn) {
+              // 現在ONのものを記憶して一括OFF
+              savedStates = btns.map((b) => isBtnOn(b));
+              btns.forEach((b) => { if (isBtnOn(b)) b.click(); });
+              showToast('🔇 集中サウンドを一括OFFにしました');
+            } else {
+              // 記憶した状態（なければ全て）を一括ON
+              btns.forEach((b, i) => {
+                const shouldOn = savedStates ? savedStates[i] : true;
+                if (shouldOn && !isBtnOn(b)) b.click();
+              });
+              showToast('🔊 集中サウンドを一括ONにしました');
+            }
+            window.setTimeout(updateMasterBtnUi, 30);
+          });
+
+          getSoundBtns().forEach((b) => {
+            b.addEventListener('click', () => window.setTimeout(updateMasterBtnUi, 30));
+          });
+          updateMasterBtnUi();
+        }
+
+        // ② 暗画面タップ無効ロック（1.5秒長押しで解除）
+        const lockOpenBtn = document.getElementById('pomo-screenLockBtn');
+        const lockOverlay = document.getElementById('pomo-darkLockOverlay');
+        const unlockBtn = document.getElementById('pomo-darkUnlockBtn');
+        const unlockBar = document.getElementById('pomo-darkUnlockBar');
+        let holdTimer = null;
+
+        function openDarkLock() {
+          if (!lockOverlay) return;
+          lockOverlay.classList.remove('hidden');
+          lockOverlay.classList.add('flex');
+        }
+
+        function closeDarkLock() {
+          if (!lockOverlay) return;
+          lockOverlay.classList.add('hidden');
+          lockOverlay.classList.remove('flex');
+          if (unlockBar) unlockBar.style.width = '0%';
+        }
+
+        if (lockOpenBtn) lockOpenBtn.addEventListener('click', openDarkLock);
+
+        if (unlockBtn) {
+          const startHold = (e) => {
+            e.preventDefault();
+            if (unlockBar) {
+              unlockBar.style.transition = 'width 1.5s linear';
+              unlockBar.style.width = '100%';
+            }
+            holdTimer = window.setTimeout(() => {
+              holdTimer = null;
+              closeDarkLock();
+              showToast('🔓 画面ロックを解除しました');
+            }, 1500);
+          };
+          const cancelHold = () => {
+            if (holdTimer !== null) {
+              window.clearTimeout(holdTimer);
+              holdTimer = null;
+            }
+            if (unlockBar) {
+              unlockBar.style.transition = 'width 0.15s ease-out';
+              unlockBar.style.width = '0%';
+            }
+          };
+          unlockBtn.addEventListener('pointerdown', startHold);
+          unlockBtn.addEventListener('pointerup', cancelHold);
+          unlockBtn.addEventListener('pointerleave', cancelHold);
+          unlockBtn.addEventListener('pointercancel', cancelHold);
+        }
+
+        // ③ 他アプリ・通話割り込みからのBGM自動復帰
+        const origAudioPlay = HTMLMediaElement.prototype.play;
+        const trackedAudios = new Set();
+        HTMLMediaElement.prototype.play = function (...args) {
+          trackedAudios.add(this);
+          return origAudioPlay.apply(this, args);
+        };
+
+        function tryResumeFocusBgm() {
+          const bgmBtn = document.getElementById('pomo-bgmToggleBtn');
+          const startBtn = document.getElementById('pomo-startPauseBtn');
+          const isBgmOn = isBtnOn(bgmBtn);
+          const isTimerRunning = startBtn && /一時停止|停止/.test(startBtn.textContent || '');
+          if (!isBgmOn || !isTimerRunning) return;
+
+          trackedAudios.forEach((audio) => {
+            if (audio && audio.paused && audio.loop && audio.src) {
+              audio.play().catch(() => {});
+            }
+          });
+        }
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'visible') {
+            window.setTimeout(tryResumeFocusBgm, 350);
+          }
+        });
+        window.addEventListener('focus', () => {
+          window.setTimeout(tryResumeFocusBgm, 350);
+        });
+      }
       // =========================================================
       // アプリ初期化
       // =========================================================
@@ -9907,6 +10151,7 @@
         initShoppingModule();
         initBreak90Module();
         initWorkLogModule();
+        initPomoUxHelpers();
         switchView('today');
       };
     })();
