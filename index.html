@@ -9728,19 +9728,49 @@
             return;
           }
 
-          genres.forEach((label) => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            const isSel = !editMode && selectedGenre === label;
-            btn.className = editMode
-              ? 'inline-flex items-center rounded-xl bg-rose-500/25 px-2.5 py-1 text-[11px] font-extrabold text-rose-200 ring-1 ring-rose-300/40 transition active:scale-95'
-              : isSel
-                ? 'inline-flex items-center rounded-xl bg-amber-300 px-2.5 py-1 text-[11px] font-extrabold text-stone-950 shadow-sm transition active:scale-95'
-                : 'inline-flex items-center rounded-xl bg-amber-950/90 px-2.5 py-1 text-[11px] font-bold text-amber-100/85 ring-1 ring-amber-200/20 transition active:scale-95 hover:bg-amber-900';
-            btn.textContent = editMode ? `${label} ×` : label;
+         genres.forEach((label, idx) => {
+            if (editMode) {
+              const wrap = document.createElement('div');
+              wrap.className = 'inline-flex items-center gap-1 rounded-xl bg-amber-950/95 px-2 py-1 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-300/35';
 
-            btn.addEventListener('click', () => {
-              if (editMode) {
+              const leftBtn = document.createElement('button');
+              leftBtn.type = 'button';
+              leftBtn.textContent = '◀';
+              leftBtn.disabled = idx === 0;
+              leftBtn.className = idx === 0
+                ? 'px-1 text-[10px] text-amber-200/25'
+                : 'px-1 text-[10px] text-amber-300 active:scale-90';
+              leftBtn.addEventListener('click', () => {
+                const list = loadGenres();
+                if (idx <= 0 || idx >= list.length) return;
+                [list[idx - 1], list[idx]] = [list[idx], list[idx - 1]];
+                writeJsonStorage(GENRES_KEY, list);
+                renderGenreChips();
+              });
+
+              const nameSpan = document.createElement('span');
+              nameSpan.textContent = label;
+
+              const rightBtn = document.createElement('button');
+              rightBtn.type = 'button';
+              rightBtn.textContent = '▶';
+              rightBtn.disabled = idx === genres.length - 1;
+              rightBtn.className = idx === genres.length - 1
+                ? 'px-1 text-[10px] text-amber-200/25'
+                : 'px-1 text-[10px] text-amber-300 active:scale-90';
+              rightBtn.addEventListener('click', () => {
+                const list = loadGenres();
+                if (idx < 0 || idx >= list.length - 1) return;
+                [list[idx], list[idx + 1]] = [list[idx + 1], list[idx]];
+                writeJsonStorage(GENRES_KEY, list);
+                renderGenreChips();
+              });
+
+              const delBtn = document.createElement('button');
+              delBtn.type = 'button';
+              delBtn.textContent = '×';
+              delBtn.className = 'ml-0.5 rounded-lg bg-rose-500/30 px-1.5 py-0.5 text-[10px] font-extrabold text-rose-200 active:scale-90';
+              delBtn.addEventListener('click', () => {
                 const next = loadGenres().filter((g) => g !== label);
                 writeJsonStorage(GENRES_KEY, next);
                 if (selectedGenre === label) selectedGenre = next[0] || '';
@@ -9748,21 +9778,38 @@
                 renderGenreChips();
                 updateActiveBanner();
                 showToast(`ジャンル「${label}」を削除しました`);
-              } else {
-                const changed = selectedGenre !== label;
-                selectedGenre = label;
-                window.localStorage.setItem(SELECTED_KEY, selectedGenre);
-                // 計測中にジャンルを切り替えた場合は前の作業を締めて新しい作業を開始
-                if (changed && activeSession) {
-                  const prevGenre = activeSession.genre;
-                  finishActiveSession(false);
-                  const now = Date.now();
-                  activeSession = { genre: selectedGenre, startAt: now };
-                  showToast(`📝 ${prevGenre}を記録 → ▶ ${selectedGenre}（${fmtHM(now)}〜）開始`);
-                }
-                renderGenreChips();
-                updateActiveBanner();
+              });
+
+              wrap.appendChild(leftBtn);
+              wrap.appendChild(nameSpan);
+              wrap.appendChild(rightBtn);
+              wrap.appendChild(delBtn);
+              chipList.appendChild(wrap);
+              return;
+            }
+
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const isSel = selectedGenre === label;
+            btn.className = isSel
+              ? 'inline-flex items-center rounded-xl bg-amber-300 px-2.5 py-1 text-[11px] font-extrabold text-stone-950 shadow-sm transition active:scale-95'
+              : 'inline-flex items-center rounded-xl bg-amber-950/90 px-2.5 py-1 text-[11px] font-bold text-amber-100/85 ring-1 ring-amber-200/20 transition active:scale-95 hover:bg-amber-900';
+            btn.textContent = label;
+
+            btn.addEventListener('click', () => {
+              const changed = selectedGenre !== label;
+              selectedGenre = label;
+              window.localStorage.setItem(SELECTED_KEY, selectedGenre);
+              // 計測中にジャンルを切り替えた場合は前の作業を締めて新しい作業を開始
+              if (changed && activeSession) {
+                const prevGenre = activeSession.genre;
+                finishActiveSession(false);
+                const now = Date.now();
+                activeSession = { genre: selectedGenre, startAt: now };
+                showToast(`📝 ${prevGenre}を記録 → ▶ ${selectedGenre}（${fmtHM(now)}〜）開始`);
               }
+              renderGenreChips();
+              updateActiveBanner();
             });
             chipList.appendChild(btn);
           });
