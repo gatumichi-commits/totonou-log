@@ -1148,64 +1148,76 @@
         </button>
       </footer>
 
-      <!-- 稼働BGM・休憩BGM選択＆音量 -->
-      <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
-       <div class="flex items-center justify-between gap-1.5">
-          <input id="pomo-workBgmInput" type="file" accept="audio/*" multiple class="hidden" />
-          <button id="pomo-selectWorkBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-orange-500/30 px-2.5 text-[11px] font-extrabold text-orange-100 ring-1 ring-orange-300/35 active:scale-95">
-            ＋稼働曲
-          </button>
-          <select id="pomo-workPresetSelect" aria-label="稼働BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-amber-300">
-            <option value="default">内蔵①：暖炉とアコースティック</option>
-            <option value="preset_rain">内蔵②：静かな雨音＆アンビエント</option>
-            <option value="preset_lofi">内蔵③：落ち着いた集中コード</option>
-          </select>
-          <span id="pomo-workBgmName" class="hidden"></span>
-          <button id="pomo-clearWorkBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
-        </div>
+     <!-- BGM・時報・音声ガイドの詳細設定（折りたたみ式） -->
+      <details class="group rounded-3xl bg-amber-950/65 ring-1 ring-amber-200/15">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-extrabold text-amber-100 select-none [&::-webkit-details-marker]:hidden">
+          <span>🎵 BGM・時報・音声ガイドの詳細設定</span>
+          <span class="text-[10px] font-bold text-amber-300 transition-transform duration-200 group-open:rotate-180">▼</span>
+        </summary>
 
-        <div class="flex items-center justify-between gap-1.5">
-          <input id="pomo-breakBgmInput" type="file" accept="audio/*" multiple class="hidden" />
-          <button id="pomo-selectBreakBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-emerald-500/25 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/35 active:scale-95">
-            ＋休憩曲
-          </button>
-          <select id="pomo-breakPresetSelect" aria-label="休憩BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-emerald-300">
-            <option value="default">内蔵：やすらぎのオルゴール</option>
-          </select>
-          <span id="pomo-breakBgmName" class="hidden"></span>
-          <button id="pomo-clearBreakBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
-        </div>
+        <div class="flex flex-col gap-3 border-t border-amber-200/15 px-3.5 pt-3 pb-3.5">
+          <!-- 稼働BGM・休憩BGM選択＆音量 -->
+          <div class="flex flex-col gap-2">
+            <div class="flex items-center justify-between gap-1.5">
+              <input id="pomo-workBgmInput" type="file" accept="audio/*" multiple class="hidden" />
+              <button id="pomo-selectWorkBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-orange-500/30 px-2.5 text-[11px] font-extrabold text-orange-100 ring-1 ring-orange-300/35 active:scale-95">
+                ＋稼働曲
+              </button>
+              <select id="pomo-workPresetSelect" aria-label="稼働BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-amber-300">
+                <option value="default">内蔵①：暖炉とアコースティック</option>
+                <option value="preset_rain">内蔵②：静かな雨音＆アンビエント</option>
+                <option value="preset_lofi">内蔵③：落ち着いた集中コード</option>
+              </select>
+              <span id="pomo-workBgmName" class="hidden"></span>
+              <button id="pomo-clearWorkBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
+            </div>
 
-        <div class="flex items-center justify-between gap-2.5 border-t border-amber-200/15 pt-2">
-          <button id="pomo-bgmToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95">
-            BGM ON
-          </button>
-          <input id="pomo-volumeSlider" type="range" min="0" max="100" step="1" value="45" aria-label="ポモドーロBGM音量" class="h-2 w-full cursor-pointer accent-amber-300" />
-          <span id="pomo-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">45%</span>
-        </div>
-      </section>
-     <!-- 集中サウンド補助（30秒時報 / 5分経過＆瞑想1秒刻みセット） -->
-      <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
-        <div class="text-[10px] font-bold text-amber-200/75">🔔 集中リズム・音声ガイド（3秒前に音変化）</div>
+            <div class="flex items-center justify-between gap-1.5">
+              <input id="pomo-breakBgmInput" type="file" accept="audio/*" multiple class="hidden" />
+              <button id="pomo-selectBreakBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-emerald-500/25 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/35 active:scale-95">
+                ＋休憩曲
+              </button>
+              <select id="pomo-breakPresetSelect" aria-label="休憩BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-emerald-300">
+                <option value="default">内蔵：やすらぎのオルゴール</option>
+              </select>
+              <span id="pomo-breakBgmName" class="hidden"></span>
+              <button id="pomo-clearBreakBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
+            </div>
 
-        <!-- ① 時報モード（30秒おき） -->
-        <div class="flex items-center justify-between gap-2">
-          <button id="pomo-chimeToggleBtn" type="button" aria-pressed="false" class="min-h-[34px] w-[104px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">
-            時報30s OFF
-          </button>
-          <input id="pomo-chimeVolSlider" type="range" min="0" max="100" step="1" value="70" aria-label="時報の音量" class="h-2 w-full cursor-pointer accent-amber-300" />
-          <span id="pomo-chimeVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">70%</span>
-        </div>
+            <div class="flex items-center justify-between gap-2.5 border-t border-amber-200/15 pt-2">
+              <button id="pomo-bgmToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95">
+                BGM ON
+              </button>
+              <input id="pomo-volumeSlider" type="range" min="0" max="100" step="1" value="45" aria-label="ポモドーロBGM音量" class="h-2 w-full cursor-pointer accent-amber-300" />
+              <span id="pomo-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">45%</span>
+            </div>
+          </div>
 
-        <!-- ② 5分経過＆瞑想1秒刻みセット（5・10・15・20分） -->
-        <div class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
-          <button id="pomo-elapsedToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[104px] shrink-0 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
-            5分＆刻み ON
-          </button>
-          <input id="pomo-elapsedVolSlider" type="range" min="0" max="100" step="1" value="80" aria-label="5分経過と1秒刻みの音量" class="h-2 w-full cursor-pointer accent-emerald-300" />
-        <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+          <!-- 集中サウンド補助（30秒時報 / 5分経過＆瞑想1秒刻みセット） -->
+          <div class="flex flex-col gap-2 border-t border-amber-200/15 pt-2.5">
+            <div class="text-[10px] font-bold text-amber-200/75">🔔 集中リズム・音声ガイド（3秒前に音変化）</div>
+
+            <!-- ① 時報モード（30秒おき） -->
+            <div class="flex items-center justify-between gap-2">
+              <button id="pomo-chimeToggleBtn" type="button" aria-pressed="false" class="min-h-[34px] w-[104px] shrink-0 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">
+                時報30s OFF
+              </button>
+              <input id="pomo-chimeVolSlider" type="range" min="0" max="100" step="1" value="70" aria-label="時報の音量" class="h-2 w-full cursor-pointer accent-amber-300" />
+              <span id="pomo-chimeVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">70%</span>
+            </div>
+
+            <!-- ② 5分経過＆瞑想1秒刻みセット（5・10・15・20分） -->
+            <div class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
+              <button id="pomo-elapsedToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[104px] shrink-0 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
+                5分＆刻み ON
+              </button>
+              <input id="pomo-elapsedVolSlider" type="range" min="0" max="100" step="1" value="80" aria-label="5分経過と1秒刻みの音量" class="h-2 w-full cursor-pointer accent-emerald-300" />
+              <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+            </div>
+          </div>
         </div>
-      </section>
+      </details>
+    
 
       <!-- 集中メタ認知（開始前の見立て ＆ 終了後のズレ確認） -->
       <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
@@ -9665,8 +9677,9 @@
           if (!activeSession) return;
           const endAt = Date.now();
           const sec = Math.floor((endAt - activeSession.startAt) / 1000);
-          const finished = activeSession;
+         const finished = activeSession;
           activeSession = null;
+          window.localStorage.removeItem('totonouWorkActiveSessionV1');
 
           if (sec >= 5) {
             const logs = loadLogs();
@@ -9935,6 +9948,53 @@
           });
         }
 
+        // クラッシュ対策：計測中の作業を5秒おきに自動保存＆次回起動時に自動復元
+        const ACTIVE_SESSION_KEY = 'totonouWorkActiveSessionV1';
+
+        function saveActiveSessionCheckpoint() {
+          if (activeSession) {
+            writeJsonStorage(ACTIVE_SESSION_KEY, {
+              genre: activeSession.genre,
+              startAt: activeSession.startAt,
+              lastSeenAt: Date.now(),
+            });
+          } else {
+            window.localStorage.removeItem(ACTIVE_SESSION_KEY);
+          }
+        }
+
+        function recoverCrashedSession() {
+          const saved = readJsonStorage(ACTIVE_SESSION_KEY, null);
+          if (!saved || !saved.startAt) return;
+          window.localStorage.removeItem(ACTIVE_SESSION_KEY);
+
+          const startAt = Number(saved.startAt) || 0;
+          const endAt = Math.max(startAt, Number(saved.lastSeenAt) || startAt);
+          const sec = Math.floor((endAt - startAt) / 1000);
+          if (sec >= 5) {
+            const genre = saved.genre || '作業';
+            const logs = loadLogs();
+            logs.unshift({
+              id: `${endAt}_${Math.random().toString(36).slice(2, 7)}`,
+              dateKey: toDateKey(new Date(startAt)),
+              genre,
+              startAt,
+              endAt,
+              durationSec: sec,
+            });
+            saveLogs(logs.slice(0, 1000));
+            window.setTimeout(() => {
+              showToast(`♻️ クラッシュ前の「${genre}」（${fmtHM(startAt)}〜${fmtHM(endAt)}）を自動復元しました`);
+            }, 600);
+          }
+        }
+
+        recoverCrashedSession();
+        window.setInterval(saveActiveSessionCheckpoint, 5000);
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden') saveActiveSessionCheckpoint();
+        });
         window.addEventListener('beforeunload', () => {
           if (activeSession) finishActiveSession(false);
         });
