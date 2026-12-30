@@ -1069,14 +1069,15 @@
         </button>
       </div>
 
-      <!-- 暗画面ロック用オーバーレイ（長押しで解除） -->
-      <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
-        <div class="mt-8 text-xs font-bold text-stone-700">🔒 タップ無効中（音声・タイマー稼働中）</div>
-        <button id="pomo-darkUnlockBtn" type="button" class="relative mb-6 w-full max-w-xs overflow-hidden rounded-3xl bg-stone-950 px-5 py-4 text-xs font-extrabold text-stone-500 ring-1 ring-stone-800">
-          <span id="pomo-darkUnlockBar" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-amber-400/25"></span>
-          <span class="relative z-10">🔓 ここを1.5秒長押しで解除</span>
-        </button>
-      </div>
+      <!-- 暗画面ロック用オーバーレイ（0.5秒長押しで解除） -->
+  <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
+    <div class="mt-8 text-xs font-bold text-stone-700">🔒 タップ無効中（音声・タイマー稼働中）</div>
+    <button id="pomo-darkUnlockBtn" type="button" aria-label="0.5秒長押しでロック解除" class="relative mb-6 flex h-[76px] w-[76px] flex-col items-center justify-center overflow-hidden rounded-full bg-stone-950 text-stone-500 ring-1 ring-stone-800">
+      <span id="pomo-darkUnlockBar" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-amber-400/30"></span>
+      <span class="relative z-10 text-xl leading-none">🔓</span>
+      <span class="relative z-10 mt-1 text-[9px] font-extrabold leading-none">長押し</span>
+    </button>
+  </div>
 <!-- 今の作業ジャンル選択（定型＋）＆行動ログリザルトへ -->
       <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
         <div class="flex items-center justify-between gap-2">
@@ -8810,7 +8811,7 @@
           try {
             const now = Date.now();
             const payload = {
-              break60At: running && !alarm60Fired ? startEpoch + ALARM_60_MS : 0,
+             break60At: 0,
               break85At: running && warn5mEnabled && !warn85Fired ? startEpoch + WARN_5M_MS : 0,
               break90At: running && !done90Fired ? startEpoch + TOTAL_MS : 0,
               napEndAt: napRunning && !napDoneFired ? napStartEpoch + getNapTotalMs() : 0,
@@ -9041,7 +9042,8 @@
           } catch (_err) {}
         }
 
-        function startAlarm(kind, msg) {
+       function startAlarm(kind, msg) {
+          if (kind === 'alarm60') return;
           if (alarmBannerEl && alarmTextEl) {
             alarmTextEl.textContent = msg;
             alarmBannerEl.classList.remove('hidden');
@@ -10162,7 +10164,7 @@
           updateMasterBtnUi();
         }
 
-        // ② 暗画面タップ無効ロック（1.5秒長押しで解除）
+       // ② 暗画面タップ無効ロック（0.5秒長押しで解除）
         const lockOpenBtn = document.getElementById('pomo-screenLockBtn');
         const lockOverlay = document.getElementById('pomo-darkLockOverlay');
         const unlockBtn = document.getElementById('pomo-darkUnlockBtn');
@@ -10188,14 +10190,14 @@
           const startHold = (e) => {
             e.preventDefault();
             if (unlockBar) {
-              unlockBar.style.transition = 'width 1.5s linear';
+              unlockBar.style.transition = 'width 0.5s linear';
               unlockBar.style.width = '100%';
             }
             holdTimer = window.setTimeout(() => {
               holdTimer = null;
               closeDarkLock();
               showToast('🔓 画面ロックを解除しました');
-            }, 1500);
+            }, 500);
           };
           const cancelHold = () => {
             if (holdTimer !== null) {
@@ -10213,11 +10215,13 @@
           unlockBtn.addEventListener('pointercancel', cancelHold);
         }
 
-        // ③ 他アプリ・通話割り込みからのBGM自動復帰
+        // ③ 他アプリ・通話割り込みからのBGM自動復帰（最後に再生していた1曲のみ）
         const origAudioPlay = HTMLMediaElement.prototype.play;
-        const trackedAudios = new Set();
+        let lastPlayedLoopAudio = null;
         HTMLMediaElement.prototype.play = function (...args) {
-          trackedAudios.add(this);
+          if (this.loop && this.src) {
+            lastPlayedLoopAudio = this;
+          }
           return origAudioPlay.apply(this, args);
         };
 
@@ -10228,11 +10232,16 @@
           const isTimerRunning = startBtn && /一時停止|停止/.test(startBtn.textContent || '');
           if (!isBgmOn || !isTimerRunning) return;
 
-          trackedAudios.forEach((audio) => {
-            if (audio && audio.paused && audio.loop && audio.src) {
-              audio.play().catch(() => {});
-            }
-          });
+          if (
+            lastPlayedLoopAudio &&
+            lastPlayedLoopAudio.paused &&
+            lastPlayedLoopAudio.loop &&
+            lastPlayedLoopAudio.src &&
+            !lastPlayedLoopAudio.muted &&
+            lastPlayedLoopAudio.volume > 0
+          ) {
+            lastPlayedLoopAudio.play().catch(() => {});
+          }
         }
 
         document.addEventListener('visibilitychange', () => {
