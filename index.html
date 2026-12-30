@@ -1068,6 +1068,16 @@
           🌙 暗画面ロック
         </button>
       </div>
+      <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
+      <div class="flex items-center gap-2">
+        <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
+          🔊 全音 ON
+        </button>
+        <button id="pomo-screenLockBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-stone-900/90 px-2.5 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-200/30 transition active:scale-95">
+          🌙 暗画面ロック
+        </button>
+      </div>
+      <!-- ★ここに切り取った <!-- 操作ボタン --> ～ </footer> を貼り付け -->
 
       <!-- 暗画面ロック用オーバーレイ（0.5秒長押しで解除） -->
   <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
@@ -1136,18 +1146,7 @@
         </div>
       </section>
 
-      <!-- 操作ボタン -->
-      <footer class="grid grid-cols-4 gap-2">
-        <button id="pomo-startPauseBtn" type="button" class="col-span-2 flex min-h-[52px] items-center justify-center rounded-3xl bg-gradient-to-b from-amber-300 to-orange-400 px-4 text-base font-extrabold text-stone-950 shadow-lg transition active:scale-[0.98] hover:from-amber-200 hover:to-orange-300">
-          スタート
-        </button>
-        <button id="pomo-skipBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-100 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
-          次へ
-        </button>
-        <button id="pomo-resetBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-200/90 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
-          ﾘｾｯﾄ
-        </button>
-      </footer>
+      
 
      <!-- BGM・時報・音声ガイドの詳細設定（折りたたみ式） -->
       <details class="group rounded-3xl bg-amber-950/65 ring-1 ring-amber-200/15">
