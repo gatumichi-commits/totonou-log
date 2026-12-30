@@ -1059,7 +1059,7 @@
           <div id="pomo-todayFocusSets" class="mt-0.5 text-xl font-extrabold text-orange-300 tabular-nums">0セット</div>
         </div>
       </section>
-      <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
+     <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
       <div class="flex items-center gap-2">
         <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
           🔊 全音 ON
@@ -1068,16 +1068,19 @@
           🌙 暗画面ロック
         </button>
       </div>
-      <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
-      <div class="flex items-center gap-2">
-        <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
-          🔊 全音 ON
+
+      <!-- 操作ボタン -->
+      <footer class="grid grid-cols-4 gap-2">
+        <button id="pomo-startPauseBtn" type="button" class="col-span-2 flex min-h-[52px] items-center justify-center rounded-3xl bg-gradient-to-b from-amber-300 to-orange-400 px-4 text-base font-extrabold text-stone-950 shadow-lg transition active:scale-[0.98] hover:from-amber-200 hover:to-orange-300">
+          スタート
         </button>
-        <button id="pomo-screenLockBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-stone-900/90 px-2.5 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-200/30 transition active:scale-95">
-          🌙 暗画面ロック
+        <button id="pomo-skipBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-100 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
+          次へ
         </button>
-      </div>
-      <!-- ★ここに切り取った <!-- 操作ボタン --> ～ </footer> を貼り付け -->
+        <button id="pomo-resetBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-200/90 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
+          ﾘｾｯﾄ
+        </button>
+      </footer>
 
       <!-- 暗画面ロック用オーバーレイ（0.5秒長押しで解除） -->
   <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
@@ -10145,6 +10148,7 @@
               // 現在ONのものを記憶して一括OFF
               savedStates = btns.map((b) => isBtnOn(b));
               btns.forEach((b) => { if (isBtnOn(b)) b.click(); });
+              window.setTimeout(releaseAllAudioChannels, 50);
               showToast('🔇 集中サウンドを一括OFFにしました');
             } else {
               // 記憶した状態（なければ全て）を一括ON
@@ -10214,15 +10218,47 @@
           unlockBtn.addEventListener('pointercancel', cancelHold);
         }
 
-        // ③ 他アプリ・通話割り込みからのBGM自動復帰（最後に再生していた1曲のみ）
+      // ③ 他アプリ・通話割り込みからのBGM自動復帰 ＆ 裏音声チャンネル完全解放
         const origAudioPlay = HTMLMediaElement.prototype.play;
-        let lastPlayedLoopAudio = null;
+        const trackedAudios = new Set();
         HTMLMediaElement.prototype.play = function (...args) {
-          if (this.loop && this.src) {
-            lastPlayedLoopAudio = this;
-          }
+          trackedAudios.add(this);
           return origAudioPlay.apply(this, args);
         };
+
+        const trackedAudioCtxs = new Set();
+        const BaseAudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (BaseAudioCtx && BaseAudioCtx.prototype) {
+          const origResume = BaseAudioCtx.prototype.resume;
+          BaseAudioCtx.prototype.resume = function (...args) {
+            trackedAudioCtxs.add(this);
+            return origResume.apply(this, args);
+          };
+          const origCreateGain = BaseAudioCtx.prototype.createGain;
+          BaseAudioCtx.prototype.createGain = function (...args) {
+            trackedAudioCtxs.add(this);
+            return origCreateGain.apply(this, args);
+          };
+        }
+
+        function releaseAllAudioChannels() {
+          trackedAudios.forEach((audio) => {
+            try {
+              if (audio && !audio.paused) audio.pause();
+            } catch (_e) {}
+          });
+          trackedAudioCtxs.forEach((ctx) => {
+            try {
+              if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+            } catch (_e) {}
+          });
+          try {
+            if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+          } catch (_e) {}
+          try {
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+          } catch (_e) {}
+        }
 
         function tryResumeFocusBgm() {
           const bgmBtn = document.getElementById('pomo-bgmToggleBtn');
@@ -10231,20 +10267,17 @@
           const isTimerRunning = startBtn && /一時停止|停止/.test(startBtn.textContent || '');
           if (!isBgmOn || !isTimerRunning) return;
 
-          if (
-            lastPlayedLoopAudio &&
-            lastPlayedLoopAudio.paused &&
-            lastPlayedLoopAudio.loop &&
-            lastPlayedLoopAudio.src &&
-            !lastPlayedLoopAudio.muted &&
-            lastPlayedLoopAudio.volume > 0
-          ) {
-            lastPlayedLoopAudio.play().catch(() => {});
-          }
+          trackedAudios.forEach((audio) => {
+            if (audio && audio.paused && audio.loop && audio.src) {
+              audio.play().catch(() => {});
+            }
+          });
         }
 
         document.addEventListener('visibilitychange', () => {
-          if (document.visibilityState === 'visible') {
+          if (document.visibilityState === 'hidden') {
+            if (!getSoundBtns().some(isBtnOn)) releaseAllAudioChannels();
+          } else if (document.visibilityState === 'visible') {
             window.setTimeout(tryResumeFocusBgm, 350);
           }
         });
