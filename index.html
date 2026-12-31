@@ -1082,13 +1082,13 @@
         </button>
       </footer>
 
-      <!-- 暗画面ロック用オーバーレイ（0.5秒長押しで解除） -->
+     <!-- 暗画面ロック用オーバーレイ（タップで解除） -->
   <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
     <div class="mt-8 text-xs font-bold text-stone-700">🔒 タップ無効中（音声・タイマー稼働中）</div>
-    <button id="pomo-darkUnlockBtn" type="button" aria-label="0.5秒長押しでロック解除" class="relative mb-6 flex h-[76px] w-[76px] flex-col items-center justify-center overflow-hidden rounded-full bg-stone-950 text-stone-500 ring-1 ring-stone-800">
+    <button id="pomo-darkUnlockBtn" type="button" aria-label="タップでロック解除" class="relative mb-6 flex h-[76px] w-[76px] flex-col items-center justify-center overflow-hidden rounded-full bg-stone-950 text-stone-500 ring-1 ring-stone-800">
       <span id="pomo-darkUnlockBar" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-amber-400/30"></span>
       <span class="relative z-10 text-xl leading-none">🔓</span>
-      <span class="relative z-10 mt-1 text-[9px] font-extrabold leading-none">長押し</span>
+      <span class="relative z-10 mt-1 text-[9px] font-extrabold leading-none">解除</span>
     </button>
   </div>
 <!-- 今の作業ジャンル選択（定型＋）＆行動ログリザルトへ -->
@@ -6757,18 +6757,22 @@
             presetWorkAudio.src = '';
             presetWorkAudio = null;
           }
-          presetWorkAudio = buildBuiltinWorkAudio(selectedWorkPresetUrl);
+         presetWorkAudio = buildBuiltinWorkAudio(selectedWorkPresetUrl);
+          presetWorkAudio._presetKey = selectedWorkPresetUrl;
           syncPomoAudio();
         }
 
         function setWorkPresetAudio(url) {
-          if (!url || !url.startsWith('custom:')) {
+          const key = url || 'default';
+          if (!key.startsWith('custom:')) {
+            if (presetWorkAudio && presetWorkAudio._presetKey === key) return;
             if (presetWorkAudio) {
               presetWorkAudio.pause();
               presetWorkAudio.src = '';
               presetWorkAudio = null;
             }
-            presetWorkAudio = buildBuiltinWorkAudio(url || 'default');
+            presetWorkAudio = buildBuiltinWorkAudio(key);
+            presetWorkAudio._presetKey = key;
           }
         }
 
@@ -9804,13 +9808,96 @@
               const changed = selectedGenre !== label;
               selectedGenre = label;
               window.localStorage.setItem(SELECTED_KEY, selectedGenre);
-              // 計測中にジャンルを切り替えた場合は前の作業を締めて新しい作業を開始
-              if (changed && activeSession) {
-                const prevGenre = activeSession.genre;
-                finishActiveSession(false);
+             // ジャンルを変更したら25分＆5分きざみタイマーをリセット（BGMの進行は維持）
+              if (changed) {
+                const resetBtn = document.getElementById('pomo-resetBtn');
+                const startBtn = document.getElementById('pomo-startPauseBtn');
+                const phaseBadge = document.getElementById('pomo-phaseBadge');
+                const wasRunning = Boolean(startBtn && /一時停止|停止/.test(startBtn.textContent || ''));
+                const wasBreakPhase = Boolean(phaseBadge && /休憩/.test(phaseBadge.textContent || ''));
+                const prevGenre = activeSession ? activeSession.genre : '';
+
+                if (activeSession) finishActiveSession(false);
+
+                const origPause = HTMLMediaElement.prototype.pause;
+                const ctDesc = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'currentTime');
+                const canHookCt = Boolean(ctDesc && ctDesc.configurable && ctDesc.get && ctDesc.set);
+                const protectedAudios = [];
+                const seenAudios = new Set();
+
+                const rememberAudio = (el) => {
+                  if (!el || !el.loop || !el.src || seenAudios.has(el)) return;
+                  seenAudios.add(el);
+                  const curT = canHookCt ? Number(ctDesc.get.call(el)) || 0 : Number(el.currentTime) || 0;
+                  protectedAudios.push({ audio: el, src: el.src, time: curT, wasPlaying: !el.paused });
+                };
+
+                if (resetBtn) {
+                  HTMLMediaElement.prototype.pause = function (...args) {
+                    if (this.loop && this.src) {
+                      rememberAudio(this);
+                      if (!wasBreakPhase && !this.paused) return;
+                    }
+                    return origPause.apply(this, args);
+                  };
+                  if (canHookCt) {
+                    Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', {
+                      configurable: true,
+                      enumerable: ctDesc.enumerable,
+                      get() {
+                        return ctDesc.get.call(this);
+                      },
+                      set(val) {
+                        if (this.loop && this.src) {
+                          rememberAudio(this);
+                          const curT = Number(ctDesc.get.call(this)) || 0;
+                          if (Number(val) === 0 && curT > 0) return;
+                        }
+                        ctDesc.set.call(this, val);
+                      },
+                    });
+                  }
+
+                  try {
+                    resetBtn.click();
+                    if (wasRunning && startBtn) startBtn.click();
+                  } finally {
+                    HTMLMediaElement.prototype.pause = origPause;
+                    if (canHookCt) {
+                      Object.defineProperty(HTMLMediaElement.prototype, 'currentTime', ctDesc);
+                    }
+                  }
+
+                  if (!wasBreakPhase && protectedAudios.length > 0) {
+                    window.setTimeout(() => {
+                      protectedAudios.forEach((item) => {
+                        try {
+                          if (item.audio.src !== item.src) return;
+                          if (item.time > 0 && Math.abs((item.audio.currentTime || 0) - item.time) > 2) {
+                            item.audio.currentTime = item.time;
+                          }
+                          if (item.wasPlaying && item.audio.paused) {
+                            item.audio.play().catch(() => {});
+                          }
+                        } catch (_e) {}
+                      });
+                    }, 30);
+                  }
+                }
+
                 const now = Date.now();
-                activeSession = { genre: selectedGenre, startAt: now };
-                showToast(`📝 ${prevGenre}を記録 → ▶ ${selectedGenre}（${fmtHM(now)}〜）開始`);
+                if (wasRunning && !activeSession) {
+                  activeSession = { genre: selectedGenre, startAt: now };
+                }
+                if (typeof saveActiveSessionCheckpoint === 'function') saveActiveSessionCheckpoint();
+
+                if (wasRunning && prevGenre) {
+                  showToast(`📝 ${prevGenre}を記録 → 🔄 ${selectedGenre}（${fmtHM(now)}〜）25分＆5分リセット`);
+                } else if (wasRunning) {
+                  showToast(`🔄 ${selectedGenre}（${fmtHM(now)}〜）25分＆5分リセット`);
+                } else {
+                  showToast(`🔄 「${selectedGenre}」に変更（25分＆5分タイマーをリセット）`);
+                }
               }
               renderGenreChips();
               updateActiveBanner();
@@ -10193,14 +10280,14 @@
           const startHold = (e) => {
             e.preventDefault();
             if (unlockBar) {
-              unlockBar.style.transition = 'width 0.5s linear';
+              unlockBar.style.transition = 'width 0.3s linear';
               unlockBar.style.width = '100%';
             }
             holdTimer = window.setTimeout(() => {
               holdTimer = null;
               closeDarkLock();
               showToast('🔓 画面ロックを解除しました');
-            }, 500);
+            }, 300);
           };
           const cancelHold = () => {
             if (holdTimer !== null) {
