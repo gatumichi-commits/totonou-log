@@ -10305,11 +10305,15 @@
           unlockBtn.addEventListener('pointercancel', cancelHold);
         }
 
-      // ③ 他アプリ・通話割り込みからのBGM自動復帰 ＆ 裏音声チャンネル完全解放
+    // ③ 他アプリ・通話割り込みからのBGM自動復帰（直前の1曲のみ）＆ 裏音声チャンネル完全解放
         const origAudioPlay = HTMLMediaElement.prototype.play;
         const trackedAudios = new Set();
+        let lastPlayedLoopAudio = null;
         HTMLMediaElement.prototype.play = function (...args) {
           trackedAudios.add(this);
+          if (this.loop && this.src && !this.muted && this.volume > 0.02) {
+            lastPlayedLoopAudio = this;
+          }
           return origAudioPlay.apply(this, args);
         };
 
@@ -10354,13 +10358,17 @@
           const isTimerRunning = startBtn && /一時停止|停止/.test(startBtn.textContent || '');
           if (!isBgmOn || !isTimerRunning) return;
 
-          trackedAudios.forEach((audio) => {
-            if (audio && audio.paused && audio.loop && audio.src) {
-              audio.play().catch(() => {});
-            }
-          });
+          if (
+            lastPlayedLoopAudio &&
+            lastPlayedLoopAudio.paused &&
+            lastPlayedLoopAudio.loop &&
+            lastPlayedLoopAudio.src &&
+            !lastPlayedLoopAudio.muted &&
+            lastPlayedLoopAudio.volume > 0.02
+          ) {
+            lastPlayedLoopAudio.play().catch(() => {});
+          }
         }
-
         document.addEventListener('visibilitychange', () => {
           if (document.visibilityState === 'hidden') {
             if (!getSoundBtns().some(isBtnOn)) releaseAllAudioChannels();
