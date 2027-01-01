@@ -253,12 +253,12 @@
         </button>
       </div>
 
-      <!-- 6. 集中時間（ポモドーロ自動集計） -->
+    <!-- 6. 作業計測（経過時間自動集計） -->
       <div class="flex flex-col justify-between rounded-3xl bg-gradient-to-br from-amber-50 via-orange-50/70 to-amber-50 p-3.5 shadow-sm ring-1 ring-amber-200/90">
         <div>
           <div class="flex items-center justify-between gap-1">
-            <span class="text-xs font-extrabold text-amber-900">🔥 集中時間</span>
-            <span id="board-focusSetsBadge" class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">0セット</span>
+            <span class="text-xs font-extrabold text-amber-900">⏱️ 作業計測</span>
+            <span id="board-focusSetsBadge" class="hidden"></span>
           </div>
           <div id="board-focusValue" class="mt-1.5 text-xl font-extrabold tracking-tight text-amber-950 tabular-nums">0分</div>
           <div id="board-focusMonthMini" class="mt-1 text-[10px] font-bold text-amber-700 tabular-nums">今月 0分</div>
@@ -268,7 +268,7 @@
           data-open-view="pomodoro"
           class="mt-2.5 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-amber-800 px-2 text-xs font-extrabold text-amber-50 shadow-sm transition active:scale-95 hover:bg-amber-700"
         >
-          集中へ移動 →
+          計測へ移動 →
         </button>
       </div>
     </section>
@@ -486,11 +486,10 @@
         <div id="board-monthAbsDays" class="mt-1 text-xl font-extrabold text-slate-900 tabular-nums">0日達成</div>
         <div id="board-monthAbsStreak" class="mt-0.5 text-[11px] font-semibold text-rose-600 tabular-nums">連続 0日</div>
       </div>
-
-      <div class="rounded-3xl bg-amber-50/80 p-3.5 shadow-sm ring-1 ring-amber-200/90">
-        <div class="text-[11px] font-bold text-amber-900">🔥 集中時間合計</div>
+<div class="rounded-3xl bg-amber-50/80 p-3.5 shadow-sm ring-1 ring-amber-200/90">
+        <div class="text-[11px] font-bold text-amber-900">⏱️ 作業計測合計</div>
         <div id="board-monthFocusTime" class="mt-1 text-xl font-extrabold text-amber-950 tabular-nums">0分</div>
-        <div id="board-monthFocusSets" class="mt-0.5 text-[11px] font-semibold text-amber-800 tabular-nums">0セット完了</div>
+        <div id="board-monthFocusSets" class="hidden"></div>
       </div>
     </section>
 
@@ -582,7 +581,7 @@
         <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-amber-50 px-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition active:scale-95">瞑想</button>
         <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-violet-50 px-2 text-xs font-bold text-violet-700 ring-1 ring-violet-200 transition active:scale-95">体操</button>
         <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-rose-50 px-2 text-xs font-bold text-rose-700 ring-1 ring-rose-200 transition active:scale-95">筋トレ</button>
-        <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-orange-50 px-2 text-xs font-bold text-amber-900 ring-1 ring-orange-200 transition active:scale-95">集中</button>
+        <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-orange-50 px-2 text-xs font-bold text-amber-900 ring-1 ring-orange-200 transition active:scale-95">計測</button>
       </div>
     </div>
 
@@ -776,7 +775,7 @@
           <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-emerald-300 ring-1 ring-stone-700 transition active:scale-95">支出</button>
           <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-violet-300 ring-1 ring-stone-700 transition active:scale-95">体操</button>
           <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-rose-300 ring-1 ring-stone-700 transition active:scale-95">腹筋</button>
-          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-orange-300 ring-1 ring-stone-700 transition active:scale-95">集中</button>
+          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-stone-800 px-2 text-xs font-bold text-orange-300 ring-1 ring-stone-700 transition active:scale-95">計測</button>
         </div>
       </div>
 
@@ -916,7 +915,7 @@
           <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-emerald-300 ring-1 ring-slate-700 transition active:scale-95">支出</button>
           <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-amber-300 ring-1 ring-slate-700 transition active:scale-95">瞑想</button>
           <button type="button" data-open-view="abs" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-rose-300 ring-1 ring-slate-700 transition active:scale-95">腹筋</button>
-          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-orange-300 ring-1 ring-slate-700 transition active:scale-95">集中</button>
+          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-slate-800 px-2 text-xs font-bold text-orange-300 ring-1 ring-slate-700 transition active:scale-95">計測</button>
         </div>
       </div>
 
@@ -1053,26 +1052,21 @@
 
       <header class="flex items-center justify-between gap-2">
         <div>
-          <h1 class="text-lg font-extrabold tracking-tight text-amber-100">🔥 暖炉の集中書斎</h1>
-          <p class="text-xs text-amber-200/75">25分稼働＋5分休憩 × 4セット（集中時間を自動累計）</p>
+          <h1 class="text-lg font-extrabold tracking-tight text-amber-100">⏱️ 作業計測タイマー</h1>
+          <p class="text-xs text-amber-200/75">ジャンルを選んで経過時間を計測（5分おきに音声・音で通知）</p>
         </div>
         <span id="pomo-phaseBadge" class="shrink-0 rounded-full bg-orange-500/30 px-3 py-1 text-xs font-extrabold text-orange-200 ring-1 ring-orange-300/40">
-          稼働 1/4
+          待機中
         </span>
       </header>
 
-      <!-- 今日の集中累計 -->
-      <section class="grid grid-cols-2 gap-2.5">
-        <div class="rounded-3xl bg-amber-950/65 p-3 text-center ring-1 ring-amber-200/15">
-          <div class="text-[10px] font-semibold text-amber-200/75">今日の集中時間</div>
-          <div id="pomo-todayFocusTime" class="mt-0.5 text-xl font-extrabold text-amber-200 tabular-nums">0分</div>
-        </div>
-        <div class="rounded-3xl bg-amber-950/65 p-3 text-center ring-1 ring-amber-200/15">
-          <div class="text-[10px] font-semibold text-amber-200/75">完了セット</div>
-          <div id="pomo-todayFocusSets" class="mt-0.5 text-xl font-extrabold text-orange-300 tabular-nums">0セット</div>
-        </div>
+      <!-- 今日の計測合計 -->
+      <section class="rounded-3xl bg-amber-950/65 px-4 py-3 text-center ring-1 ring-amber-200/15">
+        <div class="text-[10px] font-semibold text-amber-200/75">今日の計測合計</div>
+        <div id="pomo-todayFocusTime" class="mt-0.5 text-2xl font-extrabold text-amber-200 tabular-nums">0分</div>
       </section>
-     <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
+
+      <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
       <div class="flex items-center gap-2">
         <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
           🔊 全音 ON
@@ -1083,28 +1077,26 @@
       </div>
 
       <!-- 操作ボタン -->
-      <footer class="grid grid-cols-4 gap-2">
+      <footer class="grid grid-cols-3 gap-2">
         <button id="pomo-startPauseBtn" type="button" class="col-span-2 flex min-h-[52px] items-center justify-center rounded-3xl bg-gradient-to-b from-amber-300 to-orange-400 px-4 text-base font-extrabold text-stone-950 shadow-lg transition active:scale-[0.98] hover:from-amber-200 hover:to-orange-300">
           スタート
-        </button>
-        <button id="pomo-skipBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-100 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
-          次へ
         </button>
         <button id="pomo-resetBtn" type="button" class="col-span-1 flex min-h-[52px] items-center justify-center rounded-3xl bg-amber-950/80 px-2 text-xs font-bold text-amber-200/90 ring-1 ring-amber-200/20 transition active:scale-[0.98] hover:bg-amber-900">
           ﾘｾｯﾄ
         </button>
       </footer>
 
-     <!-- 暗画面ロック用オーバーレイ（タップで解除） -->
-  <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
-    <div class="mt-8 text-xs font-bold text-stone-700">🔒 タップ無効中（音声・タイマー稼働中）</div>
-    <button id="pomo-darkUnlockBtn" type="button" aria-label="タップでロック解除" class="relative mb-6 flex h-[76px] w-[76px] flex-col items-center justify-center overflow-hidden rounded-full bg-stone-950 text-stone-500 ring-1 ring-stone-800">
-      <span id="pomo-darkUnlockBar" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-amber-400/30"></span>
-      <span class="relative z-10 text-xl leading-none">🔓</span>
-      <span class="relative z-10 mt-1 text-[9px] font-extrabold leading-none">解除</span>
-    </button>
-  </div>
-<!-- 今の作業ジャンル選択（定型＋）＆行動ログリザルトへ -->
+      <!-- 暗画面ロック用オーバーレイ（タップで解除） -->
+      <div id="pomo-darkLockOverlay" class="fixed inset-0 z-[9999] hidden select-none flex-col items-center justify-between bg-black px-6 py-12 text-center">
+        <div class="mt-8 text-xs font-bold text-stone-700">🔒 タップ無効中（音声・タイマー稼働中）</div>
+        <button id="pomo-darkUnlockBtn" type="button" aria-label="タップでロック解除" class="relative mb-6 flex h-[76px] w-[76px] flex-col items-center justify-center overflow-hidden rounded-full bg-stone-950 text-stone-500 ring-1 ring-stone-800">
+          <span id="pomo-darkUnlockBar" class="pointer-events-none absolute inset-y-0 left-0 w-0 bg-amber-400/30"></span>
+          <span class="relative z-10 text-xl leading-none">🔓</span>
+          <span class="relative z-10 mt-1 text-[9px] font-extrabold leading-none">解除</span>
+        </button>
+      </div>
+
+      <!-- 今の作業ジャンル選択（定型＋）＆行動ログリザルトへ -->
       <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[11px] font-extrabold text-amber-200">🎯 今の作業ジャンル</span>
@@ -1133,38 +1125,26 @@
 
         <div id="pomo-workActiveBanner" class="text-[11px] font-semibold text-amber-200/75">選択中：仕事（スタートで計測開始）</div>
       </section>
-      <!-- 暖炉イラスト＆タイマー表示 -->
+
+      <!-- 暖炉イラスト＆経過時間表示 -->
       <section class="flex flex-col items-center justify-center rounded-3xl bg-amber-950/55 p-4 ring-1 ring-amber-200/20">
         <!-- 暖炉SVG -->
         <svg class="h-24 w-40" viewBox="0 0 180 110" aria-hidden="true">
-          <!-- レンガの炉枠 -->
           <rect x="16" y="14" width="148" height="90" rx="14" fill="#5c311b" stroke="#8b4d2b" stroke-width="3"></rect>
           <rect x="34" y="30" width="112" height="72" rx="34" fill="#1b0f0a"></rect>
-          <!-- 薪 -->
           <rect x="52" y="84" width="76" height="10" rx="5" fill="#7c3f1c" transform="rotate(-7 90 89)"></rect>
           <rect x="52" y="84" width="76" height="10" rx="5" fill="#633015" transform="rotate(8 90 89)"></rect>
-          <!-- 揺らめく炎 -->
           <g id="pomo-fireplaceFlame">
             <path class="flame-anim" d="M90 36 C106 54 114 68 106 84 C101 92 79 92 74 84 C66 68 74 54 90 36 Z" fill="#f97316"></path>
             <path class="flame-anim-slow" d="M90 48 C100 60 104 71 99 82 C95 88 85 88 81 82 C76 71 80 60 90 48 Z" fill="#fde047"></path>
           </g>
         </svg>
 
-        <div id="pomo-timerDisplay" class="mt-1 text-5xl font-extrabold tracking-wider text-amber-50 tabular-nums">25:00</div>
-        <div id="pomo-statusText" class="mt-1 text-xs font-bold text-amber-200/80">第1セット 稼働待機中</div>
-
-        <!-- 4セット進捗ドット -->
-        <div id="pomo-cycleDots" class="mt-2.5 flex items-center gap-2">
-          <span class="h-2.5 w-8 rounded-full bg-orange-400"></span>
-          <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
-          <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
-          <span class="h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20"></span>
-        </div>
+        <div id="pomo-timerDisplay" class="mt-1 text-5xl font-extrabold tracking-wider text-amber-50 tabular-nums">00:00</div>
+        <div id="pomo-statusText" class="mt-1 text-xs font-bold text-amber-200/80">スタートで計測開始</div>
       </section>
 
-      
-
-     <!-- BGM・時報・音声ガイドの詳細設定（折りたたみ式） -->
+      <!-- BGM・時報・音声ガイドの詳細設定（折りたたみ式） -->
       <details class="group rounded-3xl bg-amber-950/65 ring-1 ring-amber-200/15">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-xs font-extrabold text-amber-100 select-none [&::-webkit-details-marker]:hidden">
           <span>🎵 BGM・時報・音声ガイドの詳細設定</span>
@@ -1172,46 +1152,34 @@
         </summary>
 
         <div class="flex flex-col gap-3 border-t border-amber-200/15 px-3.5 pt-3 pb-3.5">
-          <!-- 稼働BGM・休憩BGM選択＆音量 -->
+          <!-- 作業BGM選択＆音量 -->
           <div class="flex flex-col gap-2">
             <div class="flex items-center justify-between gap-1.5">
               <input id="pomo-workBgmInput" type="file" accept="audio/*" multiple class="hidden" />
               <button id="pomo-selectWorkBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-orange-500/30 px-2.5 text-[11px] font-extrabold text-orange-100 ring-1 ring-orange-300/35 active:scale-95">
-                ＋稼働曲
+                ＋BGM追加
               </button>
-              <select id="pomo-workPresetSelect" aria-label="稼働BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-amber-300">
+              <select id="pomo-workPresetSelect" aria-label="作業BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-amber-300">
                 <option value="default">内蔵①：暖炉とアコースティック</option>
                 <option value="preset_rain">内蔵②：静かな雨音＆アンビエント</option>
-                <option value="preset_lofi">内蔵③：落ち着いた集中コード</option>
+                <option value="preset_lofi">内蔵③：落ち着いたBGMコード</option>
               </select>
               <span id="pomo-workBgmName" class="hidden"></span>
               <button id="pomo-clearWorkBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
-            </div>
-
-            <div class="flex items-center justify-between gap-1.5">
-              <input id="pomo-breakBgmInput" type="file" accept="audio/*" multiple class="hidden" />
-              <button id="pomo-selectBreakBgmBtn" type="button" class="min-h-[34px] shrink-0 rounded-xl bg-emerald-500/25 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/35 active:scale-95">
-                ＋休憩曲
-              </button>
-              <select id="pomo-breakPresetSelect" aria-label="休憩BGM選択" class="min-h-[34px] min-w-0 flex-1 truncate rounded-xl border border-amber-200/20 bg-amber-950/90 px-2 text-[11px] font-bold text-amber-100 outline-none focus:border-emerald-300">
-                <option value="default">内蔵：やすらぎのオルゴール</option>
-              </select>
-              <span id="pomo-breakBgmName" class="hidden"></span>
-              <button id="pomo-clearBreakBgmBtn" type="button" class="hidden min-h-[34px] shrink-0 rounded-xl bg-rose-500/25 px-2 text-[11px] font-bold text-rose-200 ring-1 ring-rose-300/30 active:scale-95">削除</button>
             </div>
 
             <div class="flex items-center justify-between gap-2.5 border-t border-amber-200/15 pt-2">
               <button id="pomo-bgmToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95">
                 BGM ON
               </button>
-              <input id="pomo-volumeSlider" type="range" min="0" max="100" step="1" value="45" aria-label="ポモドーロBGM音量" class="h-2 w-full cursor-pointer accent-amber-300" />
+              <input id="pomo-volumeSlider" type="range" min="0" max="100" step="1" value="45" aria-label="BGM音量" class="h-2 w-full cursor-pointer accent-amber-300" />
               <span id="pomo-volumeLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">45%</span>
             </div>
           </div>
 
-          <!-- 集中サウンド補助（30秒時報 / 5分経過＆瞑想1秒刻みセット） -->
+          <!-- リズム・音声ガイド（30秒時報 / 5分経過＆1秒刻み） -->
           <div class="flex flex-col gap-2 border-t border-amber-200/15 pt-2.5">
-            <div class="text-[10px] font-bold text-amber-200/75">🔔 集中リズム・音声ガイド（3秒前に音変化）</div>
+            <div class="text-[10px] font-bold text-amber-200/75">🔔 リズム・音声ガイド（表＝読み上げ / 裏＝10分プー・5分トントン）</div>
 
             <!-- ① 時報モード（30秒おき） -->
             <div class="flex items-center justify-between gap-2">
@@ -1222,7 +1190,7 @@
               <span id="pomo-chimeVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">70%</span>
             </div>
 
-            <!-- ② 5分経過＆瞑想1秒刻みセット（5・10・15・20分） -->
+            <!-- ② 5分経過＆瞑想1秒刻みセット（上限なし） -->
             <div class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
               <button id="pomo-elapsedToggleBtn" type="button" aria-pressed="true" class="min-h-[34px] w-[104px] shrink-0 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
                 5分＆刻み ON
@@ -1233,48 +1201,10 @@
           </div>
         </div>
       </details>
+
+      
+
     
-
-      <!-- 集中メタ認知（開始前の見立て ＆ 終了後のズレ確認） -->
-      <section class="flex flex-col gap-2 rounded-3xl bg-amber-950/65 p-3.5 ring-1 ring-amber-200/15">
-        <div class="flex items-center justify-between gap-2">
-          <span class="text-[10px] font-bold text-amber-200/80">🧠 集中メタ認知（予測 → 検証）</span>
-          <span id="pomo-mcTodayCount" class="text-[10px] font-bold text-amber-300 tabular-nums">今日 0回</span>
-        </div>
-
-        <!-- 開始前の見立て（1〜5） -->
-        <div class="flex items-center justify-between gap-2">
-          <span class="shrink-0 text-[11px] font-bold text-amber-100/90">開始前の見立て</span>
-          <div id="pomo-mcPreGroup" class="grid flex-1 grid-cols-5 gap-1">
-            <button type="button" data-mc-pre="1" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">1</button>
-            <button type="button" data-mc-pre="2" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">2</button>
-            <button type="button" data-mc-pre="3" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">3</button>
-            <button type="button" data-mc-pre="4" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">4</button>
-            <button type="button" data-mc-pre="5" class="min-h-[32px] rounded-xl bg-amber-950/90 text-xs font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95">5</button>
-          </div>
-        </div>
-
-        <!-- 通常時：直近結果＆手動振り返りボタン -->
-        <div id="pomo-mcIdleRow" class="flex items-center justify-between gap-2 border-t border-amber-200/10 pt-2">
-          <span id="pomo-mcLastText" class="min-w-0 flex-1 truncate text-[11px] font-semibold text-amber-200/75">直近の記録：なし</span>
-          <button id="pomo-mcManualBtn" type="button" class="shrink-0 rounded-xl bg-amber-950/90 px-2.5 py-1 text-[10px] font-extrabold text-amber-200 ring-1 ring-amber-200/25 transition active:scale-95">
-            ＋振り返り
-          </button>
-        </div>
-
-        <!-- 終了後（または手動オープン時）：ズレ確認3択 -->
-        <div id="pomo-mcReviewBox" class="hidden flex-col gap-1.5 rounded-2xl bg-orange-500/20 p-2.5 ring-1 ring-orange-300/45">
-          <div class="flex items-center justify-between gap-2">
-            <span id="pomo-mcReviewTitle" class="text-[11px] font-extrabold text-amber-100">✅ 25分完了！実際どうだった？</span>
-            <button id="pomo-mcDismissBtn" type="button" class="rounded-lg bg-amber-950/70 px-2 py-0.5 text-[10px] font-bold text-amber-200/80 active:scale-95">×</button>
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <button type="button" data-mc-result="予想通り" class="min-h-[36px] rounded-xl bg-emerald-500/30 px-1 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">予想通り</button>
-            <button type="button" data-mc-result="予想以上" class="min-h-[36px] rounded-xl bg-amber-400/30 px-1 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-300/50 transition active:scale-95">予想以上</button>
-            <button type="button" data-mc-result="気が散った" class="min-h-[36px] rounded-xl bg-rose-500/30 px-1 text-[11px] font-extrabold text-rose-100 ring-1 ring-rose-300/40 transition active:scale-95">気が散った</button>
-          </div>
-        </div>
-      </section>
 
       
     </div>
@@ -1294,7 +1224,7 @@
           <button type="button" data-open-view="expense" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-emerald-200 ring-1 ring-rose-300/20 transition active:scale-95">支出</button>
           <button type="button" data-open-view="meditation" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-amber-200 ring-1 ring-rose-300/20 transition active:scale-95">瞑想</button>
           <button type="button" data-open-view="stretch" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-violet-200 ring-1 ring-rose-300/20 transition active:scale-95">体操</button>
-          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-orange-200 ring-1 ring-rose-300/20 transition active:scale-95">集中</button>
+          <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-rose-950/70 px-2 text-xs font-bold text-orange-200 ring-1 ring-rose-300/20 transition active:scale-95">計測</button>
         </div>
       </div>
 
@@ -1655,8 +1585,8 @@
   <div id="view-worklog" class="wood-cabin-bg hidden min-h-[100dvh] w-full text-amber-50">
     <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.85rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
       <div class="flex items-center justify-between gap-2">
-        <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-amber-950/85 px-3 text-xs font-extrabold text-amber-100 ring-1 ring-amber-200/25 transition active:scale-95">
-          ← 集中へ戻る
+      <button type="button" data-open-view="pomodoro" class="min-h-[36px] rounded-xl bg-amber-950/85 px-3 text-xs font-extrabold text-amber-100 ring-1 ring-amber-200/25 transition active:scale-95">
+          ← 計測へ戻る
         </button>
         <span class="text-[11px] font-bold text-amber-200/75">AIジャーナル連動</span>
       </div>
@@ -1791,9 +1721,9 @@
         <span class="text-base leading-none">💴</span>
         <span class="mt-1 text-[10px] font-bold">支出</span>
       </button>
-      <button type="button" data-nav-view="pomodoro" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
-        <span class="text-base leading-none">🔥</span>
-        <span class="mt-1 text-[10px] font-bold">集中</span>
+     <button type="button" data-nav-view="pomodoro" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+        <span class="text-base leading-none">⏱️</span>
+        <span class="mt-1 text-[10px] font-bold">計測</span>
       </button>
       <button type="button" data-nav-view="shopping" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">🛒</span>
@@ -2572,10 +2502,29 @@
       const viewLeaveHooks = {};
       let currentView = 'today';
 
+    let absPageWakeLock = null;
+      async function syncAbsWakeLock() {
+        try {
+          if (currentView === 'abs' && document.visibilityState === 'visible') {
+            if ('wakeLock' in navigator && !absPageWakeLock) {
+              absPageWakeLock = await navigator.wakeLock.request('screen');
+              absPageWakeLock.addEventListener('release', () => { absPageWakeLock = null; });
+            }
+          } else if (absPageWakeLock) {
+            await absPageWakeLock.release();
+            absPageWakeLock = null;
+          }
+        } catch (_err) {}
+      }
+      document.addEventListener('visibilitychange', () => {
+        if (currentView === 'abs') syncAbsWakeLock();
+      });
+
       function switchView(viewName) {
         if (!viewElements[viewName]) return;
         const prevView = currentView;
         currentView = viewName;
+        syncAbsWakeLock();
 
         if (prevView !== viewName && typeof viewLeaveHooks[prevView] === 'function') {
           viewLeaveHooks[prevView](viewName);
@@ -4256,7 +4205,7 @@
                 .join(' / ');
               return [`- 🕯️ 瞑想ふりかえり（${mrList.length}件）：${items}`];
             })(),
-            `- 🔥 集中時間：${formatDurationSec(day.focusSeconds)} / ${day.focusSets}セット（今月 ${formatDurationSec(stats.focusSeconds)}）`,
+          `- ⏱️ 作業計測合計：${formatDurationSec(day.focusSeconds)}（今月 ${formatDurationSec(stats.focusSeconds)}）`,
             ...(() => {
               const wLogs = readJsonStorage('totonouWorkLogsV1', []);
               if (!Array.isArray(wLogs)) return [];
@@ -4282,19 +4231,12 @@
                 .join(' / ');
               return [
                 `- 🎯 作業ジャンル別（${dayLogs.length}件）：${genreLine}`,
-             `- 🕒 行動タイムライン：${timelineLine}`,
+                `- 🕒 行動タイムライン：${timelineLine}`,
               ];
             })(),
             ...(typeof window.__getCleaningCoachLine === 'function'
               ? window.__getCleaningCoachLine(targetKey)
               : []),
-            ...(() => {
-              const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
-              const mcList = mcMap && typeof mcMap === 'object' && Array.isArray(mcMap[targetKey]) ? mcMap[targetKey] : [];
-              if (mcList.length === 0) return [];
-              const items = mcList.map((r) => `${r.pre ? `見立て${r.pre}/5` : '見立て未'}→${r.result}`).join(' / ');
-              return [`- 🧠 集中メタ認知（${mcList.length}回）：${items}`];
-            })(),
             `- 💴 支出：${formatYen(dayExpSum)}（${dayExpList.length}件${expDetails ? `：${expDetails}` : ''}）／ 今月合計 ${formatYen(stats.expSum)}・${budgetLine}`,
             '',
             '### 直近7日間の流れ（新しい順）',
@@ -4401,7 +4343,7 @@
                 .join(' / ');
               return [`- 🕯️ 瞑想ふりかえり（${all.length}件）：平均Lv ${avgLv}/5${notes ? ` ／ ${notes}` : ''}`];
             })(),
-            `- 🔥 集中時間計：${formatDurationSec(wFocusSec)}`,
+           `- ⏱️ 作業計測計：${formatDurationSec(wFocusSec)}`,
             ...(() => {
               const wLogs = readJsonStorage('totonouWorkLogsV1', []);
               if (!Array.isArray(wLogs) || wLogs.length === 0) return [];
@@ -4423,28 +4365,7 @@
               const summary = entries.map(([g, s]) => `${g} ${formatDurationSec(s)}`).join(' / ');
               return [`- 🎯 作業ジャンル別（${count}件）：${summary}`];
             })(),
-            ...(() => {
-              const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
-              if (!mcMap || typeof mcMap !== 'object' || Array.isArray(mcMap)) return [];
-              const all = [];
-              for (let i = 0; i < 7; i += 1) {
-                const c = new Date(base.getFullYear(), base.getMonth(), base.getDate() - i);
-                const k = toDateKey(c);
-                if (Array.isArray(mcMap[k])) {
-                  mcMap[k].forEach((r) => all.push(r));
-                }
-              }
-              if (all.length === 0) return [];
-              const cnt = { 予想通り: 0, 予想以上: 0, 気が散った: 0 };
-              all.forEach((r) => {
-                if (r && r.result in cnt) cnt[r.result] += 1;
-              });
-              const scored = all.filter((r) => Number(r && r.pre) > 0);
-              const avgPre = scored.length > 0
-                ? (scored.reduce((s, r) => s + Number(r.pre), 0) / scored.length).toFixed(1)
-                : '--';
-              return [`- 🧠 集中メタ認知（${all.length}回）：平均見立て ${avgPre}/5 ／ 予想通り ${cnt['予想通り']}・予想以上 ${cnt['予想以上']}・気が散った ${cnt['気が散った']}`];
-            })(),
+            
             `- 💴 支出計：${formatYen(wExpSum)}（今月 ${formatYen(stats.expSum)}）`,
             '',
             '### 日別ログ（新しい順）',
@@ -6844,7 +6765,7 @@
 
         function syncPomoAudio() {
           const all = [presetWorkAudio, presetBreakAudio, customWorkAudio, customBreakAudio].filter(Boolean);
-          const target = phase === 'work' ? (customWorkAudio || presetWorkAudio) : (customBreakAudio || presetBreakAudio);
+          const target = customWorkAudio || presetWorkAudio;
           all.forEach((a) => { if (a !== target) a.pause(); });
           if (!target) return;
           target.volume = Math.min(1, (vol / 100) * (vol / 100));
@@ -6890,80 +6811,52 @@
           try { if (wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (_e) { wakeLock = null; }
         }
 
+     let elapsedSec = 0;
+
         function renderPomoStats() {
           reloadPomoSettings();
           const day = getBoardDay(toDateKey(new Date()));
-          todayFocusTimeEl.textContent = formatDurationSec(day.focusSeconds);
-          todayFocusSetsEl.textContent = `${day.focusSets}セット`;
+          if (todayFocusTimeEl) todayFocusTimeEl.textContent = formatDurationSec(day.focusSeconds);
           renderPomoUi();
         }
 
         function renderPomoUi() {
-          const m = Math.floor(Math.max(0, remainingSec) / 60);
-          const s = Math.floor(Math.max(0, remainingSec) % 60);
-          timerDisplay.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-          phaseBadge.textContent = `${phase === 'work' ? '稼働' : '休憩'} ${setIndex}/${TOTAL_SETS}`;
-          statusText.textContent = isRunning
-            ? (phase === 'work' ? `第${setIndex}セット 集中稼働中` : `第${setIndex}セット やすらぎ休憩中`)
-            : (phase === 'work' ? `第${setIndex}セット 稼働待機中` : `第${setIndex}セット 休憩待機中`);
+          const total = Math.max(0, Math.floor(elapsedSec));
+          const h = Math.floor(total / 3600);
+          const m = Math.floor((total % 3600) / 60);
+          const s = total % 60;
+          timerDisplay.textContent = h > 0
+            ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
+            : `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+          if (phaseBadge) phaseBadge.textContent = isRunning ? '計測中' : '待機中';
+          if (statusText) {
+            statusText.textContent = isRunning ? '経過時間を計測中' : (total > 0 ? '一時停止中' : 'スタートで計測開始');
+          }
           startPauseBtn.textContent = isRunning ? '一時停止' : 'スタート';
-
-          cycleDots.forEach((dot, idx) => {
-            if (idx + 1 < setIndex) dot.className = 'h-2.5 w-8 rounded-full bg-emerald-400';
-            else if (idx + 1 === setIndex) dot.className = phase === 'work' ? 'h-2.5 w-8 rounded-full bg-orange-400' : 'h-2.5 w-8 rounded-full bg-sky-300';
-            else dot.className = 'h-2.5 w-8 rounded-full bg-amber-950 ring-1 ring-amber-200/20';
-          });
 
           bgmToggleBtn.textContent = bgmOn ? 'BGM ON' : 'BGM OFF';
           bgmToggleBtn.className = bgmOn
             ? 'min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-400/25 px-2 text-xs font-extrabold text-amber-100 ring-1 ring-amber-300/40 active:scale-95'
             : 'min-h-[34px] w-[78px] shrink-0 rounded-xl bg-amber-950 px-2 text-xs font-bold text-amber-300/50 ring-1 ring-amber-200/15 active:scale-95';
           volumeSlider.value = String(vol);
-        volumeLabel.textContent = `${vol}%`;
+          volumeLabel.textContent = `${vol}%`;
           if (typeof window.__syncWorkLogTracker === 'function') {
             window.__syncWorkLogTracker(isRunning);
           }
         }
 
-        function advancePhase(completedWork) {
-          if (chimeAudio) { chimeAudio.volume = 0.7; try { chimeAudio.currentTime = 0; } catch (_e) {} chimeAudio.play().catch(() => {}); }
-          if (phase === 'work') {
-            if (completedWork) {
-              updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, focusSets: cur.focusSets + 1 }));
-              if (typeof openMetacogReview === 'function') openMetacogReview();
-              renderPomoStats();
-            }
-            phase = 'break';
-            remainingSec = BREAK_SEC;
-          } else {
-            phase = 'work';
-            setIndex = setIndex >= TOTAL_SETS ? 1 : setIndex + 1;
-            remainingSec = WORK_SEC;
-          }
-          syncPomoAudio();
-          renderPomoUi();
-        }
-
         function stepPomo() {
           if (!isRunning) return;
           const nowMs = Date.now();
-          let deltaSec = Math.floor((nowMs - lastTickMs) / 1000);
+          const deltaSec = Math.floor((nowMs - lastTickMs) / 1000);
           if (deltaSec <= 0) return;
           lastTickMs += deltaSec * 1000;
-
-          while (deltaSec > 0) {
-            const useSec = Math.min(deltaSec, remainingSec);
-            if (phase === 'work' && useSec > 0) {
-              updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, focusSeconds: cur.focusSeconds + useSec }));
-            }
-            remainingSec -= useSec;
-            deltaSec -= useSec;
-            if (remainingSec <= 0) advancePhase(phase === 'work');
-          }
+          elapsedSec += deltaSec;
+          updateBoardDay(toDateKey(new Date()), (cur) => ({ ...cur, focusSeconds: cur.focusSeconds + deltaSec }));
           renderPomoStats();
         }
 
-       startPauseBtn.addEventListener('click', () => {
+        startPauseBtn.addEventListener('click', () => {
           setWorkPresetAudio(selectedWorkPresetUrl);
           ensurePomoAssets();
           if (isRunning) {
@@ -6984,21 +6877,28 @@
           tickId = window.setInterval(stepPomo, 500);
         });
 
-        skipBtn.addEventListener('click', () => {
-          if (isRunning) stepPomo();
-          advancePhase(false);
-        });
-
         resetBtn.addEventListener('click', () => {
           isRunning = false;
           if (tickId !== null) { window.clearInterval(tickId); tickId = null; }
-          phase = 'work';
-          setIndex = 1;
-          remainingSec = WORK_SEC;
+          elapsedSec = 0;
           syncPomoAudio();
           relWake();
           renderPomoUi();
         });
+
+        // ジャンル切替時：稼働中ならBGMを止めずに00:00から新ジャンルを計測開始
+        const workChipListForMeasure = document.getElementById('pomo-workChipList');
+        if (workChipListForMeasure) {
+          workChipListForMeasure.addEventListener('click', (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest('button') : null;
+            if (!btn || btn.textContent.trim() === '×') return;
+            elapsedSec = 0;
+            lastTickMs = Date.now();
+            if (typeof announcedElapsedMins !== 'undefined') announcedElapsedMins.clear();
+            if (typeof lastWorkElapsedSec !== 'undefined') lastWorkElapsedSec = -1;
+            renderPomoUi();
+          });
+        }
 
         selectWorkBgmBtn.addEventListener('click', () => {
           workBgmInput.value = '';
@@ -7075,37 +6975,7 @@
           });
         }
 
-        selectBreakBgmBtn.addEventListener('click', () => {
-          breakBgmInput.value = '';
-          breakBgmInput.click();
-        });
-        breakBgmInput.addEventListener('change', async (e) => {
-          const files = Array.from((e.target && e.target.files) || []);
-          if (files.length === 0) return;
-          let lastAddedKey = null;
-          for (let i = 0; i < files.length; i += 1) {
-            const f = files[i];
-            const id = `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
-            const cleanName = f.name.replace(/\.[^/.]+$/, '');
-            await saveMediaFile(`pomo_break_track_${id}`, f, cleanName);
-            breakPlaylistMeta.push({ id, name: cleanName });
-            lastAddedKey = `custom:${id}`;
-          }
-          writeJsonStorage(BREAK_PLAYLIST_META_KEY, breakPlaylistMeta);
-          if (lastAddedKey) {
-            await activateSelectedBreakBgm(lastAddedKey);
-          }
-          showToast(`休憩曲を${files.length}曲追加しました`);
-        });
-        clearBreakBgmBtn.addEventListener('click', async () => {
-          if (!selectedBreakPresetUrl.startsWith('custom:')) return;
-          const trackId = selectedBreakPresetUrl.slice('custom:'.length);
-          breakPlaylistMeta = breakPlaylistMeta.filter((m) => m.id !== trackId);
-          writeJsonStorage(BREAK_PLAYLIST_META_KEY, breakPlaylistMeta);
-          await deleteMediaFile(`pomo_break_track_${trackId}`);
-          await activateSelectedBreakBgm('default');
-          showToast('休憩曲リストから削除しました');
-        });
+   
         bgmToggleBtn.addEventListener('click', () => { bgmOn = !bgmOn; persistPomo(); syncPomoAudio(); renderPomoUi(); });
         volumeSlider.addEventListener('input', () => { vol = Number(volumeSlider.value); persistPomo(); syncPomoAudio(); renderPomoUi(); });
 
@@ -7247,13 +7117,64 @@
           playSimpleTone(isZeroSec ? 1760 : 1318.51, 0.36, peak, 0, 'sine');
         }
 
-        // 5分経過の確定チャイム（5分=1回, 10分=2回, 15分=3回, 20分=4回）
-        function playElapsedMilestoneChime(volPct, milestoneMin) {
-          const count = Math.max(1, Math.min(4, Math.round(milestoneMin / 5)));
-          const peak = volToGain(volPct, 0.28);
-          for (let i = 0; i < count; i += 1) {
-            playSimpleTone(783.99, 0.18, peak, i * 0.22, 'triangle');
-          }
+      // バックグラウンド用：10分＝「プー」、5分＝「トントン」のWAVパターン音を合成再生（上限なし）
+        function playElapsedPatternWav(volPct, milestoneMin) {
+          const vol = Math.max(0, Math.min(100, Number(volPct) || 0)) / 100;
+          if (vol <= 0 || milestoneMin < 5) return;
+          try {
+            const sr = 22050;
+            const tens = Math.floor(milestoneMin / 10);
+            const hasFive = (milestoneMin % 10) >= 5;
+            const events = [];
+            let cursor = 0.05;
+
+            // 10分ごとに「プー」（440Hz・0.38秒）
+            for (let i = 0; i < tens; i += 1) {
+              events.push({ kind: 'puu', start: cursor, dur: 0.38 });
+              cursor += 0.56;
+            }
+            // 端数の5分で「トントン」（784Hz・短い2連打）
+            if (hasFive) {
+              if (tens > 0) cursor += 0.06;
+              events.push({ kind: 'ton', start: cursor, dur: 0.075 });
+              cursor += 0.14;
+              events.push({ kind: 'ton', start: cursor, dur: 0.075 });
+              cursor += 0.18;
+            }
+
+            const totalSamples = Math.max(1, Math.ceil((cursor + 0.1) * sr));
+            const samples = new Float32Array(totalSamples);
+
+            events.forEach((ev) => {
+              const sIdx = Math.floor(ev.start * sr);
+              const len = Math.floor(ev.dur * sr);
+              for (let i = 0; i < len && sIdx + i < totalSamples; i += 1) {
+                const t = i / sr;
+                const p = i / len;
+                if (ev.kind === 'puu') {
+                  const env = Math.min(1, t / 0.025) * Math.min(1, (ev.dur - t) / 0.05);
+                  const wave = Math.sin(2 * Math.PI * 440 * t) * 0.72 + Math.sin(2 * Math.PI * 880 * t) * 0.16;
+                  samples[sIdx + i] += wave * env * 0.42;
+                } else {
+                  const env = Math.min(1, t / 0.008) * Math.pow(1 - p, 2.2);
+                  const wave = Math.sin(2 * Math.PI * 784 * t) * 0.8 + Math.sin(2 * Math.PI * 1174.66 * t) * 0.2;
+                  samples[sIdx + i] += wave * env * 0.48;
+                }
+              }
+            });
+
+            const url = URL.createObjectURL(encodeWavBlob(samples, sr));
+            const audio = new Audio(url);
+            audio.volume = Math.min(1, vol);
+            audio.onended = () => URL.revokeObjectURL(url);
+            audio.play().catch(() => URL.revokeObjectURL(url));
+          } catch (_err) {}
+        }
+
+        // フォアグラウンド用：5分経過の軽めチャイム（読み上げの前に1回鳴らす）
+        function playElapsedMilestoneChime(volPct) {
+          const peak = volToGain(volPct, 0.24);
+          playSimpleTone(783.99, 0.16, peak, 0, 'triangle');
         }
 
         // ② 瞑想風：1秒ごとにやさしい砂音の刻み
@@ -7295,7 +7216,7 @@
           } catch (_err) {}
         }
 
-      // バックグラウンド維持用の無音オーディオ（BGM OFFでも裏でタイマー＆時報を止めない）
+        // バックグラウンド維持用の無音オーディオ（BGM OFFでも裏でタイマー＆音通知を止めない）
         let pomoKeepAliveAudio = null;
         function syncPomoKeepAlive() {
           const needKeepAlive = isRunning && (focusAudioCfg.chimeEnabled || focusAudioCfg.elapsedEnabled);
@@ -7315,10 +7236,10 @@
           } catch (_err) {}
         }
 
-        // 日本語音声読み上げ（画面オフ中も発声を実行・古いキュー詰まりを防止）
+        // 日本語音声読み上げ（画面を開いているときのみ発声）
         function speakFocusJapanese(text, volPct) {
           const vol = Math.max(0, Math.min(100, Number(volPct) || 0)) / 100;
-          if (vol <= 0 || !text) return;
+          if (vol <= 0 || !text || document.hidden) return;
           try {
             if (!('speechSynthesis' in window)) return;
             window.speechSynthesis.cancel();
@@ -7363,34 +7284,35 @@
             }
           }
 
-          // ② 5分経過＆瞑想1秒刻みセット（25分稼働フェーズのみ：5・10・15・20分）
-          if (focusAudioCfg.elapsedEnabled && phase === 'work') {
-            const elapsedSec = Math.max(0, WORK_SEC - remainingSec);
-            if (elapsedSec < 5) {
+          // ② 5分経過＆瞑想1秒刻みセット（上限なし：5・10・15・20・25・30…分）
+          if (focusAudioCfg.elapsedEnabled) {
+            const curElapsed = Math.max(0, elapsedSec);
+            if (curElapsed < 5) {
               if (announcedElapsedMins.size > 0) announcedElapsedMins.clear();
               lastWorkElapsedSec = -1;
             }
-            if (elapsedSec > 0 && elapsedSec !== lastWorkElapsedSec) {
-              lastWorkElapsedSec = elapsedSec;
-              const milestones = [5, 10, 15, 20];
+            if (curElapsed > 0 && curElapsed !== lastWorkElapsedSec) {
+              lastWorkElapsedSec = curElapsed;
+              const milestoneMin = Math.floor(curElapsed / 300) * 5;
               let reachedMin = 0;
-              milestones.forEach((m) => {
-                if (elapsedSec >= m * 60 && !announcedElapsedMins.has(m)) {
-                  announcedElapsedMins.add(m);
-                  reachedMin = m;
-                }
-              });
+              if (milestoneMin >= 5 && !announcedElapsedMins.has(milestoneMin)) {
+                announcedElapsedMins.add(milestoneMin);
+                reachedMin = milestoneMin;
+              }
 
               if (reachedMin > 0) {
-                playElapsedMilestoneChime(focusAudioCfg.elapsedVol, reachedMin);
-                speakParts.push(`${reachedMin}分経過`);
-                speakVol = Math.max(speakVol, focusAudioCfg.elapsedVol);
+                if (document.hidden) {
+                  // バックグラウンド／画面ロック中：10分＝プー、5分＝トントン
+                  playElapsedPatternWav(focusAudioCfg.elapsedVol, reachedMin);
+                } else {
+                  // フォアグラウンド（画面表示中）：チャイム＋読み上げ
+                  playElapsedMilestoneChime(focusAudioCfg.elapsedVol);
+                  speakParts.push(`${reachedMin}分経過`);
+                  speakVol = Math.max(speakVol, focusAudioCfg.elapsedVol);
+                }
               } else {
-                const isPre3Sec = milestones.some((m) => {
-                  const target = m * 60;
-                  return elapsedSec >= target - 3 && elapsedSec < target;
-                });
-                if (isPre3Sec) {
+                const remToNext5m = 300 - (curElapsed % 300);
+                if (remToNext5m >= 1 && remToNext5m <= 3) {
                   playPreWarningTick(focusAudioCfg.elapsedVol, 'elapsed');
                 } else {
                   playMeditationSandTick(focusAudioCfg.elapsedVol);
@@ -7399,7 +7321,7 @@
             }
           }
 
-          if (speakParts.length > 0) {
+          if (speakParts.length > 0 && !document.hidden) {
             speakFocusJapanese(speakParts.join('。'), speakVol);
           }
         }
