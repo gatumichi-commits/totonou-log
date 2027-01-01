@@ -7117,69 +7117,58 @@
           playSimpleTone(isZeroSec ? 1760 : 1318.51, 0.36, peak, 0, 'sine');
         }
 
-      // バックグラウンド用：10分＝「プー」、5分＝「トントン」のWAVパターン音を合成再生（上限なし）
+     // バックグラウンド用：10分＝「プー」、5分＝「トントン」をWeb Audio APIで確実に再生（上限なし）
         function playElapsedPatternWav(volPct, milestoneMin) {
-          const vol = Math.max(0, Math.min(100, Number(volPct) || 0)) / 100;
-          if (vol <= 0 || milestoneMin < 5) return;
+          const peak = volToGain(volPct, 0.36);
+          if (peak <= 0 || milestoneMin < 5) return;
+          const ctx = ensureFocusAudioCtx();
+          if (!ctx) return;
           try {
-            const sr = 22050;
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime + 0.04;
             const tens = Math.floor(milestoneMin / 10);
             const hasFive = (milestoneMin % 10) >= 5;
-            const events = [];
-            let cursor = 0.05;
+            let cursor = 0;
+
+            const scheduleNote = (freq, dur, offset, gainPeak, type) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = type;
+              osc.frequency.setValueAtTime(freq, now + offset);
+              gain.gain.setValueAtTime(0.0001, now + offset);
+              gain.gain.exponentialRampToValueAtTime(gainPeak, now + offset + 0.015);
+              gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur + 0.02);
+            };
 
             // 10分ごとに「プー」（440Hz・0.38秒）
             for (let i = 0; i < tens; i += 1) {
-              events.push({ kind: 'puu', start: cursor, dur: 0.38 });
+              scheduleNote(440, 0.38, cursor, peak, 'sine');
+              scheduleNote(880, 0.38, cursor, peak * 0.25, 'sine');
               cursor += 0.56;
             }
             // 端数の5分で「トントン」（784Hz・短い2連打）
             if (hasFive) {
               if (tens > 0) cursor += 0.06;
-              events.push({ kind: 'ton', start: cursor, dur: 0.075 });
-              cursor += 0.14;
-              events.push({ kind: 'ton', start: cursor, dur: 0.075 });
-              cursor += 0.18;
+              scheduleNote(784, 0.09, cursor, peak * 1.15, 'triangle');
+              cursor += 0.15;
+              scheduleNote(784, 0.09, cursor, peak * 1.15, 'triangle');
             }
-
-            const totalSamples = Math.max(1, Math.ceil((cursor + 0.1) * sr));
-            const samples = new Float32Array(totalSamples);
-
-            events.forEach((ev) => {
-              const sIdx = Math.floor(ev.start * sr);
-              const len = Math.floor(ev.dur * sr);
-              for (let i = 0; i < len && sIdx + i < totalSamples; i += 1) {
-                const t = i / sr;
-                const p = i / len;
-                if (ev.kind === 'puu') {
-                  const env = Math.min(1, t / 0.025) * Math.min(1, (ev.dur - t) / 0.05);
-                  const wave = Math.sin(2 * Math.PI * 440 * t) * 0.72 + Math.sin(2 * Math.PI * 880 * t) * 0.16;
-                  samples[sIdx + i] += wave * env * 0.42;
-                } else {
-                  const env = Math.min(1, t / 0.008) * Math.pow(1 - p, 2.2);
-                  const wave = Math.sin(2 * Math.PI * 784 * t) * 0.8 + Math.sin(2 * Math.PI * 1174.66 * t) * 0.2;
-                  samples[sIdx + i] += wave * env * 0.48;
-                }
-              }
-            });
-
-            const url = URL.createObjectURL(encodeWavBlob(samples, sr));
-            const audio = new Audio(url);
-            audio.volume = Math.min(1, vol);
-            audio.onended = () => URL.revokeObjectURL(url);
-            audio.play().catch(() => URL.revokeObjectURL(url));
           } catch (_err) {}
         }
 
         // フォアグラウンド用：5分経過の軽めチャイム（読み上げの前に1回鳴らす）
         function playElapsedMilestoneChime(volPct) {
-          const peak = volToGain(volPct, 0.24);
+          const peak = volToGain(volPct, 0.28);
           playSimpleTone(783.99, 0.16, peak, 0, 'triangle');
         }
 
-        // ② 瞑想風：1秒ごとにやさしい砂音の刻み
+        // ② 瞑想風：1秒ごとにやさしい砂音の刻み（時報と同じ体感音量に調整）
         function playMeditationSandTick(volPct) {
-          const peak = volToGain(volPct, 0.28);
+          const peak = volToGain(volPct, 0.9);
           if (peak <= 0) return;
           const ctx = ensureFocusAudioCtx();
           if (!ctx) return;
@@ -7201,7 +7190,7 @@
             const filter = ctx.createBiquadFilter();
             filter.type = 'bandpass';
             filter.frequency.setValueAtTime(1850, now);
-            filter.Q.setValueAtTime(1.4, now);
+            filter.Q.setValueAtTime(1.1, now);
 
             const gain = ctx.createGain();
             gain.gain.setValueAtTime(0.0001, now);
