@@ -1732,7 +1732,49 @@
           ← 今日へ
         </button>
       </header>
-
+<!-- 新しい掃除カードの追加（折りたたみ） -->
+      <details id="cleaning-addDetails" class="group rounded-3xl bg-white shadow-sm ring-1 ring-slate-200/90">
+        <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-xs font-extrabold text-slate-800 select-none [&::-webkit-details-marker]:hidden">
+          <span>＋ 掃除カードを追加</span>
+          <span class="text-[10px] font-bold text-slate-400 transition-transform duration-200 group-open:rotate-180">▼</span>
+        </summary>
+        <div class="flex flex-col gap-2 border-t border-slate-100 px-4 pt-3 pb-4">
+          <input
+            id="cleaning-newName"
+            type="text"
+            maxlength="24"
+            placeholder="場所名（例：玄関、ベランダ）"
+            class="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+          />
+          <input
+            id="cleaning-newHint"
+            type="text"
+            maxlength="60"
+            placeholder="サブ内容（例：たたき掃き・靴の整理）"
+            class="min-h-[40px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-emerald-500 focus:bg-white"
+          />
+          <div class="flex items-center gap-2">
+            <label for="cleaning-newDays" class="shrink-0 text-xs font-bold text-slate-600">目安日数</label>
+            <input
+              id="cleaning-newDays"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="90"
+              value="7"
+              class="min-h-[38px] w-20 rounded-xl border border-slate-200 bg-slate-50 px-2.5 text-right text-xs font-extrabold text-slate-900 tabular-nums outline-none focus:border-emerald-500 focus:bg-white"
+            />
+            <span class="text-xs font-bold text-slate-500">日</span>
+            <button
+              id="cleaning-addBtn"
+              type="button"
+              class="ml-auto min-h-[38px] rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white shadow-sm active:scale-95 hover:bg-emerald-500"
+            >
+              追加する
+            </button>
+          </div>
+        </div>
+      </details>
       <section id="cleaning-list" class="flex flex-col gap-2.5"></section>
     </div>
   </div>
@@ -10452,13 +10494,7 @@
           }
           const cleaned = saved.filter((a) => a && a.id !== 'car');
           const existingIds = new Set(cleaned.map((a) => a.id));
-          const missing = DEFAULT_AREAS.filter((a) => !existingIds.has(a.id));
-          if (missing.length > 0 || cleaned.length !== saved.length) {
-            const merged = [...cleaned, ...missing.map((a) => ({ ...a }))];
-            writeJsonStorage(CLEANING_KEY, merged);
-            return merged;
-          }
-          return cleaned;
+         return saved.filter((a) => a && a.id !== 'car');
         }
 
         function saveAreas(areas) {
@@ -10631,9 +10667,53 @@
           }
         }
 
+       let editingId = null;
+
+        function escHtml(str) {
+          return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        // 新しい掃除カードの追加フォーム
+        const addDetailsEl = document.getElementById('cleaning-addDetails');
+        const newNameEl = document.getElementById('cleaning-newName');
+        const newHintEl = document.getElementById('cleaning-newHint');
+        const newDaysEl = document.getElementById('cleaning-newDays');
+        const addBtnEl = document.getElementById('cleaning-addBtn');
+
+        if (addBtnEl) {
+          addBtnEl.addEventListener('click', () => {
+            const name = (newNameEl ? newNameEl.value : '').trim();
+            const hint = (newHintEl ? newHintEl.value : '').trim();
+            const targetDays = Math.min(90, Math.max(1, Number(newDaysEl ? newDaysEl.value : 7) || 7));
+            if (!name) {
+              showToast('場所名を入力してください');
+              return;
+            }
+            const areas = loadAreas();
+            areas.push({
+              id: `custom_${Date.now()}`,
+              name,
+              hint: hint || '5分だけ触ってリセット',
+              targetDays,
+              lastDone: '',
+            });
+            saveAreas(areas);
+            if (newNameEl) newNameEl.value = '';
+            if (newHintEl) newHintEl.value = '';
+            if (newDaysEl) newDaysEl.value = '7';
+            if (addDetailsEl) addDetailsEl.open = false;
+            renderCleaningView();
+            showToast(`🧹 「${name}」を追加しました`);
+          });
+        }
+
         function renderCleaningView() {
-          renderBoardMini();
-          renderWeeklyCleaningStrip();
+          if (typeof renderBoardMini === 'function') renderBoardMini();
+          if (typeof renderWeeklyCleaningStrip === 'function') renderWeeklyCleaningStrip();
           if (!listEl) return;
           const areas = loadAreas();
           const todayKey = toDateKey(new Date());
@@ -10643,58 +10723,142 @@
             const days = getElapsedDays(area.lastDone);
             const st = getStatusMeta(days, area.targetDays);
             const daysText = days === null ? 'まだ記録なし' : days === 0 ? '今日リセット済' : `${days}日経過`;
+            const isEditing = editingId === area.id;
 
             const card = document.createElement('div');
             card.className = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90';
-            card.innerHTML = `
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2">
-                    <span class="text-sm font-extrabold text-slate-900">${area.name}</span>
-                    <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${st.cls}">${st.label}</span>
+
+            if (isEditing) {
+              card.innerHTML = `
+                <div class="flex flex-col gap-2">
+                  <div class="text-[11px] font-extrabold text-slate-500">✏️ カードを編集</div>
+                  <input
+                    type="text"
+                    data-edit-name
+                    maxlength="24"
+                    value="${escHtml(area.name)}"
+                    placeholder="場所名（例：キッチン）"
+                    class="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-extrabold text-slate-900 outline-none focus:border-emerald-500 focus:bg-white"
+                  />
+                  <input
+                    type="text"
+                    data-edit-hint
+                    maxlength="60"
+                    value="${escHtml(area.hint || '')}"
+                    placeholder="サブ内容（例：シンク・コンロ拭き／生ゴミ）"
+                    class="min-h-[38px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-xs font-medium text-slate-700 outline-none focus:border-emerald-500 focus:bg-white"
+                  />
+                  <div class="mt-1 flex items-center justify-between gap-1.5">
+                    <button type="button" data-delete="1" class="min-h-[36px] rounded-xl bg-rose-50 px-3 text-xs font-extrabold text-rose-600 ring-1 ring-rose-200 active:scale-95">削除</button>
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-cancel="1" class="min-h-[36px] rounded-xl bg-slate-100 px-3 text-xs font-extrabold text-slate-600 ring-1 ring-slate-200 active:scale-95">戻る</button>
+                      <button type="button" data-save="1" class="min-h-[36px] rounded-xl bg-emerald-600 px-4 text-xs font-extrabold text-white shadow-sm active:scale-95">保存</button>
+                    </div>
                   </div>
-                  <p class="mt-0.5 text-[11px] font-medium text-slate-500">${area.hint}</p>
                 </div>
-                <div class="shrink-0 text-right">
-                  <div class="text-base font-extrabold text-slate-900 tabular-nums">${daysText}</div>
-                  <div class="text-[10px] font-bold text-slate-400 tabular-nums">目安 ${area.targetDays}日</div>
-                </div>
-              </div>
-              <div class="mt-3 flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5">
-                  <button type="button" data-adj="-2" class="min-h-[34px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-95">目安 -2日</button>
-                  <button type="button" data-adj="2" class="min-h-[34px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-95">目安 +2日</button>
-                </div>
-                <button type="button" data-done="1" class="min-h-[36px] rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm transition active:scale-95 hover:bg-emerald-500">
-                  ✓ 5分リセット
-                </button>
-              </div>
-            `;
+              `;
 
-            card.querySelectorAll('[data-adj]').forEach((btn) => {
-              btn.addEventListener('click', () => {
-                const delta = Number(btn.getAttribute('data-adj')) || 0;
-                const next = loadAreas().map((it) =>
-                  it.id === area.id
-                    ? { ...it, targetDays: Math.min(90, Math.max(1, (Number(it.targetDays) || 7) + delta)) }
-                    : it
-                );
-                saveAreas(next);
-                renderCleaningView();
-                showToast(`${area.name}の目安を調整しました`);
-              });
-            });
+              const saveBtn = card.querySelector('[data-save]');
+              const cancelBtn = card.querySelector('[data-cancel]');
+              const delBtn = card.querySelector('[data-delete]');
+              const nameInput = card.querySelector('[data-edit-name]');
+              const hintInput = card.querySelector('[data-edit-hint]');
 
-            const doneBtn = card.querySelector('[data-done]');
-            if (doneBtn) {
-              doneBtn.addEventListener('click', () => {
-                const next = loadAreas().map((it) =>
-                  it.id === area.id ? { ...it, lastDone: todayKey } : it
-                );
-                saveAreas(next);
-                renderCleaningView();
-                showToast(`🧹 ${area.name}をリセットしました`);
+              if (saveBtn) {
+                saveBtn.addEventListener('click', () => {
+                  const nextName = (nameInput ? nameInput.value : '').trim();
+                  const nextHint = (hintInput ? hintInput.value : '').trim();
+                  if (!nextName) {
+                    showToast('場所名を入力してください');
+                    return;
+                  }
+                  const next = loadAreas().map((it) =>
+                    it.id === area.id ? { ...it, name: nextName, hint: nextHint } : it
+                  );
+                  saveAreas(next);
+                  editingId = null;
+                  renderCleaningView();
+                  showToast(`✏️ 「${nextName}」を更新しました`);
+                });
+              }
+
+              if (cancelBtn) {
+                cancelBtn.addEventListener('click', () => {
+                  editingId = null;
+                  renderCleaningView();
+                });
+              }
+
+              if (delBtn) {
+                delBtn.addEventListener('click', () => {
+                  if (!window.confirm(`「${area.name}」のカードを削除しますか？`)) return;
+                  const next = loadAreas().filter((it) => it.id !== area.id);
+                  saveAreas(next);
+                  editingId = null;
+                  renderCleaningView();
+                  showToast(`🗑️ 「${area.name}」を削除しました`);
+                });
+              }
+            } else {
+              card.innerHTML = `
+                <div class="flex items-start justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <span class="text-sm font-extrabold text-slate-900">${escHtml(area.name)}</span>
+                      <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${st.cls}">${st.label}</span>
+                      <button type="button" data-edit="1" class="rounded-lg bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-500 active:scale-95">✏️ 編集</button>
+                    </div>
+                    <p class="mt-0.5 text-[11px] font-medium text-slate-500">${escHtml(area.hint || '')}</p>
+                  </div>
+                  <div class="shrink-0 text-right">
+                    <div class="text-base font-extrabold text-slate-900 tabular-nums">${daysText}</div>
+                    <div class="text-[10px] font-bold text-slate-400 tabular-nums">目安 ${area.targetDays}日</div>
+                  </div>
+                </div>
+                <div class="mt-3 flex items-center justify-between gap-2">
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" data-adj="-2" class="min-h-[34px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-95">目安 -2日</button>
+                    <button type="button" data-adj="2" class="min-h-[34px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-95">目安 +2日</button>
+                  </div>
+                  <button type="button" data-done="1" class="min-h-[36px] rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm transition active:scale-95 hover:bg-emerald-500">
+                    ✓ 5分リセット
+                  </button>
+                </div>
+              `;
+
+              const editBtn = card.querySelector('[data-edit]');
+              if (editBtn) {
+                editBtn.addEventListener('click', () => {
+                  editingId = area.id;
+                  renderCleaningView();
+                });
+              }
+
+              card.querySelectorAll('[data-adj]').forEach((btn) => {
+                btn.addEventListener('click', () => {
+                  const delta = Number(btn.getAttribute('data-adj')) || 0;
+                  const next = loadAreas().map((it) =>
+                    it.id === area.id
+                      ? { ...it, targetDays: Math.min(90, Math.max(1, (Number(it.targetDays) || 7) + delta)) }
+                      : it
+                  );
+                  saveAreas(next);
+                  renderCleaningView();
+                  showToast(`${area.name}の目安を調整しました`);
+                });
               });
+
+              const doneBtn = card.querySelector('[data-done]');
+              if (doneBtn) {
+                doneBtn.addEventListener('click', () => {
+                  const next = loadAreas().map((it) =>
+                    it.id === area.id ? { ...it, lastDone: todayKey } : it
+                  );
+                  saveAreas(next);
+                  renderCleaningView();
+                  showToast(`🧹 ${area.name}をリセットしました`);
+                });
+              }
             }
 
             listEl.appendChild(card);
