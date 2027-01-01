@@ -7157,6 +7157,45 @@
               cursor += 0.15;
               scheduleNote(784, 0.09, cursor, peak * 1.15, 'triangle');
             }
+        function playElapsedPatternWav(volPct, milestoneMin) {
+          const peak = volToGain(volPct, 0.24);
+          if (peak <= 0 || milestoneMin < 5) return;
+          const ctx = ensureFocusAudioCtx();
+          if (!ctx) return;
+          try {
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const now = ctx.currentTime + 0.04;
+            const tens = Math.floor(milestoneMin / 10);
+            const hasFive = (milestoneMin % 10) >= 5;
+            let cursor = 0;
+
+            const scheduleBeep = (freq, dur, offset, gainPeak) => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = 'square';
+              osc.frequency.setValueAtTime(freq, now + offset);
+              gain.gain.setValueAtTime(0.0001, now + offset);
+              gain.gain.linearRampToValueAtTime(gainPeak, now + offset + 0.008);
+              gain.gain.setValueAtTime(gainPeak, now + offset + Math.max(0.01, dur - 0.012));
+              gain.gain.linearRampToValueAtTime(0.0001, now + offset + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur + 0.02);
+            };
+
+            // 10分ごとに「プー」（523Hz・電子長音、間を広めに確保）
+            for (let i = 0; i < tens; i += 1) {
+              scheduleBeep(523.25, 0.36, cursor, peak);
+              cursor += 0.80;
+            }
+            // 端数の5分で「トントン」（1318Hz・電子短音2連打）
+            if (hasFive) {
+              if (tens > 0) cursor += 0.10;
+              scheduleBeep(1318.5, 0.075, cursor, peak * 0.9);
+              cursor += 0.16;
+              scheduleBeep(1318.5, 0.075, cursor, peak * 0.9);
+            }
           } catch (_err) {}
         }
 
