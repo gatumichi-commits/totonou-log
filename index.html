@@ -124,6 +124,19 @@
     <section id="board-countdownBar" aria-label="カウントダウン" class="px-0.5 py-0.5">
       <div id="board-countdownGrid" class="grid grid-cols-6 gap-x-1"></div>
     </section>
+    <!-- 🧹 1週間お掃除スケジュール帯（天気の7列と連動・コンパクト） -->
+    <section
+      id="board-cleaningWeekBar"
+      data-open-view="cleaning"
+      aria-label="1週間の掃除予定"
+      class="cursor-pointer rounded-2xl bg-white px-2 py-1.5 shadow-sm ring-1 ring-slate-200/90 transition active:scale-[0.99]"
+    >
+      <div class="mb-1 flex items-center justify-between px-0.5 text-[10px] font-extrabold text-slate-600">
+        <span>🧹 今週のお掃除目安</span>
+        <span class="text-[9px] font-bold text-emerald-700">一覧へ →</span>
+      </div>
+      <div id="board-cleaningWeekGrid" class="grid grid-cols-7 gap-1 text-center"></div>
+    </section>
     <!-- 高知県の1週間天気（日付バーと同程度のコンパクト帯） -->
     <section
       id="board-kochiWeatherBar"
@@ -1702,45 +1715,51 @@
     </div>
   </div>
   <!-- =========================================================
+       ビュー11: ゆる掃除管理（MVP）
+       ========================================================= -->
+  <div id="view-cleaning" class="hidden min-h-[100dvh] w-full bg-slate-100">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <header class="flex items-center justify-between gap-2 rounded-3xl bg-slate-900 p-4 text-white shadow-md">
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight">🧹 ゆる掃除管理</h1>
+          <p class="mt-0.5 text-xs text-slate-300">5分触ったらリセット／目安は体感で微調整</p>
+        </div>
+        <button
+          type="button"
+          data-open-view="today"
+          class="shrink-0 rounded-xl bg-white/15 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+        >
+          ← 今日へ
+        </button>
+      </header>
+
+      <section id="cleaning-list" class="flex flex-col gap-2.5"></section>
+    </div>
+  </div>
+  <!-- =========================================================
        下部固定ナビゲーションドック（全ビュー共通・7タブ）
        ========================================================= -->
  <nav id="board-bottomNav" class="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
-    <div class="mx-auto grid max-w-md grid-cols-9 gap-0.5">
+    <div class="mx-auto grid max-w-md grid-cols-5 gap-1">
       <button type="button" data-nav-view="today" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95">
         <span class="text-base leading-none">📋</span>
-        <span class="mt-1 text-[9px] font-extrabold">今日</span>
-      </button>
-      <button type="button" data-nav-view="summary" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
-        <span class="text-base leading-none">📅</span>
-        <span class="mt-1 text-[9px] font-bold">まとめ</span>
+        <span class="mt-1 text-[10px] font-extrabold">今日</span>
       </button>
       <button type="button" data-nav-view="expense" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">💴</span>
-        <span class="mt-1 text-[9px] font-bold">支出</span>
-      </button>
-      <button type="button" data-nav-view="meditation" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
-        <span class="text-base leading-none">🕯️</span>
-        <span class="mt-1 text-[9px] font-bold">瞑想</span>
-      </button>
-      <button type="button" data-nav-view="stretch" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
-        <span class="text-base leading-none">🧘</span>
-        <span class="mt-1 text-[9px] font-bold">体操</span>
-      </button>
-      <button type="button" data-nav-view="abs" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
-        <span class="text-base leading-none">💪</span>
-        <span class="mt-1 text-[9px] font-bold">腹筋</span>
+        <span class="mt-1 text-[10px] font-bold">支出</span>
       </button>
       <button type="button" data-nav-view="pomodoro" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">🔥</span>
-        <span class="mt-1 text-[9px] font-bold">集中</span>
+        <span class="mt-1 text-[10px] font-bold">集中</span>
       </button>
       <button type="button" data-nav-view="shopping" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">🛒</span>
-        <span class="mt-1 text-[9px] font-bold">買物</span>
+        <span class="mt-1 text-[10px] font-bold">買物</span>
       </button>
-     <button type="button" data-nav-view="break90" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
+      <button type="button" data-nav-view="break90" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95">
         <span class="text-base leading-none">⏳</span>
-        <span class="mt-1 text-[9px] font-bold">休憩</span>
+        <span class="mt-1 text-[10px] font-bold">休憩</span>
       </button>
     </div>
   </nav>
@@ -1936,6 +1955,7 @@
        'totonouMedReviewsV1',
         'totonouWorkGenresV1',
         'totonouWorkLogsV1',
+        'totonouCleaningV1',
       ];
 
       // 旧バージョン（version 1）キーから最新キーへの自動変換マップ
@@ -2501,7 +2521,8 @@
         pomodoro: document.getElementById('view-pomodoro'),
         shopping: document.getElementById('view-shopping'),
        break90: document.getElementById('view-break90'),
-        worklog: document.getElementById('view-worklog'),
+      worklog: document.getElementById('view-worklog'),
+        cleaning: document.getElementById('view-cleaning'),
       };
       const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
       const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
@@ -4219,9 +4240,12 @@
                 .join(' / ');
               return [
                 `- 🎯 作業ジャンル別（${dayLogs.length}件）：${genreLine}`,
-                `- 🕒 行動タイムライン：${timelineLine}`,
+             `- 🕒 行動タイムライン：${timelineLine}`,
               ];
             })(),
+            ...(typeof window.__getCleaningCoachLine === 'function'
+              ? window.__getCleaningCoachLine(targetKey)
+              : []),
             ...(() => {
               const mcMap = readJsonStorage('totonouPomoMetacogV1', {});
               const mcList = mcMap && typeof mcMap === 'object' && Array.isArray(mcMap[targetKey]) ? mcMap[targetKey] : [];
@@ -10394,9 +10418,313 @@
         initShoppingModule();
         initBreak90Module();
         initWorkLogModule();
-        initPomoUxHelpers();
+     initPomoUxHelpers();
+        initCleaningModule();
         switchView('today');
       };
+
+      // =========================================================
+      // モジュール9: ゆる掃除管理（MVP：経過日数＋微調整＋ジャーナル出力）
+      // =========================================================
+      function initCleaningModule() {
+        const CLEANING_KEY = 'totonouCleaningV1';
+        const DEFAULT_AREAS = [
+          { id: 'kitchen', name: 'キッチン', hint: 'シンク・コンロ拭き／生ゴミ', targetDays: 5, lastDone: '' },
+          { id: 'toilet', name: 'トイレ', hint: '便器・床のさっと拭き', targetDays: 5, lastDone: '' },
+          { id: 'bath', name: 'お風呂', hint: '排水口・壁の流し', targetDays: 5, lastDone: '' },
+          { id: 'living', name: 'リビング', hint: '床のコロコロ・掃除機（動線だけでもOK）', targetDays: 10, lastDone: '' },
+          { id: 'stairs', name: '階段', hint: '踏面のホコリ取り・手すり拭き', targetDays: 10, lastDone: '' },
+         { id: 'room', name: '部屋', hint: '床・机まわりの5分リセット', targetDays: 10, lastDone: '' },
+          { id: 'car_interior', name: '営業車：車内清掃', hint: 'ゴミ回収・ダッシュボード拭き・足元', targetDays: 7, lastDone: '' },
+          { id: 'car_glass', name: '営業車：窓ガラス清掃', hint: '内窓の曇り拭き・外窓の虫や油膜落とし', targetDays: 14, lastDone: '' },
+          { id: 'car_body', name: '営業車：車体清掃', hint: '洗車機・泥はねや鳥フンの水洗い', targetDays: 21, lastDone: '' },
+        ];
+
+        const listEl = document.getElementById('cleaning-list');
+        const miniSummaryEl = document.getElementById('board-cleaningSummary');
+        const miniBadgeEl = document.getElementById('board-cleaningBadge');
+
+        function loadAreas() {
+          const saved = readJsonStorage(CLEANING_KEY, null);
+          if (!Array.isArray(saved) || saved.length === 0) {
+            writeJsonStorage(CLEANING_KEY, DEFAULT_AREAS);
+            return DEFAULT_AREAS.map((a) => ({ ...a }));
+          }
+          const cleaned = saved.filter((a) => a && a.id !== 'car');
+          const existingIds = new Set(cleaned.map((a) => a.id));
+          const missing = DEFAULT_AREAS.filter((a) => !existingIds.has(a.id));
+          if (missing.length > 0 || cleaned.length !== saved.length) {
+            const merged = [...cleaned, ...missing.map((a) => ({ ...a }))];
+            writeJsonStorage(CLEANING_KEY, merged);
+            return merged;
+          }
+          return cleaned;
+        }
+
+        function saveAreas(areas) {
+          writeJsonStorage(CLEANING_KEY, areas);
+        }
+
+        function getElapsedDays(lastDone) {
+          if (!lastDone) return null;
+          const today = parseDateKey(toDateKey(new Date()));
+          const last = parseDateKey(lastDone);
+          return Math.max(0, Math.round((today - last) / 86400000));
+        }
+
+        function getStatusMeta(days, targetDays) {
+          if (days === null) {
+            return { label: '未記録', rank: 1, cls: 'bg-slate-100 text-slate-600 ring-slate-200' };
+          }
+          if (days > Math.ceil(targetDays * 1.2)) {
+            return { label: '限界', rank: 3, cls: 'bg-rose-50 text-rose-700 ring-rose-200' };
+          }
+          if (days >= Math.floor(targetDays * 0.8)) {
+            return { label: 'そろそろ', rank: 2, cls: 'bg-amber-50 text-amber-800 ring-amber-200' };
+          }
+          return { label: 'OK', rank: 0, cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200' };
+        }
+
+      function renderBoardMini() {
+          if (!miniSummaryEl || !miniBadgeEl) return;
+          const dueListEl = document.getElementById('board-cleaningDueList');
+          const areas = loadAreas();
+          const todayKey = toDateKey(new Date());
+          const alerts = [];
+          areas.forEach((a) => {
+            const days = getElapsedDays(a.lastDone);
+            const st = getStatusMeta(days, a.targetDays);
+            if (st.rank >= 2) {
+              alerts.push({ id: a.id, name: a.name, days, label: st.label, rank: st.rank, cls: st.cls });
+            }
+          });
+          alerts.sort((a, b) => b.rank - a.rank || (b.days || 0) - (a.days || 0));
+
+          if (dueListEl) dueListEl.innerHTML = '';
+
+          if (alerts.length === 0) {
+            miniBadgeEl.textContent = 'すべてOK';
+            miniBadgeEl.className = 'shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700';
+            miniSummaryEl.textContent = '今日やるべき掃除はなし！余力があれば5分リセットでOK';
+            miniSummaryEl.classList.remove('hidden');
+            if (dueListEl) dueListEl.classList.add('hidden');
+            return;
+          }
+
+          const hasLimit = alerts.some((x) => x.rank === 3);
+          miniBadgeEl.textContent = `今日やる ${alerts.length}か所`;
+          miniBadgeEl.className = hasLimit
+            ? 'shrink-0 rounded-full bg-rose-50 px-2.5 py-0.5 text-[10px] font-extrabold text-rose-700'
+            : 'shrink-0 rounded-full bg-amber-50 px-2.5 py-0.5 text-[10px] font-extrabold text-amber-800';
+
+          if (!dueListEl) {
+            miniSummaryEl.textContent =
+              alerts
+                .slice(0, 3)
+                .map((x) => `${x.name}(${x.days}日)`)
+                .join(' ／ ') + (alerts.length > 3 ? ` ほか${alerts.length - 3}件` : '');
+            return;
+          }
+
+          miniSummaryEl.textContent = alerts.length > 3 ? `ほか ${alerts.length - 3}か所もそろそろです` : '';
+          miniSummaryEl.classList.toggle('hidden', alerts.length <= 3);
+          dueListEl.classList.remove('hidden');
+
+          alerts.slice(0, 3).forEach((item) => {
+            const li = document.createElement('li');
+            li.className = 'flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/80';
+            li.innerHTML = `
+              <div class="flex min-w-0 flex-1 items-center gap-2">
+                <span class="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${item.cls}">${item.label}</span>
+                <span class="truncate text-xs font-extrabold text-slate-800">${item.name}</span>
+                <span class="shrink-0 text-[10px] font-bold text-slate-400 tabular-nums">${item.days}日</span>
+              </div>
+              <button type="button" class="shrink-0 rounded-xl bg-emerald-600 px-2.5 py-1 text-[11px] font-extrabold text-white transition active:scale-95 hover:bg-emerald-500">
+                ✓ 済
+              </button>
+            `;
+            const btn = li.querySelector('button');
+            if (btn) {
+              btn.addEventListener('click', () => {
+                const next = loadAreas().map((it) =>
+                  it.id === item.id ? { ...it, lastDone: todayKey } : it
+                );
+                saveAreas(next);
+                renderCleaningView();
+                showToast(`🧹 ${item.name}をリセットしました`);
+              });
+            }
+            dueListEl.appendChild(li);
+          });
+        }
+
+       const SHORT_NAMES = {
+          kitchen: 'ｷｯﾁﾝ',
+          toilet: 'ﾄｲﾚ',
+          bath: '風呂',
+          living: 'ﾘﾋﾞﾝｸﾞ',
+          stairs: '階段',
+          room: '部屋',
+          car: '営業車',
+          car_interior: '車内',
+          car_glass: '車窓',
+          car_body: '車体',
+        };
+
+        function renderWeeklyCleaningStrip() {
+          const gridEl = document.getElementById('board-cleaningWeekGrid');
+          if (!gridEl) return;
+          const areas = loadAreas();
+          const buckets = Array.from({ length: 7 }, () => []);
+
+          areas.forEach((a) => {
+            const days = getElapsedDays(a.lastDone);
+            const target = Math.max(1, Number(a.targetDays) || 7);
+            const shortName = SHORT_NAMES[a.id] || String(a.name || '').slice(0, 3);
+            if (days === null) {
+              buckets[0].push({ name: shortName, urgent: false });
+              return;
+            }
+            const diff = target - days;
+            if (diff <= 0) {
+              buckets[0].push({ name: shortName, urgent: diff < 0 });
+            } else if (diff >= 1 && diff <= 6) {
+              buckets[diff].push({ name: shortName, urgent: false });
+            }
+          });
+
+          gridEl.innerHTML = '';
+          const today = new Date();
+          for (let i = 0; i < 7; i += 1) {
+            const dt = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+            const dayLabel = i === 0 ? '今日' : i === 1 ? '明日' : `${dt.getMonth() + 1}/${dt.getDate()}`;
+            const items = buckets[i];
+            const isToday = i === 0;
+
+            const cell = document.createElement('div');
+            cell.className = isToday
+              ? 'flex min-h-[42px] flex-col items-center justify-start gap-0.5 rounded-xl bg-emerald-50/90 px-0.5 py-1 ring-1 ring-emerald-200'
+              : 'flex min-h-[42px] flex-col items-center justify-start gap-0.5 rounded-xl bg-slate-50 px-0.5 py-1';
+
+            let bodyHtml = '';
+            if (items.length === 0) {
+              bodyHtml = '<span class="mt-1 text-[9px] font-bold text-slate-300">-</span>';
+            } else {
+              const shown = items.slice(0, 2);
+              bodyHtml = shown
+                .map((it) => {
+                  const chipCls = it.urgent
+                    ? 'bg-rose-500 text-white'
+                    : isToday
+                      ? 'bg-amber-400 text-slate-950'
+                      : 'bg-slate-200/90 text-slate-700';
+                  return `<span class="w-full truncate rounded px-0.5 text-[8px] font-extrabold leading-[13px] ${chipCls}">${it.name}</span>`;
+                })
+                .join('');
+              if (items.length > 2) {
+                bodyHtml += `<span class="text-[7px] font-extrabold leading-none text-slate-400">+${items.length - 2}</span>`;
+              }
+            }
+
+            cell.innerHTML = `<span class="text-[8px] font-extrabold leading-none ${isToday ? 'text-emerald-700' : 'text-slate-400'}">${dayLabel}</span>${bodyHtml}`;
+            gridEl.appendChild(cell);
+          }
+        }
+
+        function renderCleaningView() {
+          renderBoardMini();
+          renderWeeklyCleaningStrip();
+          if (!listEl) return;
+          const areas = loadAreas();
+          const todayKey = toDateKey(new Date());
+          listEl.innerHTML = '';
+
+          areas.forEach((area) => {
+            const days = getElapsedDays(area.lastDone);
+            const st = getStatusMeta(days, area.targetDays);
+            const daysText = days === null ? 'まだ記録なし' : days === 0 ? '今日リセット済' : `${days}日経過`;
+
+            const card = document.createElement('div');
+            card.className = 'rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90';
+            card.innerHTML = `
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2">
+                    <span class="text-sm font-extrabold text-slate-900">${area.name}</span>
+                    <span class="rounded-full px-2 py-0.5 text-[10px] font-extrabold ring-1 ${st.cls}">${st.label}</span>
+                  </div>
+                  <p class="mt-0.5 text-[11px] font-medium text-slate-500">${area.hint}</p>
+                </div>
+                <div class="shrink-0 text-right">
+                  <div class="text-base font-extrabold text-slate-900 tabular-nums">${daysText}</div>
+                  <div class="text-[10px] font-bold text-slate-400 tabular-nums">目安 ${area.targetDays}日</div>
+                </div>
+              </div>
+              <div class="mt-3 flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <button type="button" data-adj="-2" class="min-h-[34px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-95">目安 -2日</button>
+                  <button type="button" data-adj="2" class="min-h-[34px] rounded-xl bg-slate-100 px-2.5 text-[11px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-95">目安 +2日</button>
+                </div>
+                <button type="button" data-done="1" class="min-h-[36px] rounded-xl bg-emerald-600 px-3.5 text-xs font-extrabold text-white shadow-sm transition active:scale-95 hover:bg-emerald-500">
+                  ✓ 5分リセット
+                </button>
+              </div>
+            `;
+
+            card.querySelectorAll('[data-adj]').forEach((btn) => {
+              btn.addEventListener('click', () => {
+                const delta = Number(btn.getAttribute('data-adj')) || 0;
+                const next = loadAreas().map((it) =>
+                  it.id === area.id
+                    ? { ...it, targetDays: Math.min(90, Math.max(1, (Number(it.targetDays) || 7) + delta)) }
+                    : it
+                );
+                saveAreas(next);
+                renderCleaningView();
+                showToast(`${area.name}の目安を調整しました`);
+              });
+            });
+
+            const doneBtn = card.querySelector('[data-done]');
+            if (doneBtn) {
+              doneBtn.addEventListener('click', () => {
+                const next = loadAreas().map((it) =>
+                  it.id === area.id ? { ...it, lastDone: todayKey } : it
+                );
+                saveAreas(next);
+                renderCleaningView();
+                showToast(`🧹 ${area.name}をリセットしました`);
+              });
+            }
+
+            listEl.appendChild(card);
+          });
+        }
+
+        window.__getCleaningCoachLine = (targetKey) => {
+          const areas = loadAreas();
+          const doneToday = areas.filter((a) => a.lastDone === targetKey).map((a) => a.name);
+          const alerts = areas
+            .map((a) => {
+              const days = getElapsedDays(a.lastDone);
+              const st = getStatusMeta(days, a.targetDays);
+              return { name: a.name, days, rank: st.rank };
+            })
+            .filter((x) => x.rank >= 2)
+            .sort((a, b) => b.rank - a.rank || (b.days || 0) - (a.days || 0));
+
+          const parts = [];
+          if (doneToday.length > 0) parts.push(`今日リセット[${doneToday.join('・')}]`);
+          if (alerts.length > 0) {
+            parts.push(`そろそろ/限界[${alerts.map((x) => `${x.name} ${x.days}日経過`).join(' / ')}]`);
+          }
+          if (parts.length === 0) return [];
+          return [`- 🧹 お掃除：${parts.join(' ／ ')}`];
+        };
+
+        viewRefreshHooks.cleaning = renderCleaningView;
+        renderCleaningView();
+      }
     })();
   </script>
   <!-- =========================================================
