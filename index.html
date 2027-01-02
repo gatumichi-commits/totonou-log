@@ -1069,12 +1069,15 @@
         <div id="pomo-todayFocusTime" class="mt-0.5 text-2xl font-extrabold text-amber-200 tabular-nums">0分</div>
       </section>
 
-      <!-- 全音一括ON/OFF ＆ 暗画面タップ無効ロック -->
-      <div class="flex items-center gap-2">
-        <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
+     <!-- 全音一括ON/OFF ＆ BGMのみON/OFF ＆ 暗画面タップ無効ロック -->
+      <div class="flex items-center gap-1.5">
+        <button id="pomo-masterAudioToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95">
           🔊 全音 ON
         </button>
-        <button id="pomo-screenLockBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-stone-900/90 px-2.5 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-200/30 transition active:scale-95">
+        <button id="pomo-quickBgmToggleBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-amber-400/25 px-2 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-300/40 transition active:scale-95">
+          🎵 BGM ON
+        </button>
+        <button id="pomo-screenLockBtn" type="button" class="min-h-[34px] flex-1 rounded-xl bg-stone-900/90 px-2 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-200/30 transition active:scale-95">
           🌙 暗画面ロック
         </button>
       </div>
@@ -1199,7 +1202,17 @@
                 5分＆刻み ON
               </button>
               <input id="pomo-elapsedVolSlider" type="range" min="0" max="100" step="1" value="80" aria-label="5分経過と1秒刻みの音量" class="h-2 w-full cursor-pointer accent-emerald-300" />
-              <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+             <span id="pomo-elapsedVolLabel" class="w-10 shrink-0 text-right text-xs font-bold text-amber-100 tabular-nums">80%</span>
+            </div>
+
+            <!-- 裏アラーム音のテスト再生ボタン -->
+            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+              <span class="text-[10px] font-bold text-amber-200/70">🔊 音テスト:</span>
+              <button type="button" data-elapsed-test-min="5" class="min-h-[28px] rounded-lg bg-amber-900/80 px-2 text-[10px] font-extrabold text-amber-100 ring-1 ring-amber-200/25 active:scale-95">5分</button>
+              <button type="button" data-elapsed-test-min="10" class="min-h-[28px] rounded-lg bg-amber-900/80 px-2 text-[10px] font-extrabold text-amber-100 ring-1 ring-amber-200/25 active:scale-95">10分</button>
+              <button type="button" data-elapsed-test-min="30" class="min-h-[28px] rounded-lg bg-amber-900/80 px-2 text-[10px] font-extrabold text-amber-100 ring-1 ring-amber-200/25 active:scale-95">30分</button>
+              <button type="button" data-elapsed-test-min="60" class="min-h-[28px] rounded-lg bg-amber-900/80 px-2 text-[10px] font-extrabold text-amber-100 ring-1 ring-amber-200/25 active:scale-95">1時間</button>
+              <button type="button" data-elapsed-test-min="45" class="min-h-[28px] rounded-lg bg-orange-500/25 px-2 text-[10px] font-extrabold text-orange-100 ring-1 ring-orange-300/35 active:scale-95">45分例</button>
             </div>
           </div>
         </div>
@@ -7196,7 +7209,7 @@
         }
 
      // バックグラウンド用：10分＝「プー」、5分＝「トントン」をWeb Audio APIで確実に再生（上限なし）
-        function playElapsedPatternWav(volPct, milestoneMin) {
+      function playElapsedPatternWav(volPct, milestoneMin) {
           const peak = volToGain(volPct, 0.24);
           if (peak <= 0 || milestoneMin < 5) return;
           const ctx = ensureFocusAudioCtx();
@@ -7204,8 +7217,12 @@
           try {
             if (ctx.state === 'suspended') ctx.resume().catch(() => {});
             const now = ctx.currentTime + 0.04;
-            const tens = Math.floor(milestoneMin / 10);
-            const hasFive = (milestoneMin % 10) >= 5;
+            const hours = Math.floor(milestoneMin / 60);
+            const remAfterHour = milestoneMin % 60;
+            const hasThirty = remAfterHour >= 30;
+            const remAfterThirty = remAfterHour % 30;
+            const tens = Math.floor(remAfterThirty / 10);
+            const hasFive = (remAfterThirty % 10) >= 5;
             let cursor = 0;
 
             const scheduleBeep = (freq, dur, offset, gainPeak) => {
@@ -7223,14 +7240,28 @@
               osc.stop(now + offset + dur + 0.02);
             };
 
-            // 10分ごとに「プー」（523Hz・電子長音、間を広めに確保）
+            // 1時間（60分）ごとに「ピ・ポ・パーン」（上昇3音電子チャイム）
+            for (let i = 0; i < hours; i += 1) {
+              scheduleBeep(523.25, 0.12, cursor, peak);
+              scheduleBeep(659.25, 0.12, cursor + 0.16, peak);
+              scheduleBeep(1046.5, 0.42, cursor + 0.32, peak);
+              cursor += 1.05;
+            }
+            // 30分で「ピン・ポーン」（下降2音電子チャイム）
+            if (hasThirty) {
+              if (hours > 0) cursor += 0.12;
+              scheduleBeep(880.0, 0.16, cursor, peak);
+              scheduleBeep(659.25, 0.34, cursor + 0.20, peak);
+              cursor += 0.85;
+            }
+            // 10分ごと（0〜2回）に「プー」（523Hz・電子長音）
             for (let i = 0; i < tens; i += 1) {
               scheduleBeep(523.25, 0.36, cursor, peak);
               cursor += 0.80;
             }
             // 端数の5分で「トントン」（1318Hz・電子短音2連打）
             if (hasFive) {
-              if (tens > 0) cursor += 0.10;
+              if (hours > 0 || hasThirty || tens > 0) cursor += 0.10;
               scheduleBeep(1318.5, 0.075, cursor, peak * 0.9);
               cursor += 0.16;
               scheduleBeep(1318.5, 0.075, cursor, peak * 0.9);
@@ -7433,10 +7464,22 @@
           persistFocusAudioCfg();
           renderFocusAudioUi();
         });
-        elapsedVolSlider?.addEventListener('input', () => {
+      elapsedVolSlider?.addEventListener('input', () => {
           focusAudioCfg.elapsedVol = Number(elapsedVolSlider.value) || 0;
           persistFocusAudioCfg();
           renderFocusAudioUi();
+        });
+
+        document.querySelectorAll('[data-elapsed-test-min]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const min = Number(btn.getAttribute('data-elapsed-test-min')) || 5;
+            if ((Number(focusAudioCfg.elapsedVol) || 0) <= 0) {
+              showToast('5分＆刻みの音量を1%以上にしてください');
+              return;
+            }
+            ensureFocusAudioCtx();
+            playElapsedPatternWav(focusAudioCfg.elapsedVol, min);
+          });
         });
 
         pomoStartBtnRef?.addEventListener('click', () => {
@@ -10277,7 +10320,8 @@
       // =========================================================
       function initPomoUxHelpers() {
         // ① BGM・時報・5分刻みの一括ON/OFF
-        const masterBtn = document.getElementById('pomo-masterAudioToggleBtn');
+     const masterBtn = document.getElementById('pomo-masterAudioToggleBtn');
+        const quickBgmBtn = document.getElementById('pomo-quickBgmToggleBtn');
         const targetIds = ['pomo-bgmToggleBtn', 'pomo-chimeToggleBtn', 'pomo-elapsedToggleBtn'];
         let savedStates = null;
 
@@ -10292,12 +10336,28 @@
         }
 
         function updateMasterBtnUi() {
+          const bgmBtn = document.getElementById('pomo-bgmToggleBtn');
+          if (quickBgmBtn) {
+            const bgmIsOn = isBtnOn(bgmBtn);
+            quickBgmBtn.textContent = bgmIsOn ? '🎵 BGM ON' : '🔇 BGM OFF';
+            quickBgmBtn.className = bgmIsOn
+              ? 'min-h-[34px] flex-1 rounded-xl bg-amber-400/25 px-2 text-[11px] font-extrabold text-amber-100 ring-1 ring-amber-300/40 transition active:scale-95'
+              : 'min-h-[34px] flex-1 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+          }
           if (!masterBtn) return;
           const anyOn = getSoundBtns().some(isBtnOn);
           masterBtn.textContent = anyOn ? '🔊 全音 ON' : '🔇 全音 OFF';
           masterBtn.className = anyOn
-            ? 'min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2.5 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95'
-            : 'min-h-[34px] flex-1 rounded-xl bg-amber-950/90 px-2.5 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+            ? 'min-h-[34px] flex-1 rounded-xl bg-emerald-500/30 px-2 text-[11px] font-extrabold text-emerald-100 ring-1 ring-emerald-300/40 transition active:scale-95'
+            : 'min-h-[34px] flex-1 rounded-xl bg-amber-950/90 px-2 text-[11px] font-extrabold text-amber-200/70 ring-1 ring-amber-200/20 transition active:scale-95';
+        }
+
+        if (quickBgmBtn) {
+          quickBgmBtn.addEventListener('click', () => {
+            const bgmBtn = document.getElementById('pomo-bgmToggleBtn');
+            if (bgmBtn) bgmBtn.click();
+            window.setTimeout(updateMasterBtnUi, 30);
+          });
         }
 
         if (masterBtn) {
