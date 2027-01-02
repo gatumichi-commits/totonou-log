@@ -7119,45 +7119,6 @@
 
      // バックグラウンド用：10分＝「プー」、5分＝「トントン」をWeb Audio APIで確実に再生（上限なし）
         function playElapsedPatternWav(volPct, milestoneMin) {
-          const peak = volToGain(volPct, 0.36);
-          if (peak <= 0 || milestoneMin < 5) return;
-          const ctx = ensureFocusAudioCtx();
-          if (!ctx) return;
-          try {
-            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
-            const now = ctx.currentTime + 0.04;
-            const tens = Math.floor(milestoneMin / 10);
-            const hasFive = (milestoneMin % 10) >= 5;
-            let cursor = 0;
-
-            const scheduleNote = (freq, dur, offset, gainPeak, type) => {
-              const osc = ctx.createOscillator();
-              const gain = ctx.createGain();
-              osc.type = type;
-              osc.frequency.setValueAtTime(freq, now + offset);
-              gain.gain.setValueAtTime(0.0001, now + offset);
-              gain.gain.exponentialRampToValueAtTime(gainPeak, now + offset + 0.015);
-              gain.gain.exponentialRampToValueAtTime(0.0001, now + offset + dur);
-              osc.connect(gain);
-              gain.connect(ctx.destination);
-              osc.start(now + offset);
-              osc.stop(now + offset + dur + 0.02);
-            };
-
-            // 10分ごとに「プー」（440Hz・0.38秒）
-            for (let i = 0; i < tens; i += 1) {
-              scheduleNote(440, 0.38, cursor, peak, 'sine');
-              scheduleNote(880, 0.38, cursor, peak * 0.25, 'sine');
-              cursor += 0.56;
-            }
-            // 端数の5分で「トントン」（784Hz・短い2連打）
-            if (hasFive) {
-              if (tens > 0) cursor += 0.06;
-              scheduleNote(784, 0.09, cursor, peak * 1.15, 'triangle');
-              cursor += 0.15;
-              scheduleNote(784, 0.09, cursor, peak * 1.15, 'triangle');
-            }
-        function playElapsedPatternWav(volPct, milestoneMin) {
           const peak = volToGain(volPct, 0.24);
           if (peak <= 0 || milestoneMin < 5) return;
           const ctx = ensureFocusAudioCtx();
