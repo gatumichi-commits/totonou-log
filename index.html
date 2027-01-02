@@ -117,6 +117,9 @@
           <span>🔔</span>
           <span id="board-notifBadge" class="absolute -top-1.5 -right-1.5 hidden min-h-[18px] min-w-[18px] items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-extrabold text-white shadow-sm tabular-nums">0</span>
         </button>
+        <button id="board-settingsBtn" type="button" data-open-view="settings" aria-label="アプリ設定を開く" class="flex min-h-[30px] min-w-[30px] items-center justify-center rounded-xl bg-white/15 px-1.5 text-sm transition active:scale-95 hover:bg-white/25">
+          ⚙️
+        </button>
       </div>
     </header>
 
@@ -152,8 +155,8 @@
       </div>
     </section>
 
-    <!-- 6習慣カードグリッド -->
-    <section class="grid grid-cols-2 gap-2.5">
+   <!-- 6習慣カードグリッド -->
+    <section id="board-habitsSection" class="grid grid-cols-2 gap-2.5">
       <!-- 1. ランニング -->
       <div class="flex flex-col justify-between rounded-3xl bg-white p-3.5 shadow-sm ring-1 ring-slate-200/90">
         <div>
@@ -313,7 +316,7 @@
         休憩・睡眠ページを開く →
       </button>
     </section>
-    <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+  <section id="board-journalSection" class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
      <div class="flex items-center justify-between">
     <h2 class="text-xs font-extrabold text-slate-700">今日の気分＆ひとこと</h2>
     <span id="board-journalStatus" class="text-[11px] font-bold text-emerald-600"></span>
@@ -1711,6 +1714,78 @@
   <!-- =========================================================
        下部固定ナビゲーションドック（全ビュー共通・7タブ）
        ========================================================= -->
+       <!-- =========================================================
+       ビュー12: ⚙️ アプリ設定（下部ショートカット＆トップ構成編集）
+       ========================================================= -->
+  <div id="view-settings" class="hidden min-h-[100dvh] w-full bg-slate-100">
+    <div class="mx-auto flex min-h-[100dvh] w-full max-w-md flex-col gap-3.5 px-4 pt-[max(0.9rem,env(safe-area-inset-top))] pb-[max(5.8rem,calc(4.8rem+env(safe-area-inset-bottom)))]">
+      <header class="flex items-center justify-between gap-2 rounded-3xl bg-slate-900 p-4 text-white shadow-md">
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight">⚙️ アプリ設定</h1>
+          <p class="mt-0.5 text-xs text-slate-300">下部バーとトップページの並びを自由に編集</p>
+        </div>
+        <button
+          type="button"
+          data-open-view="today"
+          class="shrink-0 rounded-xl bg-white/15 px-3 py-2 text-xs font-extrabold text-white active:scale-95"
+        >
+          ← 今日へ
+        </button>
+      </header>
+
+      <!-- 1. 下部ショートカットバーのカスタマイズ -->
+      <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold text-slate-900">📱 下部ショートカットバー</h2>
+            <p class="mt-0.5 text-[10px] font-semibold text-slate-500">1〜7個を表示可能・▲▼で左からの順を移動</p>
+          </div>
+          <span id="settings-navCountBadge" class="shrink-0 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-extrabold text-emerald-700 tabular-nums">5 / 7個 表示中</span>
+        </div>
+        <div id="settings-navList" class="mt-3 flex flex-col gap-1.5"></div>
+        <button
+          id="settings-resetNavBtn"
+          type="button"
+          class="mt-3 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-600 ring-1 ring-slate-200 active:scale-95"
+        >
+          下部バーを初期設定に戻す
+        </button>
+      </section>
+
+      <!-- 2. トップページ（今日）の構成編集 -->
+      <section class="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-slate-200/90">
+        <div>
+          <h2 class="text-xs font-extrabold text-slate-900">🏠 トップページ（今日）の構成</h2>
+          <p class="mt-0.5 text-[10px] font-semibold text-slate-500">各カードの表示ON/OFFと上下の並び替え</p>
+        </div>
+        <div id="settings-todayList" class="mt-3 flex flex-col gap-1.5"></div>
+        <button
+          id="settings-resetTodayBtn"
+          type="button"
+          class="mt-3 flex min-h-[36px] w-full items-center justify-center rounded-xl bg-slate-100 text-xs font-extrabold text-slate-600 ring-1 ring-slate-200 active:scale-95"
+        >
+          トップページを初期配置に戻す
+        </button>
+      </section>
+
+      <!-- 3. まとめ・バックアップへのショートカット -->
+      <section class="rounded-3xl bg-slate-900 p-4 text-white shadow-sm">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-extrabold text-emerald-300">📊 まとめ＆バックアップ</h2>
+            <p class="mt-0.5 text-[10px] text-slate-300">月間集計・カレンダー・クラウド保存/復元</p>
+          </div>
+          <button
+            type="button"
+            data-open-view="summary"
+            class="shrink-0 rounded-xl bg-emerald-500 px-3 py-2 text-xs font-extrabold text-slate-950 active:scale-95"
+          >
+            開く →
+          </button>
+        </div>
+      </section>
+    </div>
+  </div>
  <nav id="board-bottomNav" class="fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur">
     <div class="mx-auto grid max-w-md grid-cols-5 gap-1">
       <button type="button" data-nav-view="today" class="flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95">
@@ -1928,6 +2003,7 @@
         'totonouWorkGenresV1',
         'totonouWorkLogsV1',
         'totonouCleaningV1',
+        'totonouUiConfigV1',
       ];
 
       // 旧バージョン（version 1）キーから最新キーへの自動変換マップ
@@ -2494,15 +2570,16 @@
         shopping: document.getElementById('view-shopping'),
        break90: document.getElementById('view-break90'),
       worklog: document.getElementById('view-worklog'),
-        cleaning: document.getElementById('view-cleaning'),
+       cleaning: document.getElementById('view-cleaning'),
+        settings: document.getElementById('view-settings'),
       };
-      const navButtons = Array.from(document.querySelectorAll('#board-bottomNav [data-nav-view]'));
+      const bottomNavEl = document.getElementById('board-bottomNav');
       const openViewButtons = Array.from(document.querySelectorAll('[data-open-view]'));
       const viewRefreshHooks = {};
       const viewLeaveHooks = {};
       let currentView = 'today';
 
-    let absPageWakeLock = null;
+      let absPageWakeLock = null;
       async function syncAbsWakeLock() {
         try {
           if (currentView === 'abs' && document.visibilityState === 'visible') {
@@ -2547,7 +2624,7 @@
           }
         });
 
-        navButtons.forEach((btn) => {
+        document.querySelectorAll('#board-bottomNav [data-nav-view]').forEach((btn) => {
           const active = btn.getAttribute('data-nav-view') === viewName;
           btn.className = active
             ? 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95'
@@ -2564,12 +2641,13 @@
         window.scrollTo({ top: 0, behavior: 'auto' });
       }
 
-      navButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const target = btn.getAttribute('data-nav-view');
+      if (bottomNavEl) {
+        bottomNavEl.addEventListener('click', (e) => {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-nav-view]') : null;
+          const target = btn ? btn.getAttribute('data-nav-view') : '';
           if (target) switchView(target);
         });
-      });
+      }
 
       openViewButtons.forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -8901,8 +8979,9 @@
             const sr = 8000;
             const samples = new Float32Array(sr * 2);
             bgSilentAudio = new Audio(URL.createObjectURL(encodeWavBlob(samples, sr)));
-            bgSilentAudio.loop = true;
+          bgSilentAudio.loop = true;
             bgSilentAudio.volume = 0.01;
+            bgSilentAudio._keepOnFocusMute = true;
           } catch (_err) {}
           return bgSilentAudio;
         }
@@ -8977,24 +9056,32 @@
         }
 
         function playAlarmTone(kind) {
-          // 1. バックグラウンドに強い <audio> 要素で鳴らす
+          const volPct = typeof alarmVolume !== 'undefined' ? Number(alarmVolume) : 80;
+          if (volPct <= 0) return;
+
+          // 1. バックグラウンド用の <audio> 要素（計測の全音OFFから保護）
           try {
-            const el = ensureAlarmAudio();
-            if (el) {
-              el.volume = Math.min(1, Math.max(0.05, (typeof alarmVolume === 'number' ? alarmVolume : 80) / 100));
-              el.currentTime = 0;
-              el.play().catch(() => {});
+            if (typeof ensureAlarmAudio === 'function') {
+              const el = ensureAlarmAudio();
+              if (el) {
+                el._keepOnFocusMute = true;
+                el.volume = Math.min(1, Math.max(0.05, volPct / 100));
+                el.currentTime = 0;
+                el.play().catch(() => {});
+              }
             }
           } catch (_err) {}
 
-          // 2. フォアグラウンド用の Web Audio API
+          // 2. 集中ページと同じ Web Audio 電子音スケジュール方式（計測の全音OFFから保護）
           try {
             const Ctx = window.AudioContext || window.webkitAudioContext;
             if (!Ctx) return;
             if (!audioCtx) audioCtx = new Ctx();
+            audioCtx._keepOnFocusMute = true;
             if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
 
-            const now = audioCtx.currentTime;
+            const peakGain = Math.max(0.002, Math.pow(Math.max(0, Math.min(100, volPct)) / 100, 1.4) * 0.28);
+            const now = audioCtx.currentTime + 0.03;
             const freqs =
               kind === 'done90'
                 ? [880, 880, 1046.5, 1046.5]
@@ -9004,19 +9091,24 @@
                     ? [659.25, 783.99]
                     : [783.99, 987.77, 783.99];
 
-            freqs.forEach((f, idx) => {
+            const scheduleTone = (freq, dur, offset, waveType) => {
               const osc = audioCtx.createOscillator();
               const gain = audioCtx.createGain();
-              osc.type = 'sine';
-              osc.frequency.setValueAtTime(f, now + idx * 0.22);
-              gain.gain.setValueAtTime(0.001, now + idx * 0.22);
-              const peakGain = Math.max(0.002, ((typeof alarmVolume === 'number' ? alarmVolume : 80) / 100) * 0.28);
-              gain.gain.exponentialRampToValueAtTime(peakGain, now + idx * 0.22 + 0.03);
-              gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.22 + 0.19);
+              osc.type = waveType;
+              osc.frequency.setValueAtTime(freq, now + offset);
+              gain.gain.setValueAtTime(0.0001, now + offset);
+              gain.gain.linearRampToValueAtTime(peakGain, now + offset + 0.01);
+              gain.gain.setValueAtTime(peakGain, now + offset + Math.max(0.02, dur - 0.02));
+              gain.gain.linearRampToValueAtTime(0.0001, now + offset + dur);
               osc.connect(gain);
               gain.connect(audioCtx.destination);
-              osc.start(now + idx * 0.22);
-              osc.stop(now + idx * 0.22 + 0.2);
+              osc.start(now + offset);
+              osc.stop(now + offset + dur + 0.02);
+            };
+
+            const waveType = kind === 'nap' ? 'triangle' : 'square';
+            freqs.forEach((f, idx) => {
+              scheduleTone(f, 0.18, idx * 0.22, waveType);
             });
 
             if (navigator.vibrate) {
@@ -9171,11 +9263,14 @@
           }
           startPauseBtnEl.textContent = running ? '一時停止' : (accMs > 0 && accMs < TOTAL_MS ? '再開する' : '休憩スタート（90分）');
 
-          // --- トップページ（今日）ミニカード同期＆位置切替 ---
+         // --- トップページ（今日）ミニカード同期（稼働中のみ天気の下へ浮上、停止時は設定順へ復帰） ---
           if (miniCardEl) {
-            const targetAnchor = running ? weatherBarEl : shoppingCardEl;
-            if (targetAnchor && miniCardEl.previousElementSibling !== targetAnchor) {
-              targetAnchor.insertAdjacentElement('afterend', miniCardEl);
+            if (running && weatherBarEl && !weatherBarEl.classList.contains('hidden')) {
+              if (miniCardEl.previousElementSibling !== weatherBarEl) {
+                weatherBarEl.insertAdjacentElement('afterend', miniCardEl);
+              }
+            } else if (typeof window.__applyTodayLayout === 'function') {
+              window.__applyTodayLayout();
             }
           }
           if (miniDisplayEl) miniDisplayEl.textContent = `残り ${formatMMSS(remMs)}`;
@@ -9275,7 +9370,7 @@
           render();
         });
 
-      if (stopAlarmBtnEl) stopAlarmBtnEl.addEventListener('click', stopAlarm);
+        if (stopAlarmBtnEl) stopAlarmBtnEl.addEventListener('click', stopAlarm);
         if (warn5mCheckboxEl) {
           warn5mCheckboxEl.addEventListener('change', () => {
             warn5mEnabled = Boolean(warn5mCheckboxEl.checked);
@@ -9298,9 +9393,10 @@
         let keepAwake = Boolean(savedAudio.keepAwake);
         let customMusicUrl = '';
         let customMusicName = String(savedAudio.trackName || '');
-        const customMusicAudio = new Audio();
+       const customMusicAudio = new Audio();
         customMusicAudio.loop = true;
         customMusicAudio.preload = 'auto';
+        customMusicAudio._keepOnFocusMute = true;
         let wakeLockSentinel = null;
 
         function persistAudioPref() {
@@ -10309,22 +10405,31 @@
           };
         }
 
-        function releaseAllAudioChannels() {
+       function releaseAllAudioChannels() {
+          let hasProtectedPlaying = false;
           trackedAudios.forEach((audio) => {
             try {
+              if (audio && audio._keepOnFocusMute) {
+                if (!audio.paused) hasProtectedPlaying = true;
+                return;
+              }
               if (audio && !audio.paused) audio.pause();
             } catch (_e) {}
           });
           trackedAudioCtxs.forEach((ctx) => {
             try {
-              if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {});
+              if (ctx && !ctx._keepOnFocusMute && ctx.state === 'running') {
+                ctx.suspend().catch(() => {});
+              }
             } catch (_e) {}
           });
           try {
             if ('speechSynthesis' in window) window.speechSynthesis.cancel();
           } catch (_e) {}
           try {
-            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
+            if (!hasProtectedPlaying && 'mediaSession' in navigator) {
+              navigator.mediaSession.playbackState = 'none';
+            }
           } catch (_e) {}
         }
 
@@ -10372,9 +10477,364 @@
         initBreak90Module();
         initWorkLogModule();
      initPomoUxHelpers();
-        initCleaningModule();
+       initCleaningModule();
+        initSettingsModule();
         switchView('today');
       };
+
+      // =========================================================
+      // モジュール10: ⚙️ アプリ設定（下部ナビ＆トップ構成カスタマイズ）
+      // =========================================================
+      function initSettingsModule() {
+        const UI_CONFIG_KEY = 'totonouUiConfigV1';
+
+        const NAV_CATALOG = [
+          { view: 'today', icon: '📋', label: '今日' },
+          { view: 'expense', icon: '💴', label: '支出' },
+          { view: 'pomodoro', icon: '⏱️', label: '計測' },
+          { view: 'shopping', icon: '🛒', label: '買物' },
+          { view: 'break90', icon: '⏳', label: '休憩' },
+          { view: 'cleaning', icon: '🧹', label: '掃除' },
+          { view: 'summary', icon: '📊', label: 'まとめ' },
+          { view: 'meditation', icon: '🕯️', label: '瞑想' },
+          { view: 'stretch', icon: '🧘', label: '体操' },
+          { view: 'abs', icon: '💪', label: '筋トレ' },
+          { view: 'worklog', icon: '🕒', label: 'ログ' },
+        ];
+        const DEFAULT_NAV_VISIBLE = ['today', 'expense', 'pomodoro', 'shopping', 'break90'];
+
+        const TODAY_CATALOG = [
+          { id: 'board-countdownBar', label: '📅 カウントダウン（引落・給料日）' },
+          { id: 'board-cleaningWeekBar', label: '🧹 今週のお掃除目安' },
+          { id: 'board-kochiWeatherBar', label: '🌤 高知の天気（7日間）' },
+          { id: 'board-habitsSection', label: '✨ 6習慣カード（ラン・支出・瞑想等）' },
+          { id: 'board-todayShoppingCard', label: '🛒 今日買うもの' },
+          { id: 'board-break90Card', label: '⏳ 休憩タイマー（90分）' },
+          { id: 'board-journalSection', label: '📝 今日の気分＆ひとこと' },
+        ];
+
+        function buildDefaultConfig() {
+          return {
+            nav: NAV_CATALOG.map((item) => ({
+              view: item.view,
+              visible: DEFAULT_NAV_VISIBLE.includes(item.view),
+            })),
+            today: TODAY_CATALOG.map((item) => ({
+              id: item.id,
+              visible: true,
+            })),
+          };
+        }
+
+        function loadUiConfig() {
+          const def = buildDefaultConfig();
+          const saved = readJsonStorage(UI_CONFIG_KEY, null);
+          if (!saved || typeof saved !== 'object') return def;
+
+          // 保存済みデータを現行カタログと安全にマージ
+          const navMap = new Map(NAV_CATALOG.map((c) => [c.view, c]));
+          const navList = [];
+          const seenNav = new Set();
+          if (Array.isArray(saved.nav)) {
+            saved.nav.forEach((n) => {
+              if (n && navMap.has(n.view) && !seenNav.has(n.view)) {
+                seenNav.add(n.view);
+                navList.push({ view: n.view, visible: Boolean(n.visible) });
+              }
+            });
+          }
+          NAV_CATALOG.forEach((c) => {
+            if (!seenNav.has(c.view)) {
+              navList.push({ view: c.view, visible: DEFAULT_NAV_VISIBLE.includes(c.view) });
+            }
+          });
+          if (!navList.some((n) => n.visible)) navList[0].visible = true;
+
+          const todayMap = new Map(TODAY_CATALOG.map((c) => [c.id, c]));
+          const todayList = [];
+          const seenToday = new Set();
+          if (Array.isArray(saved.today)) {
+            saved.today.forEach((t) => {
+              if (t && todayMap.has(t.id) && !seenToday.has(t.id)) {
+                seenToday.add(t.id);
+                todayList.push({ id: t.id, visible: t.visible !== false });
+              }
+            });
+          }
+          TODAY_CATALOG.forEach((c) => {
+            if (!seenToday.has(c.id)) {
+              todayList.push({ id: c.id, visible: true });
+            }
+          });
+
+          return { nav: navList, today: todayList };
+        }
+
+        function saveUiConfig(cfg) {
+          writeJsonStorage(UI_CONFIG_KEY, cfg);
+        }
+
+        function applyBottomNav() {
+          const navInner = document.querySelector('#board-bottomNav > div');
+          if (!navInner) return;
+          const cfg = loadUiConfig();
+          const navMeta = new Map(NAV_CATALOG.map((c) => [c.view, c]));
+          const visibleItems = cfg.nav.filter((n) => n.visible && navMeta.has(n.view));
+          const list = visibleItems.length > 0 ? visibleItems : [{ view: 'today', visible: true }];
+
+          navInner.style.gridTemplateColumns = `repeat(${list.length}, minmax(0, 1fr))`;
+          navInner.innerHTML = '';
+
+          list.forEach((item) => {
+            const meta = navMeta.get(item.view);
+            const active = currentView === item.view;
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.setAttribute('data-nav-view', item.view);
+            btn.className = active
+              ? 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl bg-emerald-50 text-emerald-700 transition active:scale-95'
+              : 'flex min-h-[48px] flex-col items-center justify-center rounded-2xl text-slate-500 transition active:scale-95 hover:text-slate-700';
+            btn.innerHTML =
+              `<span class="text-base leading-none">${meta.icon}</span>` +
+              `<span class="mt-1 text-[9px] ${active ? 'font-extrabold' : 'font-bold'}">${meta.label}</span>`;
+            navInner.appendChild(btn);
+          });
+        }
+
+        function applyTodayLayout() {
+          const viewToday = document.getElementById('view-today');
+          if (!viewToday) return;
+          const header = viewToday.querySelector('header');
+          if (!header) return;
+
+          const cfg = loadUiConfig();
+          let anchor = header;
+          cfg.today.forEach((item) => {
+            const sec = document.getElementById(item.id);
+            if (!sec) return;
+            sec.classList.toggle('hidden', !item.visible);
+            if (anchor.nextElementSibling !== sec) {
+              anchor.insertAdjacentElement('afterend', sec);
+            }
+            anchor = sec;
+          });
+        }
+
+        window.__applyTodayLayout = applyTodayLayout;
+
+        function renderSettingsView() {
+          const navListEl = document.getElementById('settings-navList');
+          const todayListEl = document.getElementById('settings-todayList');
+          const navCountEl = document.getElementById('settings-navCountBadge');
+          if (!navListEl || !todayListEl) return;
+
+          const cfg = loadUiConfig();
+          const navMeta = new Map(NAV_CATALOG.map((c) => [c.view, c]));
+          const todayMeta = new Map(TODAY_CATALOG.map((c) => [c.id, c]));
+
+          const visibleNavCount = cfg.nav.filter((n) => n.visible).length;
+          if (navCountEl) navCountEl.textContent = `${visibleNavCount} / 7個 表示中`;
+
+          // 1. 下部ショートカット一覧
+          navListEl.innerHTML = '';
+          cfg.nav.forEach((item, idx) => {
+            const meta = navMeta.get(item.view);
+            if (!meta) return;
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/80';
+
+            const left = document.createElement('div');
+            left.className = 'flex min-w-0 flex-1 items-center gap-2';
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = item.visible
+              ? 'min-h-[30px] shrink-0 rounded-xl bg-emerald-600 px-2.5 text-[11px] font-extrabold text-white transition active:scale-95'
+              : 'min-h-[30px] shrink-0 rounded-xl bg-slate-200 px-2.5 text-[11px] font-bold text-slate-600 transition active:scale-95';
+            toggleBtn.textContent = item.visible ? '表示' : '非表示';
+            toggleBtn.addEventListener('click', () => {
+              const latest = loadUiConfig();
+              const target = latest.nav[idx];
+              if (!target) return;
+              const curOn = latest.nav.filter((n) => n.visible).length;
+              if (target.visible && curOn <= 1) {
+                showToast('最低1つは表示にしてください');
+                return;
+              }
+              if (!target.visible && curOn >= 7) {
+                showToast('下部バーは最大7個まで表示できます');
+                return;
+              }
+              target.visible = !target.visible;
+              saveUiConfig(latest);
+              applyBottomNav();
+              renderSettingsView();
+            });
+
+            const nameEl = document.createElement('span');
+            nameEl.className = item.visible
+              ? 'truncate text-xs font-extrabold text-slate-900'
+              : 'truncate text-xs font-bold text-slate-400';
+            nameEl.textContent = `${meta.icon} ${meta.label}`;
+
+            left.appendChild(toggleBtn);
+            left.appendChild(nameEl);
+
+            const right = document.createElement('div');
+            right.className = 'flex shrink-0 items-center gap-1';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.textContent = '▲';
+            upBtn.disabled = idx === 0;
+            upBtn.className = idx === 0
+              ? 'flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[10px] text-slate-300'
+              : 'flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-90';
+            upBtn.addEventListener('click', () => {
+              const latest = loadUiConfig();
+              if (idx <= 0) return;
+              [latest.nav[idx - 1], latest.nav[idx]] = [latest.nav[idx], latest.nav[idx - 1]];
+              saveUiConfig(latest);
+              applyBottomNav();
+              renderSettingsView();
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.textContent = '▼';
+            downBtn.disabled = idx === cfg.nav.length - 1;
+            downBtn.className = idx === cfg.nav.length - 1
+              ? 'flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[10px] text-slate-300'
+              : 'flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-90';
+            downBtn.addEventListener('click', () => {
+              const latest = loadUiConfig();
+              if (idx >= latest.nav.length - 1) return;
+              [latest.nav[idx], latest.nav[idx + 1]] = [latest.nav[idx + 1], latest.nav[idx]];
+              saveUiConfig(latest);
+              applyBottomNav();
+              renderSettingsView();
+            });
+
+            right.appendChild(upBtn);
+            right.appendChild(downBtn);
+            row.appendChild(left);
+            row.appendChild(right);
+            navListEl.appendChild(row);
+          });
+
+          // 2. トップページ構成一覧
+          todayListEl.innerHTML = '';
+          cfg.today.forEach((item, idx) => {
+            const meta = todayMeta.get(item.id);
+            if (!meta) return;
+            const row = document.createElement('div');
+            row.className = 'flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2 ring-1 ring-slate-200/80';
+
+            const left = document.createElement('div');
+            left.className = 'flex min-w-0 flex-1 items-center gap-2';
+
+            const toggleBtn = document.createElement('button');
+            toggleBtn.type = 'button';
+            toggleBtn.className = item.visible
+              ? 'min-h-[30px] shrink-0 rounded-xl bg-emerald-600 px-2.5 text-[11px] font-extrabold text-white transition active:scale-95'
+              : 'min-h-[30px] shrink-0 rounded-xl bg-slate-200 px-2.5 text-[11px] font-bold text-slate-600 transition active:scale-95';
+            toggleBtn.textContent = item.visible ? '表示' : '非表示';
+            toggleBtn.addEventListener('click', () => {
+              const latest = loadUiConfig();
+              const target = latest.today[idx];
+              if (!target) return;
+              target.visible = !target.visible;
+              saveUiConfig(latest);
+              applyTodayLayout();
+              renderSettingsView();
+            });
+
+            const nameEl = document.createElement('span');
+            nameEl.className = item.visible
+              ? 'truncate text-xs font-extrabold text-slate-900'
+              : 'truncate text-xs font-bold text-slate-400';
+            nameEl.textContent = meta.label;
+
+            left.appendChild(toggleBtn);
+            left.appendChild(nameEl);
+
+            const right = document.createElement('div');
+            right.className = 'flex shrink-0 items-center gap-1';
+
+            const upBtn = document.createElement('button');
+            upBtn.type = 'button';
+            upBtn.textContent = '▲';
+            upBtn.disabled = idx === 0;
+            upBtn.className = idx === 0
+              ? 'flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[10px] text-slate-300'
+              : 'flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-90';
+            upBtn.addEventListener('click', () => {
+              const latest = loadUiConfig();
+              if (idx <= 0) return;
+              [latest.today[idx - 1], latest.today[idx]] = [latest.today[idx], latest.today[idx - 1]];
+              saveUiConfig(latest);
+              applyTodayLayout();
+              renderSettingsView();
+            });
+
+            const downBtn = document.createElement('button');
+            downBtn.type = 'button';
+            downBtn.textContent = '▼';
+            downBtn.disabled = idx === cfg.today.length - 1;
+            downBtn.className = idx === cfg.today.length - 1
+              ? 'flex h-8 w-8 items-center justify-center rounded-xl bg-slate-100 text-[10px] text-slate-300'
+              : 'flex h-8 w-8 items-center justify-center rounded-xl bg-white text-[10px] font-extrabold text-slate-700 ring-1 ring-slate-200 active:scale-90';
+            downBtn.addEventListener('click', () => {
+              const latest = loadUiConfig();
+              if (idx >= latest.today.length - 1) return;
+              [latest.today[idx], latest.today[idx + 1]] = [latest.today[idx + 1], latest.today[idx]];
+              saveUiConfig(latest);
+              applyTodayLayout();
+              renderSettingsView();
+            });
+
+            right.appendChild(upBtn);
+            right.appendChild(downBtn);
+            row.appendChild(left);
+            row.appendChild(right);
+            todayListEl.appendChild(row);
+          });
+        }
+
+        const resetNavBtn = document.getElementById('settings-resetNavBtn');
+        if (resetNavBtn) {
+          resetNavBtn.addEventListener('click', () => {
+            const latest = loadUiConfig();
+            latest.nav = buildDefaultConfig().nav;
+            saveUiConfig(latest);
+            applyBottomNav();
+            renderSettingsView();
+            showToast('下部バーを初期設定に戻しました');
+          });
+        }
+
+        const resetTodayBtn = document.getElementById('settings-resetTodayBtn');
+        if (resetTodayBtn) {
+          resetTodayBtn.addEventListener('click', () => {
+            const latest = loadUiConfig();
+            latest.today = buildDefaultConfig().today;
+            saveUiConfig(latest);
+            applyTodayLayout();
+            renderSettingsView();
+            showToast('トップページの並びを初期設定に戻しました');
+          });
+        }
+
+        viewRefreshHooks.settings = () => {
+          applyBottomNav();
+          applyTodayLayout();
+          renderSettingsView();
+        };
+
+        applyBottomNav();
+        applyTodayLayout();
+        renderSettingsView();
+      }
 
       // =========================================================
       // モジュール9: ゆる掃除管理（MVP：経過日数＋微調整＋ジャーナル出力）
