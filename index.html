@@ -7209,7 +7209,7 @@
         }
 
      // バックグラウンド用：10分＝「プー」、5分＝「トントン」をWeb Audio APIで確実に再生（上限なし）
-      function playElapsedPatternWav(volPct, milestoneMin) {
+     function playElapsedPatternWav(volPct, milestoneMin) {
           const peak = volToGain(volPct, 0.24);
           if (peak <= 0 || milestoneMin < 5) return;
           const ctx = ensureFocusAudioCtx();
@@ -7240,30 +7240,29 @@
               osc.stop(now + offset + dur + 0.02);
             };
 
-            // 1時間（60分）ごとに「ピ・ポ・パーン」（上昇3音電子チャイム）
+            // 1時間（60分）ごとに「ピ・ポ・パーン」（鳴り終わりから約0.7秒の余白）
             for (let i = 0; i < hours; i += 1) {
               scheduleBeep(523.25, 0.12, cursor, peak);
               scheduleBeep(659.25, 0.12, cursor + 0.16, peak);
               scheduleBeep(1046.5, 0.42, cursor + 0.32, peak);
-              cursor += 1.05;
+              cursor += 1.45;
             }
-            // 30分で「ピン・ポーン」（下降2音電子チャイム）
+            // 30分で「ピン・ポーン」（鳴り終わりから約0.7秒の余白）
             if (hasThirty) {
-              if (hours > 0) cursor += 0.12;
               scheduleBeep(880.0, 0.16, cursor, peak);
               scheduleBeep(659.25, 0.34, cursor + 0.20, peak);
-              cursor += 0.85;
+              cursor += 1.25;
             }
-            // 10分ごと（0〜2回）に「プー」（523Hz・電子長音）
+            // 10分ごと（0〜2回）に「プー」（鳴り終わりから約0.7秒の余白）
             for (let i = 0; i < tens; i += 1) {
               scheduleBeep(523.25, 0.36, cursor, peak);
-              cursor += 0.80;
+              cursor += 1.05;
             }
-            // 端数の5分で「トントン」（1318Hz・電子短音2連打）
+            // 端数の5分で「トントン」（前の単位との間をさらに少し空けて区別）
             if (hasFive) {
-              if (hours > 0 || hasThirty || tens > 0) cursor += 0.10;
+              if (hours > 0 || hasThirty || tens > 0) cursor += 0.15;
               scheduleBeep(1318.5, 0.075, cursor, peak * 0.9);
-              cursor += 0.16;
+              cursor += 0.18;
               scheduleBeep(1318.5, 0.075, cursor, peak * 0.9);
             }
           } catch (_err) {}
